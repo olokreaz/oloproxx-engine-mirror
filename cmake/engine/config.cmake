@@ -1,15 +1,168 @@
-###############################################################
-######################## GLOBAL CONFIG ########################
-###############################################################
+#############################################
+# all definitions
+#############################################
 
-if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
-	set( DEBUG ON CACHE BOOL "Debug" FORCE )
-	set( DBG ON CACHE BOOL "Debug" FORCE )
-else ()
-	set( DEBUG OFF CACHE BOOL "Debug" FORCE )
-	set( DBG OFF CACHE BOOL "Debug" FORCE )
+
+if ( NOT OX_CONFIGURED )
+	set( OX_CONFIGURED )
+	
+	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
+		set( OX_BUILD_DEBUG ON )
+		set( OX_BUILD_RELEASE OFF )
+		set( OX_BUILD_TYPE "DEBUG" )
+	else ()
+		set( OX_BUILD_DEBUG OFF )
+		set( OX_BUILD_RELEASE ON )
+		set( OX_BUILD_TYPE "RELEASE" )
+	endif ()
+	
+	if ( CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows" )
+		set( OX_PLATFORM_WINDOWS ON )
+		set( OX_PLATFORM_LINUX OFF )
+		set( OX_PLATFORM "WINDOWS" )
+	elseif ( CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" )
+		set( OX_PLATFORM_WINDOWS OFF )
+		set( OX_PLATFORM_LINUX ON )
+		set( OX_PLATFORM "LINUX" )
+	endif ()
+	
+	if ( NOT OX_DEV )
+		set( OX_DEV OFF )
+	endif ()
+	
+	set( VCPKG_ROOT $ENV{VCPKG_ROOT} )
+	
+	include( oloproxx-engine/cmake/common.cmake )
+	
+	function ( create_target )
+		# Обязательный параметр SOURCE
+		set( options )
+		
+		set( one_value_args
+		     TARGET_NAME
+		     TARGET_TYPE
+		     NAME
+		     )
+		
+		set( multi_value_args
+		     SOURCE
+		     INCLUDE_DIRS
+		     INCLUDE_PRIVATE
+		     INCLUDE_INTERFACE
+		     INCLUDE_PUBLIC
+		     DEFINES
+		     VERSION # MAJOR MINOR PATCH
+		     LIBS
+		     )
+		
+		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
+		
+		# Проверяем, что SOURCE передан
+		if ( NOT ARG_SOURCE )
+			message( FATAL_ERROR "SOURCE is a required argument for create_target." )
+		endif ()
+		
+		if ( NOT ARG_TARGET_TYPE )
+			message( FATAL_ERROR "TARGET_TYPE is a required argument for create_target." )
+		endif ()
+		
+		if ( NOT ARG_TARGET_NAME )
+			message( FATAL_ERROR "TARGET_NAME is a required argument for create_target." )
+		endif ()
+		
+		set( __target ${ARG_TARGET_NAME} )
+		
+		string( TOUPPER ${ARG_TARGET_NAME} __target_name )
+		string( REPLACE "-" "_" __target_name ${__target_name} )
+		
+		if ( ARG_TARGET_TYPE STREQUAL "exec" )
+			add_executable( ${__target} ${ARG_SOURCE} )
+		elseif ( ARG_TARGET_TYPE STREQUAL "lib" )
+			add_library( ${__target} STATIC ${ARG_SOURCE} )
+		elseif ( ARG_TARGET_TYPE STREQUAL "dll" )
+			add_library( ${__target} SHARED ${ARG_SOURCE} )
+			target_compile_definitions( ${__target}
+			                            PRIVATE "API_${__target_name}=__attribute__((dllexport))"
+			                            INTERFACE "API_${__target_name}=__attribute__((dllimport))"
+			                            )
+		endif ()
+		
+		if ( ARG_TARGET_TYPE STREQUAL "exec" OR ARG_TARGET_TYPE STREQUAL "dll" )
+			set( INSTALL_DIR "${CMAKE_BINARY_DIR}/engine" )
+			
+			add_custom_command(
+				TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
+				POST_BUILD
+				COMMAND pwsh -NoProfile -ExecutionPolicy Bypass
+				-File "${VCPKG_ROOT}/scripts/buildsystems/msbuild/applocal.ps1"
+				-targetBinary $<TARGET_FILE:${ARG_TARGET_NAME}>  # Генераторный путь к бинарнику
+				-installedDir "${INSTALL_DIR}"              # Директория с DLL
+				-OutVariable out
+				COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
+				)
+		endif ()
+		
+		# Добавляем include-директории, если указаны
+		if ( ARG_INCLUDE_DIRS )
+			target_include_directories( ${__target} ${ARG_INCLUDE_DIRS} )
+		endif ()
+		
+		if ( ARG_INCLUDE_PRIVATE )
+			target_include_directories( ${__target} PRIVATE ${ARG_INCLUDE_PRIVATE} )
+		endif ()
+		
+		if ( ARG_INCLUDE_INTERFACE )
+			target_include_directories( ${__target} INTERFACE ${ARG_INCLUDE_INTERFACE} )
+		endif ()
+		
+		if ( ARG_INCLUDE_PUBLIC )
+			target_include_directories( ${__target} PUBLIC ${ARG_INCLUDE_PUBLIC} )
+		endif ()
+		
+		# Добавляем defines, если указаны
+		if ( ARG_DEFINES )
+			target_compile_definitions( ${__target} PRIVATE ${ARG_DEFINES} )
+		endif ()
+		
+		# Линкуем библиотеки, если указаны
+		if ( ARG_LIBS )
+			target_link_libraries( ${__target} PRIVATE ${ARG_LIBS} )
+		endif ()
+		
+		if ( ARG_VERSION )
+			if ( ARG_NAME )
+				string( TOUPPER ${ARG_NAME} __arg_target_name__ )
+				target_version( ${__target} ${__arg_target_name__} ${ARG_VERSION} )
+			else ()
+				target_version( ${__target} ${__target_name} ${ARG_VERSION} )
+			endif ()
+		else ()
+			target_version( ${__target} ${__target_name} 0 0 0 )
+		endif ()
+		
+		target_compile_definitions( ${__target} PRIVATE
+		                            CONF_PLATFORM_${OX_PLATFORM}
+		                            CONF_BUILD_${OX_BUILD_TYPE}
+		                            MODULE_${__target_name}
+		                            )
+		
+		if ( OX_DEV )
+			target_compile_definitions( ${__target} PRIVATE CONF_DEV )
+		endif ()
+		
+		target_compile_options( ${__target} PRIVATE
+		                        /Qvec
+		                        /EHsc
+		                        /std:c++latest
+		                        /wd4996
+		                        /clang:-fchar8_t
+		                        -v
+		                        )
+		
+		if ( ARG_NAME )
+			set_target_properties( ${__target} PROPERTIES OUTPUT_NAME ${ARG_NAME} )
+		endif ()
+	
+	endfunction ()
+
 endif ()
-
-
-set( CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/cmake" CACHE STRING "CMake module path" FORCE )
-

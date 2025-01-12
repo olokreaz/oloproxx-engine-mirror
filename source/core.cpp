@@ -1,4 +1,4 @@
-//    Copyright 2024 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
+//    Copyright 2025 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
 //
 //    Licensed under the Apache License, Version 2.0 (the "License");
 //    you may not use this file except in compliance with the License.
@@ -12,7 +12,13 @@
 //    See the License for the specific language governing permissions and
 //    limitations under the License.
 
-#pragma once
+#include <core.hpp>
+#include <cstdio>
 
-// Best-macros
-#define NODISCARD_MSG(_msg) [[nodiscard(#_msg)]]
+namespace oloproxx_engine::core {
+	// Initialize the engine
+	API_ENGINE void init( )
+	{
+		printf( "Getting ready to initialize the engine\n" );
+	}
+}    // namespace oloproxx_engine::core
