@@ -77,6 +77,9 @@ if ( NOT OX_CONFIGURED )
 		
 		if ( ARG_TARGET_TYPE STREQUAL "exec" )
 			add_executable( ${__target} ${ARG_SOURCE} )
+			target_link_options( ${__target} PRIVATE
+			                     /subsystem:console
+			                     )
 		elseif ( ARG_TARGET_TYPE STREQUAL "lib" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
 		elseif ( ARG_TARGET_TYPE STREQUAL "dll" )
@@ -132,6 +135,7 @@ if ( NOT OX_CONFIGURED )
 		if ( ARG_VERSION )
 			if ( ARG_NAME )
 				string( TOUPPER ${ARG_NAME} __arg_target_name__ )
+				string( REPLACE "-" "_" __arg_target_name__ ${__arg_target_name__} )
 				target_version( ${__target} ${__arg_target_name__} ${ARG_VERSION} )
 			else ()
 				target_version( ${__target} ${__target_name} ${ARG_VERSION} )
@@ -140,15 +144,23 @@ if ( NOT OX_CONFIGURED )
 			target_version( ${__target} ${__target_name} 0 0 0 )
 		endif ()
 		
-		target_compile_definitions( ${__target} PRIVATE
-		                            CONF_PLATFORM_${OX_PLATFORM}
-		                            CONF_BUILD_${OX_BUILD_TYPE}
-		                            MODULE_${__target_name}
-		                            )
+		if ( ARG_NAME )
+			set_target_properties( ${__target} PROPERTIES OUTPUT_NAME ${ARG_NAME} )
+		endif ()
 		
 		if ( OX_DEV )
-			target_compile_definitions( ${__target} PRIVATE CONF_DEV )
+			target_compile_definitions( ${__target} PRIVATE CONF_DEV= )
 		endif ()
+		
+		target_compile_definitions( ${__target} PRIVATE
+		                            CONF_PLATFORM_${OX_PLATFORM}=
+		                            CONF_BUILD_${OX_BUILD_TYPE}=
+		                            MODULE_${__target_name}=
+		                            )
+		
+		target_compile_definitions( ${__target} PRIVATE
+		                            GLM_FORCE_SWIZZLE # enable glm swizzle operators v.xyz
+		                            )
 		
 		target_compile_options( ${__target} PRIVATE
 		                        /Qvec
@@ -159,10 +171,11 @@ if ( NOT OX_CONFIGURED )
 		                        -v
 		                        )
 		
-		if ( ARG_NAME )
-			set_target_properties( ${__target} PROPERTIES OUTPUT_NAME ${ARG_NAME} )
-		endif ()
+		target_link_options( ${__target} PRIVATE
+		                     )
+	
 	
 	endfunction ()
 
 endif ()
+

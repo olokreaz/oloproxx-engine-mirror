@@ -3,24 +3,9 @@
 ##############################################################
 
 
-##############################################################
-######################## Shared Client #######################
-##############################################################
-set_src_and_include( SHARED_SRC
-                     ${CMAKE_CURRENT_SOURCE_DIR}/src/shared
-                     ${CMAKE_CURRENT_SOURCE_DIR}/include/${PROJECT_NAME}/shared
+set_src_and_include( SOURCE_ENGINE_CORE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/core
+                     ${CMAKE_CURRENT_SOURCE_DIR}/include/engine/core
                      #[[######################]]
-                     Filesystem
-                     
+                     core utils
                      )
-
-set_src_and_include( SHARED_SRC
-                     ${CMAKE_CURRENT_SOURCE_DIR}/src/base
-                     ${CMAKE_CURRENT_SOURCE_DIR}/include/${PROJECT_NAME}/base
-                     #[[######################]]
-                     system
-                     logger
-                     log
-                     )
-
-

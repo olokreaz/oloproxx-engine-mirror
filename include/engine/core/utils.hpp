@@ -12,13 +12,22 @@
 //    See the License for the specific language governing permissions and
 //    limitations under the License.
 
-#include <core.hpp>
-#include <cstdio>
+//
+// Created by olokr on 14.01.2025.
+//
 
-namespace oloproxx_engine::core {
-	// Initialize the engine
-	API_ENGINE void init( )
+#ifndef UTILS_HPP
+#define UTILS_HPP
+
+#include <llvm/ADT/StringRef.h>
+
+namespace oloproxx_engine::core::utils {
+	constexpr size_t hash( const llvm::StringRef str )
 	{
-		printf( "Getting ready to initialize the engine\n" );
+		size_t hash = 5381;
+		for ( const auto& c : str ) hash = ( hash << 5 ) + hash + c;
+		return hash;
 	}
-}    // namespace oloproxx_engine::core
+}    // namespace oloproxx_engine::core::utils
+
+#endif	  //UTILS_HPP

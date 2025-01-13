@@ -1,4 +1,4 @@
-//    Copyright 2024 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
+//    Copyright 2025 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
 //
 //    Licensed under the Apache License, Version 2.0 (the "License");
 //    you may not use this file except in compliance with the License.
@@ -13,26 +13,5 @@
 //    limitations under the License.
 
 //
-// Created by @olokreaz on 02.09.2024.
+// Created by olokr on 14.01.2025.
 //
-
-#ifndef FILESYSTEM_HPP
-#define FILESYSTEM_HPP
-
-#include <string>
-#include <unordered_map>
-
-namespace systems::filesystem {
-	class FileHandler
-	{
-		//
-	};
-
-	class Filesystem
-	{
-		//
-	};
-
-}    // namespace system::filesystem
-
-#endif	  //FILESYSTEM_HPP
