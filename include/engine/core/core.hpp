@@ -15,11 +15,6 @@
 #ifndef CORE_HPP
 #define CORE_HPP
 
-// #include <alpaca/alpaca.h>
-// #include <fixed_string.hpp>
-#include <algorithm>
-#include <ctre.hpp>
-#include <ranges>
 #include <string_view>
 
 namespace oloproxx_engine::core {
@@ -39,19 +34,6 @@ namespace oloproxx_engine::core {
 
 	API_ENGINE_CORE int& exit_code( );
 	API_ENGINE_CORE void exit( bool force = false );
-
-	class API_ENGINE_CORE __IEngine
-	{
-	protected:
-		__IEngine( ) = default;
-
-	public:
-		virtual void startup( )	 = 0;
-		virtual void shutdown( ) = 0;
-	};
-
-	template< class T > class IEngine : public __IEngine
-	{};
 
 }    // namespace oloproxx_engine::core
 
