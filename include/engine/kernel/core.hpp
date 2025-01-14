@@ -12,16 +12,20 @@
 //    See the License for the specific language governing permissions and
 //    limitations under the License.
 
-//
-// Created by olokr on 14.01.2025.
-//
+#ifndef CORE_HPP
+#define CORE_HPP
 
-#include <core/utils.hpp>
+namespace oloproxx_engine::core {
 
-#include <stdexcept>
-constexpr size_t oloproxx_engine::core::utils::hash( const llvm::StringRef str )
-{
-	size_t hash = 5381;
-	for ( const auto& c : str ) hash = ( hash << 5 ) + hash + c;
-	return hash;
 }
+
+namespace oloproxx_engine::core {
+	// Initialize the engine
+	API_ENGINE_KERNEL void init( );
+	API_ENGINE_KERNEL void shutdown( );
+
+	API_ENGINE_KERNEL void nuke( );
+	API_ENGINE_KERNEL void exit( int code, bool force = false );
+}    // namespace oloproxx_engine::core
+
+#endif	  //CORE_HPP

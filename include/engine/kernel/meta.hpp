@@ -12,29 +12,20 @@
 //    See the License for the specific language governing permissions and
 //    limitations under the License.
 
-#ifndef CORE_HPP
-#define CORE_HPP
+//
+// Created by olokr on 14.01.2025.
+//
 
-#include <string_view>
+#ifndef META_HPP
+#define META_HPP
 
-namespace oloproxx_engine::core {
-	namespace details {
-		template< class T > constexpr std::string_view get_meta_engine_name( )
-		{
-			std::string_view func_sig = __FUNCSIG__;
-			auto		 start	  = func_sig.find_first_of( "[" );
-			auto		 end	  = func_sig.find_first_of( "]" );
-			return func_sig.substr( start + 5, end - start - 5 );
-		}
-	}    // namespace details
-
-	// Initialize the engine
-	API_ENGINE_CORE void init( );
-	API_ENGINE_CORE void shutdown( );
-
-	API_ENGINE_CORE int& exit_code( );
-	API_ENGINE_CORE void exit( bool force = false );
-
-}    // namespace oloproxx_engine::core
-
-#endif	  //CORE_HPP
+namespace oloproxx_engine::core::meta {
+	template< class T, class R > constexpr R extract_type_name( )
+	{
+		R func_sig = __FUNCSIG__;
+		auto start = func_sig.find_first_of( "[" );
+		auto end = func_sig.find_first_of( "]" );
+		return func_sig.substr( start + 5, end - start - 5 );
+	}
+}
+#endif //META_HPP
