@@ -78,10 +78,11 @@ if ( NOT OX_CONFIGURED )
 		if ( ARG_TARGET_TYPE STREQUAL "exec" )
 			add_executable( ${__target} ${ARG_SOURCE} )
 			target_link_options( ${__target} PRIVATE
-			                     /subsystem:console
+			                     -Xlinker /subsystem:windows
 			                     )
 		elseif ( ARG_TARGET_TYPE STREQUAL "lib" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
+			target_compile_definitions( ${__target} PUBLIC "API_${__target_name}=" )
 		elseif ( ARG_TARGET_TYPE STREQUAL "dll" )
 			add_library( ${__target} SHARED ${ARG_SOURCE} )
 			target_compile_definitions( ${__target}
@@ -92,7 +93,17 @@ if ( NOT OX_CONFIGURED )
 		
 		if ( ARG_TARGET_TYPE STREQUAL "exec" OR ARG_TARGET_TYPE STREQUAL "dll" )
 			set( INSTALL_DIR "${CMAKE_BINARY_DIR}/engine" )
-			
+			add_custom_command(
+				TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
+				POST_BUILD
+				COMMAND pwsh -NoProfile -ExecutionPolicy Bypass
+				-File "${VCPKG_ROOT}/scripts/buildsystems/msbuild/applocal.ps1"
+				-targetBinary $<TARGET_FILE:${ARG_TARGET_NAME}>  # Генераторный путь к бинарнику
+				-installedDir "${INSTALL_DIR}"              # Директория с DLL
+				-OutVariable out
+				COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
+				)
+			set( INSTALL_DIR "oloproxx-engine/oloproxx-libs/all/bin" )
 			add_custom_command(
 				TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
 				POST_BUILD
@@ -163,17 +174,29 @@ if ( NOT OX_CONFIGURED )
 		                            )
 		
 		target_compile_options( ${__target} PRIVATE
-		                        /Qvec
-		                        /EHsc
-		                        /std:c++latest
-		                        /wd4996
-		                        /clang:-fchar8_t
+		                        #		                        /Qvec
+		                        #		                        /EHsc
+		                        #		                        /std:c++latest
+		                        #		                        /wd4996
+		                        #		                        /clang:-fchar8_t
+		                        -fvectorize -fexceptions -std=c++2c -Wno-deprecated-declarations -fchar8_t
 		                        -v
 		                        )
 		
 		target_link_options( ${__target} PRIVATE
 		                     )
-	
+		
+		#		target_include_directories( ${__target} PRIVATE
+		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.40.33807/include            "
+		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.40.33807/ATLMFC/include"
+		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/VS/include"
+		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/ucrt"
+		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/um"
+		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/shared"
+		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/winrt"
+		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/cppwinrt"
+		#		                            "C:/Program Files (x86)/Windows Kits/NETFXSDK/4.8/include/um"
+		#		                            )
 	
 	endfunction ()
 

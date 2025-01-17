@@ -1,0 +1,3 @@
+[submodule "oloproxx-libs"]
+	path = oloproxx-libs
+	url = git@gitlab.com:olokreaz/oloproxx-lib.git
