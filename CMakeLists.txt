@@ -13,7 +13,6 @@ find_package( fixed_containers CONFIG REQUIRED )
 find_package( Threads REQUIRED )
 find_package( lwlog_lib CONFIG REQUIRED )
 
-
 create_target( TARGET_NAME engine-kernel
                TARGET_TYPE lib
                NAME engine-kernel

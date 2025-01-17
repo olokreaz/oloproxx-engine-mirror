@@ -19,8 +19,25 @@
 #ifndef CONSOLE_HPP
 #define CONSOLE_HPP
 
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+#include <iostream>
+#include <windows.h>
+
+#include <llvm/ADT/StringRef.h>
+
 namespace oloproxx {
+	class IConsole
+	{
 
-	}
+	public:
+		virtual bool attach_console( );
+		virtual int  print( const char* );
+	};
 
-#endif //CONSOLE_HPP
+	IConsole* console( );
+
+}    // namespace oloproxx
+
+#endif	  //CONSOLE_HPP
