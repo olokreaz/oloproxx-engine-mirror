@@ -13,31 +13,34 @@
 //    limitations under the License.
 
 //
-// Created by olokr on 16.01.2025.
+// Created by olokr on 18.01.2025.
 //
 
-#ifndef CONSOLE_HPP
-#define CONSOLE_HPP
+#ifndef IINTERFACE_HPP
+#define IINTERFACE_HPP
 
-#include <cstdio>
-#include <fcntl.h>
-#include <io.h>
-#include <iostream>
-#include <windows.h>
-
-#include <llvm/ADT/StringRef.h>
-
-namespace oloproxx {
-	class IConsole
+namespace oloproxx::core {
+	enum EStatusInit
 	{
-
-	public:
-		virtual bool attach_console( );
-		virtual int  print( const char* );
+		eInterfaceStatusInitOk	  = 0,
+		eInterfaceStatusInitError = 1,
 	};
 
-	IConsole* console( );
+	class IInterface
+	{
+	protected:
+		IInterface( ) = default;
 
-}    // namespace oloproxx
+	public:
+		virtual EStatusInit initialize( ) = 0;
+		virtual void	    shutdown( )	  = 0;
+		virtual ~IInterface( )		  = default;
+	};
 
-#endif	  //CONSOLE_HPP
+	template< class T > class CInterface
+	{
+		// TODO: meta class
+	};
+}    // namespace oloproxx::core
+
+#endif	  //IINTERFACE_HPP

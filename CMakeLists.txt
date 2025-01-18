@@ -12,6 +12,7 @@ find_package( ctre CONFIG REQUIRED )
 find_package( fixed_containers CONFIG REQUIRED )
 find_package( Threads REQUIRED )
 find_package( lwlog_lib CONFIG REQUIRED )
+find_package( fmt CONFIG REQUIRED )
 
 create_target( TARGET_NAME engine-kernel
                TARGET_TYPE lib
@@ -21,7 +22,7 @@ create_target( TARGET_NAME engine-kernel
                INCLUDE_PUBLIC include/
                INCLUDE_PRIVATE include/engine
                LIBS alpaca::alpaca fixed_string::fixed_string ctre::ctre
-               PUBLIC fixed_containers::fixed_containers lwlog::lwlog_lib
+               PUBLIC fixed_containers::fixed_containers lwlog::lwlog_lib fmt::fmt-header-only
                PUBLIC steam_works
                )
 
