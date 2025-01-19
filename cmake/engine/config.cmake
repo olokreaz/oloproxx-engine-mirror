@@ -179,9 +179,31 @@ if ( NOT OX_CONFIGURED )
 		                        #		                        /std:c++latest
 		                        #		                        /wd4996
 		                        #		                        /clang:-fchar8_t
-		                        -fvectorize -fexceptions -std=c++2c -Wno-deprecated-declarations -fchar8_t
+		                        -fvectorize
+		                        -fexceptions
+		                        -std=c++2c
+		                        -Wno-deprecated-declarations
+		                        -fchar8_t
+		                        -fcxx-exceptions
+		                        -fcoroutines
+		                        -fdeclspec
+		                        -fcxx-modules
+		                        -fcolor-diagnostics
 		                        -v
 		                        )
+		
+		if ( OX_BUILD_DEBUG )
+			target_compile_options( ${__target} PRIVATE
+			                        -fcoverage-mapping
+			                        -fprofile-instr-generate
+			                        )
+		endif ()
+		
+		if ( OX_PLATFORM_WINDOWS )
+			target_compile_definitions( ${__target} PRIVATE
+			                            "abstract_class=class __declspec(novtable)"
+			                            )
+		endif ()
 		
 		target_link_options( ${__target} PRIVATE
 		                     )

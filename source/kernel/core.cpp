@@ -6,7 +6,7 @@
 
 #include <print>
 
-namespace oloproxx_engine::core {
+namespace oloproxx_engine::kernel {
 	// Initialize the engine
 	API_ENGINE_KERNEL void init( )
 	{

@@ -21,7 +21,7 @@
 
 #include <llvm/ADT/StringRef.h>
 
-namespace oloproxx_engine::core::utils {
+namespace oloproxx_engine::kernel::utils {
 	constexpr size_t hash( const llvm::StringRef str );
 }    // namespace oloproxx_engine::core::utils
 

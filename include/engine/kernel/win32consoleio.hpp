@@ -18,7 +18,7 @@
 
 #ifndef WIN32CONSOLEIO_HPP
 #define WIN32CONSOLEIO_HPP
-namespace oloproxx::core::win32 {
+namespace oloproxx::kernel::win32 {
 	bool SetupWin32ConsoleIO();
 }
 #endif //WIN32CONSOLEIO_HPP

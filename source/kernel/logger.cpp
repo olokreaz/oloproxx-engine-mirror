@@ -18,10 +18,17 @@
 
 #include <kernel/logger.hpp>
 
-class CLogger : public oloproxx::core::ILogger
+class CLogger : public oloproxx::kernel::ILogger
 {
 public:
-	oloproxx::core::EStatusInit initialize( ) override;
+	constexpr std::string_view interface_name( ) override
+	{
+	}
+	oloproxx::kernel::EStatusInit initialize( ) override
+	{
+	}
 	~CLogger( ) override;
 	void shutdown( ) override;
 };
+
+__INTERFACE_INSTANCE_IMPL( oloproxx::kernel::ILogger, CLogger, logger )

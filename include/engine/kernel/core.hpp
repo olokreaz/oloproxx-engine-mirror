@@ -15,11 +15,11 @@
 #ifndef CORE_HPP
 #define CORE_HPP
 
-namespace oloproxx_engine::core {
+namespace oloproxx_engine::kernel {
 
 }
 
-namespace oloproxx_engine::core {
+namespace oloproxx_engine::kernel {
 	// Initialize the engine
 	API_ENGINE_KERNEL void init( );
 	API_ENGINE_KERNEL void shutdown( );

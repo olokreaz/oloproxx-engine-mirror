@@ -19,13 +19,21 @@
 #ifndef META_HPP
 #define META_HPP
 
-namespace oloproxx_engine::core::meta {
-	template< class T, class R > constexpr R extract_type_name( )
+#include <string_view>
+
+namespace oloproxx_engine::kernel::meta {
+
+	namespace details {
+		void use_func_in_non_constexpr_scope( );
+	}
+
+	template< class T > constexpr auto extract_type_name( )
 	{
-		R func_sig = __FUNCSIG__;
-		auto start = func_sig.find_first_of( "[" );
-		auto end = func_sig.find_first_of( "]" );
+		details::use_func_in_non_constexpr_scope( );
+		std::string_view func_sig = __FUNCSIG__;
+		auto		 start	  = func_sig.find_first_of( "[" );
+		auto		 end	  = func_sig.find_first_of( "]" );
 		return func_sig.substr( start + 5, end - start - 5 );
 	}
-}
-#endif //META_HPP
+}    // namespace oloproxx_engine::kernel::meta
+#endif	  //META_HPP

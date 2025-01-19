@@ -19,7 +19,4 @@
 #ifndef ENGINE_HPP
 #define ENGINE_HPP
 
-#include <engine/kernel/meta.hpp>
-#include <string_view>
-
 #endif	  //ENGINE_HPP

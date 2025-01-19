@@ -19,27 +19,44 @@
 #ifndef IINTERFACE_HPP
 #define IINTERFACE_HPP
 
-namespace oloproxx::core {
+#include <engine/kernel/meta.hpp>
+
+#define __INTERFACE_INSTANCE( Interface, name ) Interface* name( );
+#define __INTERFACE_INSTANCE_IMPL( Interface, IMPL, name )                                                                                           \
+	Interface* name( )                                                                                                                           \
+	{                                                                                                                                            \
+		static IMPL instance;                                                                                                                \
+		return &instance;                                                                                                                    \
+	}
+
+namespace oloproxx::kernel {
 	enum EStatusInit
 	{
 		eInterfaceStatusInitOk	  = 0,
 		eInterfaceStatusInitError = 1,
 	};
 
-	class IInterface
+	abstract_class IInterface
 	{
-	protected:
-		IInterface( ) = default;
-
 	public:
 		virtual EStatusInit initialize( ) = 0;
 		virtual void	    shutdown( )	  = 0;
-		virtual ~IInterface( )		  = default;
+
+		virtual constexpr std::string_view interface_name( ) = 0;
+
+		virtual ~IInterface( ) = default;
 	};
 
-	template< class T > class CInterface
+	template< class T, class... ArgsT > class CInterface : IInterface
 	{
-		// TODO: meta class
+	protected:
+		CInterface( ) = default;
+
+	public:
+		constexpr std::string_view interface_name( ) override
+		{
+			return oloproxx_engine::kernel::meta::extract_type_name< T >( );
+		}
 	};
 }    // namespace oloproxx::core
 

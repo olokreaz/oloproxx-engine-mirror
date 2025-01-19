@@ -21,9 +21,13 @@
 
 #include <engine/kernel/iinterface.hpp>
 
-namespace oloproxx::core {
-	class ILogger : IInterface
+// #include <>
+namespace oloproxx::kernel {
+	class ILogger : CInterface< ILogger >
 	{};
-}    // namespace oloproxx::core
+
+	__INTERFACE_INSTANCE( ILogger, logger );
+	// ILogger* logger( );
+}    // namespace oloproxx::kernel
 
 #endif	  //LOGGER_HPP

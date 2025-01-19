@@ -22,7 +22,7 @@
 #include <iostream>
 #include <windows.h>
 
-bool oloproxx::core::win32::SetupWin32ConsoleIO( )
+bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
 {
 #if defined( _WIN32 )
 	// Only useful on Windows platforms
