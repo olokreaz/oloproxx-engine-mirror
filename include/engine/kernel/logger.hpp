@@ -20,14 +20,53 @@
 #define LOGGER_HPP
 
 #include <engine/kernel/iinterface.hpp>
+#include <engine/kernel/utils.hpp>
 
-// #include <>
+#include <stdexcept>
+
 namespace oloproxx::kernel {
-	class ILogger : CInterface< ILogger >
-	{};
 
-	__INTERFACE_INSTANCE( ILogger, logger );
-	// ILogger* logger( );
+	enum ESeverityLevel : uint8_t
+	{
+		eSeverityLevelTrace   = 0,
+		eSeverityLevelDebug   = 1,
+		eSeverityLevelInfo    = 2,
+		eSeverityLevelWarning = 3,
+		eSeverityLevelError   = 4,
+		eSeverityLevelFatal   = 5,
+	};
+
+	API_ENGINE_KERNEL constexpr std::string_view severity_level_to_string( ESeverityLevel level )
+	{
+		constexpr std::string_view levels[] = { "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "FATAL" };
+		return levels[ level ];
+	}
+
+	API_ENGINE_KERNEL constexpr ESeverityLevel severity_level_from_string( std::string_view level )
+	{
+		switch ( utils::const_hash( level ) ) {
+			case utils::const_hash( "TRACE" )  : return eSeverityLevelTrace;
+			case utils::const_hash( "DEBUG" )  : return eSeverityLevelDebug;
+			case utils::const_hash( "INFO" )   : return eSeverityLevelInfo;
+			case utils::const_hash( "WARNING" ): return eSeverityLevelWarning;
+			case utils::const_hash( "ERROR" )  : return eSeverityLevelError;
+			case utils::const_hash( "FATAL" )  : return eSeverityLevelFatal;
+			default				   : return;
+		}
+	}
+
+	abstract_class ILogger : public TInterface< ILogger >
+	{
+	public:
+		/*
+
+
+		*/
+		virtual ~ILogger( ) override = default;
+	};
+
+	ILogger* logger( );
+
 }    // namespace oloproxx::kernel
 
 #endif	  //LOGGER_HPP

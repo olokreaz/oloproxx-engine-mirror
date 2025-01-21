@@ -21,19 +21,15 @@
 
 #include <string_view>
 
-namespace oloproxx_engine::kernel::meta {
-
-	namespace details {
-		void use_func_in_non_constexpr_scope( );
-	}
-
-	template< class T > constexpr auto extract_type_name( )
+namespace oloproxx::kernel::meta {
+	template< class T > constexpr static inline std::string_view extract_type_name( )
 	{
-		details::use_func_in_non_constexpr_scope( );
-		std::string_view func_sig = __FUNCSIG__;
-		auto		 start	  = func_sig.find_first_of( "[" );
-		auto		 end	  = func_sig.find_first_of( "]" );
+		constexpr std::string_view func_sig = __FUNCSIG__;
+
+		constexpr auto start = func_sig.find_first_of( "[" );
+		constexpr auto end   = func_sig.find_first_of( "]" );
+
 		return func_sig.substr( start + 5, end - start - 5 );
 	}
-}    // namespace oloproxx_engine::kernel::meta
+}    // namespace oloproxx::kernel::meta
 #endif	  //META_HPP

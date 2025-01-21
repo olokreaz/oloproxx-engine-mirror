@@ -6,7 +6,7 @@
 
 #include <print>
 
-namespace oloproxx_engine::kernel {
+namespace oloproxx::kernel {
 	// Initialize the engine
 	API_ENGINE_KERNEL void init( )
 	{
@@ -27,4 +27,4 @@ namespace oloproxx_engine::kernel {
 	{
 		__builtin_trap( );
 	}
-}    // namespace oloproxx_engine::core
+}    // namespace oloproxx::kernel

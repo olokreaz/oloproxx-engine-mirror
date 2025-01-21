@@ -18,17 +18,32 @@
 
 #include <kernel/logger.hpp>
 
-class CLogger : public oloproxx::kernel::ILogger
+#include <boost/log/core.hpp>
+#include <boost/log/expressions.hpp>
+#include <boost/log/sinks/async_frontend.hpp>
+#include <boost/log/sinks/text_ostream_backend.hpp>
+#include <boost/log/sources/severity_channel_logger.hpp>
+#include <boost/log/trivial.hpp>
+#include <boost/log/utility/setup/common_attributes.hpp>
+#include <boost/log/utility/setup/console.hpp>
+#include <boost/log/utility/setup/file.hpp>
+#include <boost/shared_ptr.hpp>
+
+namespace logging  = boost::log;
+namespace sinks	   = boost::log::sinks;
+namespace keywords = boost::log::keywords;
+namespace expr	   = boost::log::expressions;
+
+class CLogger final : public oloproxx::kernel::ILogger
 {
 public:
-	constexpr std::string_view interface_name( ) override
-	{
-	}
 	oloproxx::kernel::EStatusInit initialize( ) override
 	{
 	}
-	~CLogger( ) override;
-	void shutdown( ) override;
+
+	void shutdown( ) override
+	{
+	}
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel::ILogger, CLogger, logger )
+__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, ILogger, logger, CLogger );

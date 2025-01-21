@@ -22,11 +22,11 @@
 #include <engine/kernel/meta.hpp>
 
 #define __INTERFACE_INSTANCE( Interface, name ) Interface* name( );
-#define __INTERFACE_INSTANCE_IMPL( Interface, IMPL, name )                                                                                           \
-	Interface* name( )                                                                                                                           \
+#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                    \
+	::IMPL		  g_##Name;                                                                                                                  \
+	Space::Interface* Space::Name( )                                                                                                             \
 	{                                                                                                                                            \
-		static IMPL instance;                                                                                                                \
-		return &instance;                                                                                                                    \
+		return &g_##Name;                                                                                                                    \
 	}
 
 namespace oloproxx::kernel {
@@ -47,17 +47,24 @@ namespace oloproxx::kernel {
 		virtual ~IInterface( ) = default;
 	};
 
-	template< class T, class... ArgsT > class CInterface : IInterface
+	template< class T > class TInterface : public IInterface
 	{
 	protected:
-		CInterface( ) = default;
+		TInterface( ) = default;
 
 	public:
+		// TInterface( const TInterface& )		    = delete;
+		// TInterface( const TInterface&& )	    = delete;
+		// TInterface& operator=( const TInterface&& ) = delete;
+		// TInterface& operator=( const TInterface& )  = delete;
+
+		virtual ~TInterface( ) override = default;
+
 		constexpr std::string_view interface_name( ) override
 		{
-			return oloproxx_engine::kernel::meta::extract_type_name< T >( );
+			return oloproxx::kernel::meta::extract_type_name< T >( );
 		}
 	};
-}    // namespace oloproxx::core
+}    // namespace oloproxx::kernel
 
 #endif	  //IINTERFACE_HPP

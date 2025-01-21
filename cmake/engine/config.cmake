@@ -170,6 +170,9 @@ if ( NOT OX_CONFIGURED )
 		                            )
 		
 		target_compile_definitions( ${__target} PRIVATE
+		                            # STD
+		                            NOMINMAX
+		                            # GLM
 		                            GLM_FORCE_SWIZZLE # enable glm swizzle operators v.xyz
 		                            )
 		
