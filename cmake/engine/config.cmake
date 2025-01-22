@@ -34,6 +34,10 @@ if ( NOT OX_CONFIGURED )
 	
 	include( oloproxx-engine/cmake/common.cmake )
 	
+	#	if ( DEFINED OX_TEST )
+	find_package( boost_unit_test_framework CONFIG REQUIRED )
+	#	endif ()
+	
 	function ( create_target )
 		# Обязательный параметр SOURCE
 		set( options )
@@ -53,9 +57,11 @@ if ( NOT OX_CONFIGURED )
 		     DEFINES
 		     VERSION # MAJOR MINOR PATCH
 		     LIBS
+		     TESTS
 		     )
 		
 		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
+		
 		
 		# Проверяем, что SOURCE передан
 		if ( NOT ARG_SOURCE )
@@ -103,7 +109,7 @@ if ( NOT OX_CONFIGURED )
 				-OutVariable out
 				COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
 				)
-			set( INSTALL_DIR "oloproxx-engine/oloproxx-libs/all/bin" )
+			set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/oloproxx-engine/oloproxx-libs/all/bin" )
 			add_custom_command(
 				TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
 				POST_BUILD
@@ -222,8 +228,32 @@ if ( NOT OX_CONFIGURED )
 		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/cppwinrt"
 		#		                            "C:/Program Files (x86)/Windows Kits/NETFXSDK/4.8/include/um"
 		#		                            )
-	
+		
+		
+		if ( ARG_TESTS )
+			# Генерация main.cpp для Boost.Test
+			set( tests_main "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}_test_main.cpp" )
+			file( WRITE ${tests_main} "
+#define BOOST_TEST_MODULE ${ARG_TARGET_NAME} tests
+#include <boost/test/included/unit_test.hpp>
+        " )
+			message( STATUS "Generated Boost.Test main file: ${tests_main}" )
+			
+			# Обновляем путь к тестам
+			set( test_files ${tests_main} )
+			foreach ( test_file IN LISTS ARG_TESTS )
+				list( APPEND test_files "${CMAKE_CURRENT_SOURCE_DIR}/tests/${ARG_TARGET_NAME}/${test_file}.cpp" )
+			endforeach ()
+			
+			message( "tests F : ${test_files}" )
+			
+			# Добавляем новый тестовый таргет
+			add_executable( ${ARG_TARGET_NAME}_test ${test_files} )
+			target_link_libraries( ${ARG_TARGET_NAME}_test PRIVATE ${__target} Boost::unit_test_framework )
+			set_target_properties( ${ARG_TARGET_NAME}_test PROPERTIES
+			                       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}"
+			                       )
+		endif ()
 	endfunction ()
-
 endif ()
 

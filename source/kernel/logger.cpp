@@ -39,6 +39,7 @@ class CLogger final : public oloproxx::kernel::ILogger
 public:
 	oloproxx::kernel::EStatusInit initialize( ) override
 	{
+		return oloproxx::kernel::eInterfaceStatusInitOk;
 	}
 
 	void shutdown( ) override

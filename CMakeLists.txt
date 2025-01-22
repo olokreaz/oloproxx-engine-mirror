@@ -12,7 +12,9 @@ find_package( ctre CONFIG REQUIRED )
 find_package( fixed_containers CONFIG REQUIRED )
 find_package( Threads REQUIRED )
 find_package( fmt CONFIG REQUIRED )
+
 find_package( boost_log CONFIG REQUIRED )
+find_package( boost_filesystem CONFIG REQUIRED )
 
 create_target( TARGET_NAME engine-kernel
                TARGET_TYPE lib
@@ -21,8 +23,10 @@ create_target( TARGET_NAME engine-kernel
                SOURCE ${SOURCE_ENGINE_KERNEL}
                INCLUDE_PUBLIC include/
                INCLUDE_PRIVATE include/engine
+               TESTS filesystem
                LIBS alpaca::alpaca fixed_string::fixed_string ctre::ctre
-               PUBLIC fixed_containers::fixed_containers Boost::log fmt::fmt-header-only
+               PUBLIC fixed_containers::fixed_containers fmt::fmt-header-only
+               PUBLIC Boost::log Boost::filesystem
                PUBLIC steam_works
                )
 

@@ -1,4 +1,4 @@
-//    Copyright 2024 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
+//    Copyright 2025 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
 //
 //    Licensed under the Apache License, Version 2.0 (the "License");
 //    you may not use this file except in compliance with the License.
@@ -13,15 +13,7 @@
 //    limitations under the License.
 
 //
-// Created by @olokreaz on 02.09.2024.
+// Created by olokr on 21.01.2025.
 //
 
-#include <gtest/gtest.h>
-#include <oloproxx-engine/base/kernel.hpp>
-
-class TestCore:
-{};
-
-TEST( CORE, ICore_Name )
-{
-}
+#include <boost/test/included/unit_test.hpp>

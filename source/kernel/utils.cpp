@@ -17,11 +17,3 @@
 //
 
 #include <kernel/utils.hpp>
-
-#include <stdexcept>
-constexpr size_t oloproxx::kernel::utils::const_hash( const llvm::StringRef str )
-{
-	size_t hash = 5381;
-	for ( const auto& c : str ) hash = ( hash << 5 ) + hash + c;
-	return hash;
-}

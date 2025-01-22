@@ -44,14 +44,15 @@ namespace oloproxx::kernel {
 
 	API_ENGINE_KERNEL constexpr ESeverityLevel severity_level_from_string( std::string_view level )
 	{
+		using namespace std::string_view_literals;
 		switch ( utils::const_hash( level ) ) {
-			case utils::const_hash( "TRACE" )  : return eSeverityLevelTrace;
-			case utils::const_hash( "DEBUG" )  : return eSeverityLevelDebug;
-			case utils::const_hash( "INFO" )   : return eSeverityLevelInfo;
-			case utils::const_hash( "WARNING" ): return eSeverityLevelWarning;
-			case utils::const_hash( "ERROR" )  : return eSeverityLevelError;
-			case utils::const_hash( "FATAL" )  : return eSeverityLevelFatal;
-			default				   : return;
+			case utils::const_hash( "TRACE"sv )  : return eSeverityLevelTrace;
+			case utils::const_hash( "DEBUG"sv )  : return eSeverityLevelDebug;
+			case utils::const_hash( "INFO"sv )   : return eSeverityLevelInfo;
+			case utils::const_hash( "WARNING"sv ): return eSeverityLevelWarning;
+			case utils::const_hash( "ERROR"sv )  : return eSeverityLevelError;
+			case utils::const_hash( "FATAL"sv )  : return eSeverityLevelFatal;
+			default				     : return eSeverityLevelFatal;
 		}
 	}
 

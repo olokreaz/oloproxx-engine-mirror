@@ -22,7 +22,12 @@
 #include <llvm/ADT/StringRef.h>
 
 namespace oloproxx::kernel::utils {
-	constexpr size_t const_hash( const llvm::StringRef str );
-}    // namespace oloproxx_engine::core::utils
+	constexpr size_t const_hash( const std::string_view str )
+	{
+		size_t hash = 5381;
+		for ( const auto& c : str ) hash = ( hash << 5 ) + hash + c;
+		return hash;
+	}
+}    // namespace oloproxx::kernel::utils
 
 #endif	  //UTILS_HPP
