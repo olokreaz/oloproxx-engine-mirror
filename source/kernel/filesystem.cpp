@@ -35,7 +35,15 @@ public:
 	{
 	}
 
-	std::unique_ptr< oloproxx::kernel::IDirectory > directory( const std::filesystem::path& path ) override;
+	boost::asio::awaitable< std::unique_ptr< oloproxx::kernel::IFile > > async_open_file( const std::filesystem::path&	  path,
+											      oloproxx::kernel::IFile::SOptions&& options ) override;
+
+	boost::asio::awaitable< std::unique_ptr< oloproxx::kernel::IDirectory > > async_open_directory( const std::filesystem::path& path ) override;
+
+	std::unique_ptr< oloproxx::kernel::IFile > sync_open_file( const std::filesystem::path&	       path,
+								   oloproxx::kernel::IFile::SOptions&& options ) override;
+
+	std::unique_ptr< oloproxx::kernel::IDirectory > sync_open_directory( const std::filesystem::path& path ) override;
 
 	~CFilesystem( ) override;
 };

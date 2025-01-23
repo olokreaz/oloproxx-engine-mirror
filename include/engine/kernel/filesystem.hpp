@@ -21,6 +21,8 @@
 
 #include "iinterface.hpp"
 
+#include <boost/asio/awaitable.hpp>
+
 namespace oloproxx::kernel {
 
 	enum EFilesystemError : uint8_t
@@ -95,10 +97,14 @@ namespace oloproxx::kernel {
 	abstract_class IFilesystem : public TInterface< IFilesystem >
 	{
 	public:
-		virtual std::unique_ptr< IFile > open_file( const std::filesystem::path& path,
-							    IFile::SOptions&&		 options = IFile::SOptions{ .read = 1 } );
+		virtual boost::asio::awaitable< std::unique_ptr< IFile > >	async_open_file( const std::filesystem::path& path,
+												 IFile::SOptions&&	      options
+												 = IFile::SOptions{ .read = 1 } );
+		virtual boost::asio::awaitable< std::unique_ptr< IDirectory > > async_open_directory( const std::filesystem::path& path );
 
-		virtual std::unique_ptr< IDirectory > directory( const std::filesystem::path& path );
+		virtual std::unique_ptr< IFile > sync_open_file( const std::filesystem::path& path, IFile::SOptions&& options );
+
+		virtual std::unique_ptr< IDirectory > sync_open_directory( const std::filesystem::path& path );
 	};
 
 	__INTERFACE_INSTANCE( IFilesystem, filesystem )

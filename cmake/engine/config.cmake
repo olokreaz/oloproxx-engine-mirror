@@ -86,15 +86,17 @@ if ( NOT OX_CONFIGURED )
 			target_link_options( ${__target} PRIVATE
 			                     -Xlinker /subsystem:windows
 			                     )
-		elseif ( ARG_TARGET_TYPE STREQUAL "lib" )
+		elseif ( ARG_TARGET_TYPE STREQUAL "lib" OR ARG_TARGET_TYPE STREQUAL "static" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
 			target_compile_definitions( ${__target} PUBLIC "API_${__target_name}=" )
-		elseif ( ARG_TARGET_TYPE STREQUAL "dll" )
+		elseif ( ARG_TARGET_TYPE STREQUAL "dll" OR ARG_TARGET_TYPE STREQUAL "shared" )
 			add_library( ${__target} SHARED ${ARG_SOURCE} )
 			target_compile_definitions( ${__target}
 			                            PRIVATE "API_${__target_name}=__attribute__((dllexport))"
 			                            INTERFACE "API_${__target_name}=__attribute__((dllimport))"
 			                            )
+		else ()
+			message( FATAL_ERROR "${__target_name} - Not allowed target type" )
 		endif ()
 		
 		if ( ARG_TARGET_TYPE STREQUAL "exec" OR ARG_TARGET_TYPE STREQUAL "dll" )

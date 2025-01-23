@@ -15,6 +15,13 @@ find_package( fmt CONFIG REQUIRED )
 
 find_package( boost_log CONFIG REQUIRED )
 find_package( boost_filesystem CONFIG REQUIRED )
+find_package( boost_thread CONFIG REQUIRED )
+find_package( boost_fiber CONFIG REQUIRED )
+find_package( boost_asio CONFIG REQUIRED )
+
+find_package( llfio CONFIG REQUIRED )
+
+set( LLFIO_LIB llfio::dl ) # hl - header-only, dl - shared
 
 create_target( TARGET_NAME engine-kernel
                TARGET_TYPE lib
@@ -24,9 +31,9 @@ create_target( TARGET_NAME engine-kernel
                INCLUDE_PUBLIC include/
                INCLUDE_PRIVATE include/engine
                TESTS filesystem
-               LIBS alpaca::alpaca fixed_string::fixed_string ctre::ctre
+               LIBS alpaca::alpaca fixed_string::fixed_string ctre::ctre ${LLFIO_LIB}
                PUBLIC fixed_containers::fixed_containers fmt::fmt-header-only
-               PUBLIC Boost::log Boost::filesystem
+               #[[ BOOST ]] PUBLIC Boost::log Boost::filesystem Boost::thread Boost::asio Boost::fiber
                PUBLIC steam_works
                )
 
