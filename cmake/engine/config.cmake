@@ -185,11 +185,6 @@ if ( NOT OX_CONFIGURED )
 		                            )
 		
 		target_compile_options( ${__target} PRIVATE
-		                        #		                        /Qvec
-		                        #		                        /EHsc
-		                        #		                        /std:c++latest
-		                        #		                        /wd4996
-		                        #		                        /clang:-fchar8_t
 		                        -fvectorize
 		                        -fexceptions
 		                        -std=c++2c
@@ -217,20 +212,8 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		target_link_options( ${__target} PRIVATE
+		                     
 		                     )
-		
-		#		target_include_directories( ${__target} PRIVATE
-		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.40.33807/include            "
-		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Tools/MSVC/14.40.33807/ATLMFC/include"
-		#		                            "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/VS/include"
-		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/ucrt"
-		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/um"
-		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/shared"
-		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/winrt"
-		#		                            "C:/Program Files (x86)/Windows Kits/10/include/10.0.22621.0/cppwinrt"
-		#		                            "C:/Program Files (x86)/Windows Kits/NETFXSDK/4.8/include/um"
-		#		                            )
-		
 		
 		if ( ARG_TESTS )
 			# Генерация main.cpp для Boost.Test

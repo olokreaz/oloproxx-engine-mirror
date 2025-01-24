@@ -20,9 +20,26 @@
 #include <boost/filesystem.hpp>
 
 class CFile : public oloproxx::kernel::IFile
-{};
+{
+public:
+	CFile( const std::filesystem::path& path )
+	{
+	}
+};
+
 class CDirectory : public oloproxx::kernel::IDirectory
-{};
+{
+public:
+	CDirectory( const std::filesystem::path& path )
+	{
+	}
+
+	awaitable< bool > exist( )
+	{
+		//
+		co_return false;
+	}
+};
 
 class CFilesystem : public oloproxx::kernel::IFilesystem
 {
@@ -35,15 +52,17 @@ public:
 	{
 	}
 
-	boost::asio::awaitable< std::unique_ptr< oloproxx::kernel::IFile > > async_open_file( const std::filesystem::path&	  path,
-											      oloproxx::kernel::IFile::SOptions&& options ) override;
+	std::unique_ptr< oloproxx::kernel::IFile > open_file( const std::filesystem::path& path ) override
+	{
+		auto pFile = std::make_unique< CFile >( path );
+		assert( pFile && "Didn't create a file object." );
+		return pFile;
+	}
 
-	boost::asio::awaitable< std::unique_ptr< oloproxx::kernel::IDirectory > > async_open_directory( const std::filesystem::path& path ) override;
-
-	std::unique_ptr< oloproxx::kernel::IFile > sync_open_file( const std::filesystem::path&	       path,
-								   oloproxx::kernel::IFile::SOptions&& options ) override;
-
-	std::unique_ptr< oloproxx::kernel::IDirectory > sync_open_directory( const std::filesystem::path& path ) override;
+	std::unique_ptr< oloproxx::kernel::IDirectory > open_directory( const std::filesystem::path& path ) override
+	{
+		auto pDirectory = std::unique_ptr< CDirectory >( new CDirectory( path ) );
+	}
 
 	~CFilesystem( ) override;
 };

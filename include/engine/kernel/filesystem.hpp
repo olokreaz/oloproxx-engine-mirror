@@ -29,7 +29,7 @@ namespace oloproxx::kernel {
 	{
 	};
 
-	enum EFileMode : uint8_t
+	enum EFileMode : uint32_t
 	{
 		eFileModeRead	    = 1 << 0,
 		eFileModeWrite	    = 1 << 1,
@@ -54,57 +54,35 @@ namespace oloproxx::kernel {
 	abstract_class IFile
 	{
 	public:
-		struct SOptions
-		{
-			int read       : 1;
-			int write      : 1;
-			int append     : 1;
-			int create     : 1;
-			int truncate   : 1;
-			int binary     : 1;
-			int text       : 1;
-			int random     : 1;
-			int sequential : 1;
-			int no_buffer  : 1;
-			int reserved1  : 22;
-		};
+		template< class T > using awaitable = boost::asio::awaitable< T >;
 
 	public:
-		virtual bool exists( );
-		virtual bool is_type( EFileType type );
-
-		virtual IDirectory* as_directory( );
+		//
+		virtual ~IFile( ) = default;
 	};
 
 	abstract_class IDirectory
 	{
 	public:
-		struct SOptions
-		{
-			int create_recursive : 1;
-			int reserved1	     : 31;
-		};
+		template< class T > using awaitable = boost::asio::awaitable< T >;
 
 	public:
-		virtual bool exists( );
-
-		virtual bool remove( );
-
-		virtual EFilesystemError create( );
-		virtual EFilesystemError create_recursive( );
+		//
+		virtual ~IDirectory( ) = default;
 	};
 
 	abstract_class IFilesystem : public TInterface< IFilesystem >
 	{
 	public:
-		virtual boost::asio::awaitable< std::unique_ptr< IFile > >	async_open_file( const std::filesystem::path& path,
-												 IFile::SOptions&&	      options
-												 = IFile::SOptions{ .read = 1 } );
-		virtual boost::asio::awaitable< std::unique_ptr< IDirectory > > async_open_directory( const std::filesystem::path& path );
+		template< class T > using awaitable = boost::asio::awaitable< T >;
 
-		virtual std::unique_ptr< IFile > sync_open_file( const std::filesystem::path& path, IFile::SOptions&& options );
+	public:
+		/*/Sync/*/
+		virtual std::unique_ptr< IFile >      open_file( const std::filesystem::path& path );
+		virtual std::unique_ptr< IDirectory > open_directory( const std::filesystem::path& path );
 
-		virtual std::unique_ptr< IDirectory > sync_open_directory( const std::filesystem::path& path );
+	private:
+		boost::asio::io_context* m_io_context;
 	};
 
 	__INTERFACE_INSTANCE( IFilesystem, filesystem )
