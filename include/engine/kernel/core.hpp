@@ -19,7 +19,7 @@
 
 namespace oloproxx::kernel {
 	// Initialize the engine
-	API_ENGINE_KERNEL void init( );
+	API_ENGINE_KERNEL void init( int ac, const char** av );
 	API_ENGINE_KERNEL void shutdown( );
 
 	API_ENGINE_KERNEL void nuke( );

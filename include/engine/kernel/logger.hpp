@@ -18,10 +18,14 @@
 
 #ifndef LOGGER_HPP
 #define LOGGER_HPP
+#pragma once
 
 #include <engine/kernel/iinterface.hpp>
 #include <engine/kernel/utils.hpp>
 
+#include <fmt/core.h>
+
+#include <source_location>
 #include <stdexcept>
 
 namespace oloproxx::kernel {
@@ -46,27 +50,55 @@ namespace oloproxx::kernel {
 	{
 		using namespace std::string_view_literals;
 		switch ( utils::const_hash( level ) ) {
-			case utils::const_hash( "TRACE"sv )  : return eSeverityLevelTrace;
-			case utils::const_hash( "DEBUG"sv )  : return eSeverityLevelDebug;
-			case utils::const_hash( "INFO"sv )   : return eSeverityLevelInfo;
+			case utils::const_hash( "TRACE"sv ):   return eSeverityLevelTrace;
+			case utils::const_hash( "DEBUG"sv ):   return eSeverityLevelDebug;
+			case utils::const_hash( "INFO"sv ):    return eSeverityLevelInfo;
 			case utils::const_hash( "WARNING"sv ): return eSeverityLevelWarning;
-			case utils::const_hash( "ERROR"sv )  : return eSeverityLevelError;
-			case utils::const_hash( "FATAL"sv )  : return eSeverityLevelFatal;
-			default				     : return eSeverityLevelFatal;
+			case utils::const_hash( "ERROR"sv ):   return eSeverityLevelError;
+			case utils::const_hash( "FATAL"sv ):   return eSeverityLevelFatal;
+			default:			       return eSeverityLevelFatal;
 		}
 	}
 
 	abstract_class ILogger : public TInterface< ILogger >
 	{
 	public:
-		/*
+		virtual void log( ESeverityLevel lvl, std::string && message, std::source_location loc ) = 0;
 
+		template< class... Args > void __log_impl( ESeverityLevel lvl, const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			const auto messages = fmt::vformat( format, fmt::make_format_args( std::forward< Args >( args )... ) );
+			this->log( lvl, std::move( messages ), loc );
+		}
+		template< class... Args > inline void trace( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelTrace, format, args..., loc );
+		};
+		template< class... Args > inline void debug( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelDebug, format, args..., loc );
+		};
+		template< class... Args > inline void info( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelInfo, format, args..., loc );
+		};
+		template< class... Args > inline void warning( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelWarning, format, args..., loc );
+		};
+		template< class... Args > inline void error( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelError, format, args..., loc );
+		};
+		template< class... Args > inline void fatal( const std::string_view format, Args... args, std::source_location loc = std::source_location::current( ) )
+		{
+			this->__log_impl( eSeverityLevelFatal, format, args..., loc );
+		};
 
-		*/
 		virtual ~ILogger( ) override = default;
 	};
 
-	ILogger* logger( );
+	__INTERFACE_INSTANCE( ILogger, logger );
 
 }    // namespace oloproxx::kernel
 

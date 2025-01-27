@@ -17,10 +17,12 @@
 //
 
 #include <kernel/win32consoleio.hpp>
+
 #include <fcntl.h>
 #include <io.h>
-#include <iostream>
 #include <windows.h>
+
+#include <iostream>
 
 bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
 {
@@ -50,8 +52,6 @@ bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
 	return newConsole;
 
 #else	  // defined( _WIN32 )
-
 	return false;
-
 #endif	  // defined( _WIN32 )
 }

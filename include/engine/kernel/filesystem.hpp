@@ -17,74 +17,34 @@
 //
 
 #pragma once
-#include <filesystem>
+#include <boost/noncopyable.hpp>
+
+#include <cassert>
+#include <vector>
 
 #include "iinterface.hpp"
 
-#include <boost/asio/awaitable.hpp>
-
-namespace oloproxx::kernel {
+namespace oloproxx::kernel::fs {
 
 	enum EFilesystemError : uint8_t
 	{
 	};
 
-	enum EFileMode : uint32_t
+	enum EFilesystemOpenMode
 	{
-		eFileModeRead	    = 1 << 0,
-		eFileModeWrite	    = 1 << 1,
-		eFileModeAppend	    = 1 << 2,
-		eFileModeCreate	    = 1 << 3,
-		eFileModeTruncate   = 1 << 4,
-		eFileModeBinary	    = 1 << 5,
-		eFileModeText	    = 1 << 6,
-		eFileModeRandom	    = 1 << 7,
-		eFileModeSequential = 1 << 8,
-		eFileModeNoBuffer   = 1 << 9,
 	};
-
-	enum EFileType : uint8_t
-	{
-		eFileTypeFile,
-		eFileTypeDirectory,
-	};
-
-	abstract_class IDirectory;
-
-	abstract_class IFile
-	{
-	public:
-		template< class T > using awaitable = boost::asio::awaitable< T >;
-
-	public:
-		//
-		virtual ~IFile( ) = default;
-	};
-
-	abstract_class IDirectory
-	{
-	public:
-		template< class T > using awaitable = boost::asio::awaitable< T >;
-
-	public:
-		//
-		virtual ~IDirectory( ) = default;
-	};
+	struct handel_t;
 
 	abstract_class IFilesystem : public TInterface< IFilesystem >
 	{
 	public:
-		template< class T > using awaitable = boost::asio::awaitable< T >;
+		virtual void			   mapped_file( const std::string_view path ) = 0;
+		virtual std::vector< std::string > directory( const std::string_view path )   = 0;
 
-	public:
-		/*/Sync/*/
-		virtual std::unique_ptr< IFile >      open_file( const std::filesystem::path& path );
-		virtual std::unique_ptr< IDirectory > open_directory( const std::filesystem::path& path );
-
-	private:
-		boost::asio::io_context* m_io_context;
+		virtual handel_t* open( const std::string_view path, EFilesystemOpenMode mode ) = 0;
+		virtual void	  close( const handel_t* handle )				= 0;
 	};
 
-	__INTERFACE_INSTANCE( IFilesystem, filesystem )
+}    // namespace oloproxx::kernel::fs
 
-}    // namespace oloproxx::kernel
+__INTERFACE_INSTANCE( oloproxx::kernel::fs::IFilesystem, filesystem )

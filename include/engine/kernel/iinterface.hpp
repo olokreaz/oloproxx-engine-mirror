@@ -19,15 +19,15 @@
 #ifndef IINTERFACE_HPP
 #define IINTERFACE_HPP
 
+#include <engine/kernel/core.hpp>
 #include <engine/kernel/meta.hpp>
 
-#define __INTERFACE_INSTANCE( Interface, name ) Interface* name( );
-#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                    \
-	::IMPL		  g_##Name;                                                                                                                  \
-	Space::Interface* Space::Name( )                                                                                                             \
-	{                                                                                                                                            \
-		return &g_##Name;                                                                                                                    \
-	}
+#define __INTERFACE_INSTANCE( Interface, name ) Interface& name( );
+#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                                                                      \
+	::IMPL				g_##Name;                                                                                                                                                      \
+	Space::Interface*		g_p##Name	    = &g_##Name;                                                                                                                               \
+	::oloproxx::kernel::IInterface* g_pInterface_##Name = &g_##Name;                                                                                                                               \
+	Space::Interface&		Name( ) { return g_##Name; }
 
 namespace oloproxx::kernel {
 	enum EStatusInit
@@ -38,10 +38,14 @@ namespace oloproxx::kernel {
 
 	abstract_class IInterface
 	{
-	public:
+		friend void oloproxx::kernel::init( int ac, const char** av );
+
+	protected:
+		IInterface( )			  = default;
 		virtual EStatusInit initialize( ) = 0;
 		virtual void	    shutdown( )	  = 0;
 
+	public:
 		virtual constexpr std::string_view interface_name( ) = 0;
 
 		virtual ~IInterface( ) = default;
@@ -50,7 +54,7 @@ namespace oloproxx::kernel {
 	template< class T > class TInterface : public IInterface
 	{
 	protected:
-		TInterface( ) = default;
+		TInterface( ) {}
 
 	public:
 		// TInterface( const TInterface& )		    = delete;
@@ -60,10 +64,7 @@ namespace oloproxx::kernel {
 
 		virtual ~TInterface( ) override = default;
 
-		constexpr std::string_view interface_name( ) override
-		{
-			return oloproxx::kernel::meta::extract_type_name< T >( );
-		}
+		constexpr std::string_view interface_name( ) override { return oloproxx::kernel::meta::extract_type_name< T >( ); }
 	};
 }    // namespace oloproxx::kernel
 

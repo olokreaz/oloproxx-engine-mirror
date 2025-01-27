@@ -23,7 +23,16 @@ find_package( boost_log CONFIG REQUIRED )
 find_package( boost_thread CONFIG REQUIRED )
 find_package( boost_fiber CONFIG REQUIRED )
 find_package( boost_asio CONFIG REQUIRED )
-#find_package( boost_filesystem CONFIG REQUIRED )
+find_package( boost_intrusive CONFIG REQUIRED )
+find_package( boost_container CONFIG REQUIRED )
+#find_package( boost_stacktrace CONFIG REQUIRED )
+find_package( boost_filesystem CONFIG REQUIRED )
+
+
+find_package( boost_process REQUIRED CONFIG )
+
+find_path( GTL_INCLUDE_DIRS "gtl/adv_utils.hpp" )
+find_path( PARALLEL_HASHMAP_INCLUDE_DIRS "parallel_hashmap/btree.h" )
 
 #[[ ============== IO ============== ]]
 find_package( llfio CONFIG REQUIRED )
@@ -34,20 +43,32 @@ else ()
 	set( LLFIO_LIB llfio::hl )
 endif ()
 
+find_path( FASTIO_INCLUDE_DIRS "fast_io.h" )
+
 #[[ ++++ Kernel ++++ ]]
 
 create_target( TARGET_NAME engine-kernel
                TARGET_TYPE lib
                NAME engine-kernel
                VERSION 1 0 0
+               
                SOURCE ${SOURCE_ENGINE_KERNEL}
+               
                INCLUDE_PUBLIC include/
                INCLUDE_PRIVATE include/engine
+               
+               INCLUDE
+               PUBLIC ${PARALLEL_HASHMAP_INCLUDE_DIRS} ${GTL_INCLUDE_DIRS}
+               PRIVATE ${FASTIO_INCLUDE_DIRS}
+               
                TESTS filesystem
-               LIBS alpaca::alpaca fixed_string::fixed_string ctre::ctre ${LLFIO_LIB}
+               
+               LIBS
+               PRIVATE alpaca::alpaca fixed_string::fixed_string ctre::ctre
+               PRIVATE Boost::process
                PRIVATE steam_works
                PUBLIC fixed_containers::fixed_containers fmt::fmt-header-only
-               PUBLIC Boost::log Boost::filesystem Boost::thread Boost::asio Boost::fiber
+               PUBLIC Boost::log Boost::filesystem Boost::thread Boost::asio Boost::fiber Boost::intrusive Boost::container Boost::container_hash
                )
 
 create_target( TARGET_NAME engine-serialization
@@ -65,7 +86,6 @@ create_target( TARGET_NAME engine-serialization
 #[[ ++++ GAME NETWORKING ++++ ]]
 
 find_package( GameNetworkingSockets CONFIG REQUIRED )
-# GameNetworkingSockets::shared GameNetworkingSockets::static GameNetworkingSockets::GameNetworkingSockets GameNetworkingSockets::GameNetworkingSockets_s )
 
 if ( OX_GAME_NETWORKING_LIB_SHARED )
 	set( GAME_NETWORKING_LIB

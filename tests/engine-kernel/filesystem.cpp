@@ -16,4 +16,8 @@
 // Created by olokr on 21.01.2025.
 //
 
-#include <boost/test/included/unit_test.hpp>
+#include "engine/kernel/filesystem.hpp"
+
+#include <boost/test/unit_test.hpp>
+
+BOOST_AUTO_TEST_CASE( filesystem_output ) { oloproxx::kernel::init( 0, nullptr ); }

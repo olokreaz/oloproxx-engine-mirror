@@ -174,7 +174,7 @@ if ( NOT OX_CONFIGURED )
 		target_compile_definitions( ${__target} PRIVATE
 		                            CONF_PLATFORM_${OX_PLATFORM}=
 		                            CONF_BUILD_${OX_BUILD_TYPE}=
-		                            MODULE_${__target_name}=
+		                            COMPILED_${__target_name}=
 		                            )
 		
 		target_compile_definitions( ${__target} PRIVATE
@@ -191,11 +191,25 @@ if ( NOT OX_CONFIGURED )
 		                        -Wno-deprecated-declarations
 		                        -fchar8_t
 		                        -fcxx-exceptions
-		                        -fcoroutines
+		                        -fcoro-aligned-allocation
 		                        -fdeclspec
-		                        -fcxx-modules
 		                        -fcolor-diagnostics
 		                        -v
+		                        
+		                        ########################################
+		                        -fforce-enable-int128
+		                        
+		                        -fmerge-all-constants
+		                        
+		                        -fopenmp
+		                        
+		                        -funroll-loops
+		                        
+		                        # -stdlib=c++2c
+		                        -std=c++2c
+		                        
+		                        ########################################
+		                        
 		                        )
 		
 		if ( OX_BUILD_DEBUG )
@@ -206,8 +220,9 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		if ( OX_PLATFORM_WINDOWS )
-			target_compile_definitions( ${__target} PRIVATE
+			target_compile_definitions( ${__target} PUBLIC
 			                            "abstract_class=class __declspec(novtable)"
+			                            "abstract_struct=struct __declspec(novtable)"
 			                            )
 		endif ()
 		
@@ -220,7 +235,7 @@ if ( NOT OX_CONFIGURED )
 			set( tests_main "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}_test_main.cpp" )
 			file( WRITE ${tests_main} "
 #define BOOST_TEST_MODULE ${ARG_TARGET_NAME} tests
-#include <boost/test/included/unit_test.hpp>
+#include <boost/test/unit_test.hpp>
         " )
 			message( STATUS "Generated Boost.Test main file: ${tests_main}" )
 			
@@ -230,7 +245,7 @@ if ( NOT OX_CONFIGURED )
 				list( APPEND test_files "${CMAKE_CURRENT_SOURCE_DIR}/tests/${ARG_TARGET_NAME}/${test_file}.cpp" )
 			endforeach ()
 			
-			message( "tests F : ${test_files}" )
+			message( "tests Find: ${test_files}" )
 			
 			# Добавляем новый тестовый таргет
 			add_executable( ${ARG_TARGET_NAME}_test ${test_files} )
@@ -238,6 +253,38 @@ if ( NOT OX_CONFIGURED )
 			set_target_properties( ${ARG_TARGET_NAME}_test PROPERTIES
 			                       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}"
 			                       )
+			
+			target_compile_options( ${ARG_TARGET_NAME}_test PRIVATE
+			                        -fvectorize
+			                        -fexceptions
+			                        -std=c++2c
+			                        -Wno-deprecated-declarations
+			                        -fchar8_t
+			                        -fcxx-exceptions
+			                        -fcoroutines
+			                        -fcoro-aligned-allocation
+			                        -fdeclspec
+			                        -fcxx-modules
+			                        -fcolor-diagnostics
+			                        -v
+			                        
+			                        ########################################
+			                        -fforce-enable-int128
+			                        
+			                        -fmerge-all-constants
+			                        
+			                        -fopenmp
+			                        
+			                        -funroll-loops
+			                        
+			                        #		                        -stdlib=c++2c
+			                        -std=c++2c
+			                        
+			                        ########################################
+			                        
+			                        
+			                        )
+		
 		endif ()
 	endfunction ()
 endif ()

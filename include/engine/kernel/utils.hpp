@@ -16,8 +16,7 @@
 // Created by olokr on 14.01.2025.
 //
 
-#ifndef UTILS_HPP
-#define UTILS_HPP
+#pragma once
 
 #include <llvm/ADT/StringRef.h>
 
@@ -29,5 +28,3 @@ namespace oloproxx::kernel::utils {
 		return hash;
 	}
 }    // namespace oloproxx::kernel::utils
-
-#endif	  //UTILS_HPP

@@ -30,20 +30,35 @@
 #include <boost/shared_ptr.hpp>
 
 namespace logging  = boost::log;
+namespace src	   = logging::sources;
 namespace sinks	   = boost::log::sinks;
 namespace keywords = boost::log::keywords;
 namespace expr	   = boost::log::expressions;
 
 class CLogger final : public oloproxx::kernel::ILogger
 {
-public:
-	oloproxx::kernel::EStatusInit initialize( ) override
-	{
-		return oloproxx::kernel::eInterfaceStatusInitOk;
-	}
+	src::severity_logger_mt< logging::trivial::severity_level > m_logger;
 
-	void shutdown( ) override
+public:
+	CLogger( ) = default;
+	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
+	void			      shutdown( ) override {}
+
+	void log( oloproxx::kernel::ESeverityLevel lvl, std::string&& message, std::source_location loc ) override
 	{
+		// auto map_severity_level = [ &lvl ] -> logging::trivial::severity_level {
+		// 	// switch ( lvl ) {
+		// 	// 	case oloproxx::kernel::eSeverityLevelTrace:   return logging::trivial::trace;
+		// 	// 	case oloproxx::kernel::eSeverityLevelDebug:   return logging::trivial::debug;
+		// 	// 	case oloproxx::kernel::eSeverityLevelInfo:    return logging::trivial::info;
+		// 	// 	case oloproxx::kernel::eSeverityLevelWarning: return logging::trivial::warning;
+		// 	// 	case oloproxx::kernel::eSeverityLevelError:   return logging::trivial::error;
+		// 	// 	case oloproxx::kernel::eSeverityLevelFatal:   return logging::trivial::fatal;
+		// 	// 	default:				      return logging::trivial::info;
+		// 	// }
+		// 	return;
+		// };
+		auto boost_severity = static_cast< logging::trivial::severity_level >( lvl );
 	}
 };
 

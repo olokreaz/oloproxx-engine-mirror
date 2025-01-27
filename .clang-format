@@ -9,22 +9,22 @@ AlignTrailingComments:
         Kind: Always
         OverEmptyLines: 8
 RemoveBracesLLVM: true
-IndentWrappedFunctionNames: true
-AllowShortFunctionsOnASingleLine: None
-AllowAllArgumentsOnNextLine: false
-AllowAllConstructorInitializersOnNextLine: false
-AllowAllParametersOfDeclarationOnNextLine: false
-AllowShortBlocksOnASingleLine: true
+IndentWrappedFunctionNames: false
+AllowShortFunctionsOnASingleLine: All
+AllowAllArgumentsOnNextLine: true
+AllowAllConstructorInitializersOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+AllowShortBlocksOnASingleLine: Always
 AllowShortCaseLabelsOnASingleLine: true
 AllowShortIfStatementsOnASingleLine: AllIfsAndElse
 AllowShortLoopsOnASingleLine: true
-AlwaysBreakAfterDefinitionReturnType: false
+AlwaysBreakAfterDefinitionReturnType: All
 AlwaysBreakTemplateDeclarations: No
-BinPackArguments: false
-BinPackParameters: false
+BinPackArguments: true
+BinPackParameters: OnePerLine
 BraceWrapping:
         AfterCaseLabel: false
-        AfterClass: false
+        AfterClass: true
         AfterControlStatement: false
         AfterEnum: true
         AfterFunction: true
@@ -42,16 +42,21 @@ BraceWrapping:
         SplitEmptyRecord: false
         SplitEmptyNamespace: false
 BreakBeforeBraces: Mozilla
-BreakConstructorInitializersBeforeComma: false
-BreakInheritanceList: AfterColon
+BreakInheritanceList: AfterComma
 AlignConsecutiveShortCaseStatements:
         Enabled: true
         AcrossComments: true
         AcrossEmptyLines: true
-        AlignCaseColons: true
+        AlignCaseColons: false
 AlignAfterOpenBracket: Align
 AlignArrayOfStructures: Left
-AlignConsecutiveBitFields: true
+AlignConsecutiveBitFields:
+        AcrossComments: true
+        AcrossEmptyLines: true
+        AlignCompound: true
+        AlignFunctionPointers: true
+        Enabled: true
+        PadOperators: true
 AlignConsecutiveMacros: true
 #AlignConsecutiveTableGenBreakingDAGArgColons: true
 #AlignConsecutiveTableGenCondOperatorColons: true
@@ -88,30 +93,34 @@ TabWidth: 8
 SpacesBeforeTrailingComments: 4
 InsertBraces: false
 
-ColumnLimit: 150
+ColumnLimit: 250
 CompactNamespaces: true
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
 ContinuationIndentWidth: 16
 IncludeCategories:
-        -       Regex: '^<engine/(client|server)/.*'
+        -       Regex: '^".*'
+                Priority: 0
+        -       Regex: '^<kernel/.*'
+                Priority: 1
+        -       Regex: '^<engine/kernel/.*'
                 Priority: 1
         -       Regex: '^<engine/.*'
                 Priority: 2
-        -       Regex: '^<game/(client|server)/.*'
-                Priority: 3
-        -       Regex: '^<game/.*'
-                Priority: 4
+        -       Regex: '^<boost/.*'
+                Priority: 5
         -       Regex: '^<.*/.*'
                 Priority: 5
-        -       Regex: '^<.*'
+        -       Regex: '^<.*\.(h|hpp)'
                 Priority: 6
-        -       Regex: '^".*'
+        -       Regex: '^<.*'
                 Priority: 7
         -       Regex: '.*'
-                Priority: 8
+                Priority: 9
+        -       Regex: '.*dbg\.hpp$'
+                Priority: 10
 IncludeIsMainRegex: '([-_](test|unittest))?$'
 IndentCaseLabels: true
-IndentPPDirectives: AfterHash
+IndentPPDirectives: BeforeHash
 IndentWidth: 8
 InsertNewlineAtEOF: true
 MacroBlockBegin: '^REGIONB$'
@@ -129,5 +138,8 @@ SpacesInSquareBrackets: true
 UseTab: Always
 CommentPragmas: '^<-.*$'
 SortIncludes: CaseSensitive
-IncludeBlocks: Preserve
+IncludeBlocks: Regroup
+BreakAfterReturnType: Automatic
+
+
 ...

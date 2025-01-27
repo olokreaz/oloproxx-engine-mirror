@@ -16,7 +16,27 @@
 // Created by olokr on 18.01.2025.
 //
 
-#ifndef DBG_HPP
-#define DBG_HPP
+#pragma once
 
-#endif //DBG_HPP
+#include <engine/kernel/iinterface.hpp>
+
+#include <source_location>
+
+#define MACRO_TO_STRING( x )   #x
+#define __MACRO_TO_STRING( x ) MACRO_TO_STRING( x )
+#define ASSERT( expr )	       ( void )( !!( expr ) || ( dbg( ).assertion( #expr ), 0 ) )
+
+#undef assert
+
+namespace oloproxx::kernel {
+	abstract_class IDbg : public TInterface< IDbg >
+	{
+	public:
+		virtual void assertion( std::string_view expr, const std::source_location src = std::source_location::current( ) )		 = 0;
+		virtual void assertion( bool expr, std::string_view message, const std::source_location src = std::source_location::current( ) ) = 0;
+	};
+}    // namespace oloproxx::kernel
+
+__INTERFACE_INSTANCE( oloproxx::kernel::IDbg, dbg )
+
+#define assert( expr ) ASSERT( expr )

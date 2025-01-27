@@ -17,52 +17,48 @@
 //
 #include <kernel/filesystem.hpp>
 
+#include <boost/asio.hpp>
 #include <boost/filesystem.hpp>
+#include <parallel_hashmap/phmap.h>
 
-class CFile : public oloproxx::kernel::IFile
+#include <fast_io.h>
+#include <fast_io_core.h>
+#include <fast_io_device.h>
+#include <fast_io_hosted.h>
+#include <fast_io_legacy.h>
+
+#include <filesystem>
+
+namespace fio = fast_io;
+using namespace oloproxx::kernel::fs;
+
+struct oloproxx::kernel::fs::handel_t
 {
-public:
-	CFile( const std::filesystem::path& path )
-	{
-	}
+	fio::native_file file;
+	std::string_view path;
 };
 
-class CDirectory : public oloproxx::kernel::IDirectory
+class CFilesystem : public IFilesystem
 {
+	phmap::flat_hash_map< std::string, handel_t > m_files;
+
 public:
-	CDirectory( const std::filesystem::path& path )
+	CFilesystem( ) = default;
+	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
+	void			      shutdown( ) override {}
+
+	handel_t* open( const std::string_view path, EFilesystemOpenMode mode ) override { return &m_files[ path ]; }
+
+	void close( const handel_t* h ) override
 	{
+		auto handel = m_files[ h->path ];
+		fio::flush( handel.file );
+		handel.file.close( );
+		m_files.erase( h->path );
 	}
 
-	awaitable< bool > exist( )
-	{
-		//
-		co_return false;
-	}
+	void			   mapped_file( const std::string_view path ) override {}
+	std::vector< std::string > directory( const std::string_view path ) override { return { }; }
 };
 
-class CFilesystem : public oloproxx::kernel::IFilesystem
-{
-public:
-	oloproxx::kernel::EStatusInit initialize( ) override
-	{
-	}
-
-	void shutdown( ) override
-	{
-	}
-
-	std::unique_ptr< oloproxx::kernel::IFile > open_file( const std::filesystem::path& path ) override
-	{
-		auto pFile = std::make_unique< CFile >( path );
-		assert( pFile && "Didn't create a file object." );
-		return pFile;
-	}
-
-	std::unique_ptr< oloproxx::kernel::IDirectory > open_directory( const std::filesystem::path& path ) override
-	{
-		auto pDirectory = std::unique_ptr< CDirectory >( new CDirectory( path ) );
-	}
-
-	~CFilesystem( ) override;
-};
+__INTERFACE_INSTANCE_IMPL( oloproxx::kernel::fs, IFilesystem, filesystem, CFilesystem )
