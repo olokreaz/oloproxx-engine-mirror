@@ -20,6 +20,7 @@ find_package( fmt CONFIG REQUIRED )
 
 #[[ ============== BOOST ============== ]]
 find_package( boost_log CONFIG REQUIRED )
+find_package( boost_log_setup CONFIG REQUIRED )
 find_package( boost_thread CONFIG REQUIRED )
 find_package( boost_fiber CONFIG REQUIRED )
 find_package( boost_asio CONFIG REQUIRED )
@@ -68,7 +69,7 @@ create_target( TARGET_NAME engine-kernel
                PRIVATE Boost::process
                PRIVATE steam_works
                PUBLIC fixed_containers::fixed_containers fmt::fmt-header-only
-               PUBLIC Boost::log Boost::filesystem Boost::thread Boost::asio Boost::fiber Boost::intrusive Boost::container Boost::container_hash
+               PUBLIC Boost::log Boost::log_setup Boost::filesystem Boost::thread Boost::asio Boost::fiber Boost::intrusive Boost::container Boost::container_hash
                )
 
 create_target( TARGET_NAME engine-serialization

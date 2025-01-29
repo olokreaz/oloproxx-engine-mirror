@@ -1,3 +1,4 @@
+
 //    Copyright 2025 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
 //
 //    Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,34 +18,66 @@
 //
 
 #pragma once
+#include "iinterface.hpp"
+
 #include <boost/noncopyable.hpp>
+#include <steam/steamtypes.h>
 
 #include <cassert>
 #include <vector>
 
-#include "iinterface.hpp"
+typedef void *FileHandle_t;
+typedef void *FileCacheHandle_t;
 
-namespace oloproxx::kernel::fs {
+enum FileMode_t
+{
+	FM_BINARY,
+	FM_TEXT
+};
+
+enum FileType_t
+{
+	FT_NORMAL,
+	FT_PACK_BINARY,
+	FT_PACK_TEXT,
+	FT_MEMORY_BINARY,
+	FT_MEMORY_TEXT
+};
+
+enum FileSystemSeek_t
+{
+	FILESYSTEM_SEEK_HEAD	= SEEK_SET,
+	FILESYSTEM_SEEK_CURRENT = SEEK_CUR,
+	FILESYSTEM_SEEK_TAIL	= SEEK_END,
+};
+
+namespace oloproxx::kernel {
 
 	enum EFilesystemError : uint8_t
 	{
 	};
 
-	enum EFilesystemOpenMode
-	{
-	};
-	struct handel_t;
-
 	abstract_class IFilesystem : public TInterface< IFilesystem >
 	{
 	public:
-		virtual void			   mapped_file( const std::string_view path ) = 0;
-		virtual std::vector< std::string > directory( const std::string_view path )   = 0;
-
-		virtual handel_t* open( const std::string_view path, EFilesystemOpenMode mode ) = 0;
-		virtual void	  close( const handel_t* handle )				= 0;
+	protected:
+		virtual FILE  *FS_fopen( const char *filename, const char *options, unsigned flags, int64 *size );
+		virtual void   FS_setbufsize( FILE * fp, unsigned nBytes );
+		virtual void   FS_fclose( FILE * fp );
+		virtual void   FS_fseek( FILE * fp, int64 pos, int seekType );
+		virtual long   FS_ftell( FILE * fp );
+		virtual int    FS_feof( FILE * fp );
+		virtual size_t FS_fread( void *dest, size_t destSize, size_t size, FILE *fp );
+		virtual size_t FS_fwrite( const void *src, size_t size, FILE *fp );
+		virtual bool   FS_setmode( FILE * fp, FileMode_t mode );
+		virtual size_t FS_vfprintf( FILE * fp, const char *fmt, va_list list );
+		virtual int    FS_ferror( FILE * fp );
+		virtual int    FS_fflush( FILE * fp );
+		virtual char  *FS_fgets( char *dest, int destSize, FILE *fp );
+		virtual int    FS_stat( const char *path, struct _stat *buf, bool *pbLoadedFromSteamCache = NULL );
+		virtual int    FS_chmod( const char *path, int pmode );
 	};
 
-}    // namespace oloproxx::kernel::fs
+}    // namespace oloproxx::kernel
 
-__INTERFACE_INSTANCE( oloproxx::kernel::fs::IFilesystem, filesystem )
+__INTERFACE_INSTANCE( oloproxx::kernel::IFilesystem, FileSystem )

@@ -30,35 +30,17 @@
 #include <filesystem>
 
 namespace fio = fast_io;
-using namespace oloproxx::kernel::fs;
 
-struct oloproxx::kernel::fs::handel_t
+class CFilesystem : public oloproxx::kernel::IFilesystem
 {
-	fio::native_file file;
-	std::string_view path;
-};
-
-class CFilesystem : public IFilesystem
-{
-	phmap::flat_hash_map< std::string, handel_t > m_files;
+	phmap::flat_hash_map< std::string, void* > m_files;
 
 public:
 	CFilesystem( ) = default;
 	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
 	void			      shutdown( ) override {}
-
-	handel_t* open( const std::string_view path, EFilesystemOpenMode mode ) override { return &m_files[ path ]; }
-
-	void close( const handel_t* h ) override
-	{
-		auto handel = m_files[ h->path ];
-		fio::flush( handel.file );
-		handel.file.close( );
-		m_files.erase( h->path );
-	}
-
-	void			   mapped_file( const std::string_view path ) override {}
-	std::vector< std::string > directory( const std::string_view path ) override { return { }; }
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel::fs, IFilesystem, filesystem, CFilesystem )
+__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, IFilesystem, FileSystem, CFilesystem )
+
+// DeepSeek: openrouter.ai token key: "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"

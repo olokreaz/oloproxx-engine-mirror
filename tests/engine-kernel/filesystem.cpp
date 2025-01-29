@@ -20,4 +20,4 @@
 
 #include <boost/test/unit_test.hpp>
 
-BOOST_AUTO_TEST_CASE( filesystem_output ) { oloproxx::kernel::init( 0, nullptr ); }
+BOOST_AUTO_TEST_CASE( filesystem_output ) { oloproxx::kernel::init( *nullptr ); }

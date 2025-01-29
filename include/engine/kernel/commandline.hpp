@@ -20,36 +20,36 @@
 #include <engine/kernel/iinterface.hpp>
 namespace oloproxx ::kernel {
 
-	class Icommandline : TInterface< Icommandline >
+	class ICommandLine : public TInterface< ICommandLine >
 	{
 	public:
-		virtual void create_cmd_line( const char *commandline ) = 0;
-		virtual void create_cmd_line( int argc, char **argv )	= 0;
+		virtual void CreateCommandLine( const char *commandline ) = 0;
+		virtual void CreateCommandLine( int argc, char **argv )	  = 0;
 
-		virtual const char *get_cmdline( ) const = 0;
+		virtual const char *GetCmdline( ) const = 0;
 
 		// Check whether a particular parameter exists
-		virtual const char *check_param( const char *psz, const char **ppszValue = 0 ) const = 0;
+		virtual const char *CheckParam( const char *psz, const char **ppszValue = 0 ) const = 0;
 		// A bool return of whether param exists, useful for just checking if param that is just a flag is set
-		virtual bool has_parm( const char *psz ) const = 0;
+		virtual bool HasParm( const char *psz ) const = 0;
 
-		virtual void remove_parm( const char *parm )			       = 0;
-		virtual void append_parm( const char *pszParm, const char *pszValues ) = 0;
+		virtual void RemoveParm( const char *parm )			      = 0;
+		virtual void AppendParm( const char *pszParm, const char *pszValues ) = 0;
 
 		// Returns the argument after the one specified, or the default if not found
-		virtual const char *parm_value( const char *psz, const char *pDefaultVal = 0 ) const = 0;
-		virtual int	    parm_value( const char *psz, int nDefaultVal ) const	     = 0;
-		virtual float	    parm_value( const char *psz, float flDefaultVal ) const	     = 0;
+		virtual const char *ParmValue( const char *psz, const char *pDefaultVal = 0 ) const = 0;
+		virtual int	    ParmValue( const char *psz, int nDefaultVal ) const		    = 0;
+		virtual float	    ParmValue( const char *psz, float flDefaultVal ) const	    = 0;
 
 		// Gets at particular parameters
-		virtual int	    parm_count( ) const		       = 0;
-		virtual int	    find_parm( const char *psz ) const = 0;    // Returns 0 if not found.
-		virtual const char *get_parm( int nIndex ) const       = 0;
+		virtual int	    ParmCount( ) const		      = 0;
+		virtual int	    FindParm( const char *psz ) const = 0;    // Returns 0 if not found.
+		virtual const char *GetParm( int nIndex ) const	      = 0;
 
 		// copies the string passwed
-		virtual void set_parm( int nIndex, char const *pNewParm ) = 0;
+		virtual void SetParm( int nIndex, char const *pNewParm ) = 0;
 	};
 
 }    // namespace oloproxx::kernel
 
-__INTERFACE_INSTANCE( oloproxx::kernel::Icommandline, cmdline )
+__INTERFACE_INSTANCE( oloproxx::kernel::ICommandLine, CommandLine )

@@ -24,12 +24,35 @@
 
 #include <iostream>
 
+// bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
+// {
+//
+// 	bool newConsole( false );
+//
+// 	if ( GetFileType( GetStdHandle( STD_OUTPUT_HANDLE ) ) == FILE_TYPE_UNKNOWN ) {
+// 		if ( !AttachConsole( ( DWORD )-1 ) ) {
+// 			newConsole = true;
+// 			AllocConsole( );
+// 		}
+//
+// 		*stdout = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_OUTPUT_HANDLE ) ), _O_TEXT ), "w" );
+// 		setvbuf( stdout, nullptr, _IONBF, 0 );
+//
+// 		*stdin = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_INPUT_HANDLE ) ), _O_TEXT ), "r" );
+// 		setvbuf( stdin, nullptr, _IONBF, 0 );
+//
+// 		*stderr = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_ERROR_HANDLE ) ), _O_TEXT ), "w" );
+// 		setvbuf( stdout, nullptr, _IONBF, 0 );
+//
+// 		std::ios_base::sync_with_stdio( );
+// 	}
+//
+// 	return newConsole;
+// }
+
 bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
 {
-#if defined( _WIN32 )
-	// Only useful on Windows platforms
-
-	bool newConsole( false );
+	bool newConsole = false;
 
 	if ( GetFileType( GetStdHandle( STD_OUTPUT_HANDLE ) ) == FILE_TYPE_UNKNOWN ) {
 		if ( !AttachConsole( ( DWORD )-1 ) ) {
@@ -37,21 +60,18 @@ bool oloproxx::kernel::win32::SetupWin32ConsoleIO( )
 			AllocConsole( );
 		}
 
-		*stdout = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_OUTPUT_HANDLE ) ), _O_TEXT ), "w" );
-		setvbuf( stdout, nullptr, _IONBF, 0 );
+		FILE* fDummy;
+		freopen_s( &fDummy, "CONOUT$", "w", stdout );
+		freopen_s( &fDummy, "CONOUT$", "w", stderr );
+		freopen_s( &fDummy, "CONIN$", "r", stdin );
 
-		*stdin = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_INPUT_HANDLE ) ), _O_TEXT ), "r" );
+		setvbuf( stdout, nullptr, _IONBF, 0 );
+		setvbuf( stderr, nullptr, _IONBF, 0 );
 		setvbuf( stdin, nullptr, _IONBF, 0 );
 
-		*stderr = *_fdopen( _open_osfhandle( reinterpret_cast< intptr_t >( GetStdHandle( STD_ERROR_HANDLE ) ), _O_TEXT ), "w" );
-		setvbuf( stdout, nullptr, _IONBF, 0 );
-
-		std::ios_base::sync_with_stdio( );
+		std::ios_base::sync_with_stdio( true );
+		OutputDebugStringA( "Console setup complete\n" );
 	}
 
 	return newConsole;
-
-#else	  // defined( _WIN32 )
-	return false;
-#endif	  // defined( _WIN32 )
 }

@@ -1,3 +1,4 @@
+#include <kernel/commandline.hpp>
 #include <kernel/core.hpp>
 #include <kernel/iinterface.hpp>
 
@@ -10,10 +11,13 @@
 #include <unordered_map>
 
 #define __EXTERN_INTERFACE( name ) extern oloproxx::kernel::IInterface* g_pInterface_##name;
+#define __REG_INTERFACE( name )	   __registrate_interface( g_pInterface_##name )
 // #define __REG_INTERFACE( name )	   { name( ).interface_name( ), &name( ) }
 
-__EXTERN_INTERFACE( logger )
-__EXTERN_INTERFACE( filesystem )
+__EXTERN_INTERFACE( Logger )
+__EXTERN_INTERFACE( FileSystem )
+__EXTERN_INTERFACE( CommandLine )
+__EXTERN_INTERFACE( Report )
 
 std::unordered_map< std::string_view, oloproxx::kernel::IInterface* > g_AppInterfaceManager;
 
@@ -24,23 +28,32 @@ void __registrate_interface( oloproxx::kernel::IInterface* pInterface )
 	// fast_io::io::println( "Interface registrated: ", pInterface->interface_name( ) );
 }
 
-namespace oloproxx::kernel {
-	// Initialize the engine
-	API_ENGINE_KERNEL void init( int ac, const char** av )
-	{
-		__registrate_interface( g_pInterface_filesystem );
-		__registrate_interface( g_pInterface_logger );
+API_ENGINE_KERNEL void oloproxx::kernel::init( const char* cmdline )
+{
+	__REG_INTERFACE( Logger );
+	__REG_INTERFACE( FileSystem );
+	__REG_INTERFACE( CommandLine );
+	__REG_INTERFACE( Report );
 
-		for ( auto& [ interface_id, pInterface ] : g_AppInterfaceManager ) pInterface->initialize( );
-	}
+	CommandLine( ).CreateCommandLine( cmdline );
 
-	API_ENGINE_KERNEL void shutdown( ) {}
+	for ( const auto& pInterface : g_AppInterfaceManager | std::views::values ) pInterface->initialize( );
 
-	API_ENGINE_KERNEL void exit( int code, bool force )
-	{
-		if ( !force ) shutdown( );
-		::exit( code );
-	}
+	std::atexit( &oloproxx::kernel::shutdown );
+}
 
-	API_ENGINE_KERNEL void nuke( ) { abort( ); }
-}    // namespace oloproxx::kernel
+API_ENGINE_KERNEL void oloproxx::kernel::shutdown( )
+{
+	for ( const auto& pInterface : g_AppInterfaceManager | std::views::values ) pInterface->shutdown( );
+}
+
+API_ENGINE_KERNEL void oloproxx::kernel::exit( int code, bool force )
+{
+	if ( !force ) shutdown( );
+	::exit( code );
+}
+
+API_ENGINE_KERNEL void oloproxx::kernel::nuke( ) {}
+
+//
+bool g_bQuiet = false;

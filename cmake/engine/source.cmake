@@ -13,6 +13,6 @@ set_src_and_include( SOURCE_ENGINE_KERNEL
                      win32consoleio commandline
                      filesystem
                      core utils
-                     logger dbg
+                     logger dbg reporter
                      engine scheduler
                      )

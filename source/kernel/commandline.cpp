@@ -18,34 +18,36 @@
 
 #include "kernel/commandline.hpp"
 #include "kernel/dbg.hpp"
+#include "kernel/reporter.hpp"
 
 #include <cctype>
 #include <cstdlib>
 
-class CCommandLine : oloproxx::kernel::ICommandline
+class CCommandLine : public oloproxx::kernel::ICommandLine
 {
-public:
-	CCommandLine( ) = default;
-
 protected:
-	oloproxx::kernel::EStatusInit initialize( ) override;
-	void			      shutdown( ) override;
+	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
+	void			      shutdown( ) override {}
 
 public:
-	void	    create_cmd_line( const char *commandline ) override;
-	void	    create_cmd_line( int argc, char **argv ) override;
-	const char *get_cmdline( ) const override;
-	const char *check_param( const char *psz, const char **ppszValue ) const override;
-	bool	    has_parm( const char *psz ) const override;
-	void	    remove_parm( const char *parm ) override;
-	void	    append_parm( const char *pszParm, const char *pszValues ) override;
-	const char *parm_value( const char *psz, const char *pDefaultVal ) const override;
-	int	    parm_value( const char *psz, int nDefaultVal ) const override;
-	float	    parm_value( const char *psz, float flDefaultVal ) const override;
-	int	    parm_count( ) const override;
-	int	    find_parm( const char *psz ) const override;
-	const char *get_parm( int nIndex ) const override;
-	void	    set_parm( int nIndex, const char *pNewParm ) override;
+	CCommandLine( );
+	~CCommandLine( ) override;
+
+	void CreateCommandLine( const char *commandline ) override;
+	void CreateCommandLine( int argc, char **argv ) override;
+
+	const char *GetCmdline( ) const override;
+	const char *CheckParam( const char *psz, const char **ppszValue ) const override;
+	bool	    HasParm( const char *psz ) const override;
+	void	    RemoveParm( const char *parm ) override;
+	void	    AppendParm( const char *pszParm, const char *pszValues ) override;
+	const char *ParmValue( const char *psz, const char *pDefaultVal ) const override;
+	int	    ParmValue( const char *psz, int nDefaultVal ) const override;
+	float	    ParmValue( const char *psz, float flDefaultVal ) const override;
+	int	    ParmCount( ) const override;
+	int	    FindParm( const char *psz ) const override;
+	const char *GetParm( int nIndex ) const override;
+	void	    SetParm( int nIndex, const char *pNewParm ) override;
 
 private:
 	enum
@@ -64,8 +66,8 @@ private:
 	void CleanUpParms( );
 
 	// Adds an argument..
-	void AddArgument( const char *pFirst, const char *pLast );
-
+	void	    AddArgument( const char *pFirst, const char *pLast );
+	const char *ParmValueByIndex( int nIndex, const char *pDefaultVal ) const;
 	// Copy of actual command line
 	char *m_pszCmdLine;
 
@@ -74,12 +76,12 @@ private:
 	char *m_ppParms[ MAX_PARAMETERS ];
 };
 
+__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, ICommandLine, CommandLine, CCommandLine );
+
 static char *_stristr( char *pStr, const char *pSearch )
 {
 	ASSERT( pStr );
 	ASSERT( pSearch );
-	// AssertValidStringPtr(pStr);
-	// AssertValidStringPtr(pSearch);
 
 	if ( !pStr || !pSearch ) return 0;
 
@@ -101,11 +103,9 @@ static char *_stristr( char *pStr, const char *pSearch )
 				++pMatch;
 				++pTest;
 			}
-
 			// Found a match!
 			if ( *pTest == 0 ) return pLetter;
 		}
-
 		++pLetter;
 	}
 
@@ -115,7 +115,7 @@ static char *_stristr( char *pStr, const char *pSearch )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-CCommandLine::CCommandLine( void )
+CCommandLine::CCommandLine( )
 {
 	m_pszCmdLine = NULL;
 	m_nParmCount = 0;
@@ -124,7 +124,7 @@ CCommandLine::CCommandLine( void )
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
-CCommandLine::~CCommandLine( void )
+CCommandLine::~CCommandLine( )
 {
 	CleanUpParms( );
 	delete[] m_pszCmdLine;
@@ -190,7 +190,7 @@ void CCommandLine::LoadParametersFromFile( const char *&pSrc, char *&pDst, int m
 //-----------------------------------------------------------------------------
 // Creates a command line from the arguments passed in
 //-----------------------------------------------------------------------------
-void CCommandLine::CreateCmdLine( int argc, char **argv )
+void CCommandLine::CreateCommandLine( int argc, char **argv )
 {
 	char cmdline[ 2048 ];
 	cmdline[ 0 ] = 0;
@@ -201,7 +201,7 @@ void CCommandLine::CreateCmdLine( int argc, char **argv )
 
 	for ( int i = 0; i < argc; ++i ) {
 		// We need room for: space, arg, 2 quotes, and a nil.
-		Assert( strlen( space ) + strlen( argv[ i ] ) + 2 + 1 <= size );
+		ASSERT( strlen( space ) + strlen( argv[ i ] ) + 2 + 1 <= size );
 
 		if ( size ) {
 			_snprintf( dest, size, "%s\"%s\"", space, argv[ i ] );
@@ -214,7 +214,7 @@ void CCommandLine::CreateCmdLine( int argc, char **argv )
 		space = " ";
 	}
 
-	CreateCmdLine( cmdline );
+	this->CreateCommandLine( cmdline );
 }
 
 //-----------------------------------------------------------------------------
@@ -222,7 +222,7 @@ void CCommandLine::CreateCmdLine( int argc, char **argv )
 //  Note that if you pass in a @filename, then the routine will read settings
 //  from a file instead of the command line
 //-----------------------------------------------------------------------------
-void CCommandLine::CreateCmdLine( const char *commandline )
+void CCommandLine::CreateCommandLine( const char *commandline )
 {
 	if ( m_pszCmdLine ) delete[] m_pszCmdLine;
 
@@ -263,45 +263,6 @@ void CCommandLine::CreateCmdLine( const char *commandline )
 	memcpy( m_pszCmdLine, szFull, len );
 
 	ParseCommandLine( );
-}
-
-//-----------------------------------------------------------------------------
-// Finds a string in another string with a case insensitive test
-//-----------------------------------------------------------------------------
-static char *_stristr( char *pStr, const char *pSearch )
-{
-	AssertValidStringPtr( pStr );
-	AssertValidStringPtr( pSearch );
-
-	if ( !pStr || !pSearch ) return 0;
-
-	char *pLetter = pStr;
-
-	// Check the entire string
-	while ( *pLetter != 0 ) {
-		// Skip over non-matches
-		if ( tolower( ( unsigned char )*pLetter ) == tolower( ( unsigned char )*pSearch ) ) {
-			// Check for match
-			char const *pMatch = pLetter + 1;
-			char const *pTest  = pSearch + 1;
-			while ( *pTest != 0 ) {
-				// We've run off the end; don't bother.
-				if ( *pMatch == 0 ) return 0;
-
-				if ( tolower( ( unsigned char )*pMatch ) != tolower( ( unsigned char )*pTest ) ) break;
-
-				++pMatch;
-				++pTest;
-			}
-
-			// Found a match!
-			if ( *pTest == 0 ) return pLetter;
-		}
-
-		++pLetter;
-	}
-
-	return 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -419,7 +380,7 @@ void CCommandLine::AppendParm( const char *pszParm, const char *pszValues )
 // Purpose: Return current command line
 // Output : const char
 //-----------------------------------------------------------------------------
-const char *CCommandLine::GetCmdLine( void ) const { return m_pszCmdLine; }
+const char *CCommandLine::GetCmdline( void ) const { return m_pszCmdLine; }
 
 //-----------------------------------------------------------------------------
 // Purpose: Search for the parameter in the current commandline
@@ -427,11 +388,11 @@ const char *CCommandLine::GetCmdLine( void ) const { return m_pszCmdLine; }
 //			**ppszValue -
 // Output : char
 //-----------------------------------------------------------------------------
-const char *CCommandLine::CheckParm( const char *psz, const char **ppszValue ) const
+const char *CCommandLine::CheckParam( const char *psz, const char **ppszValue ) const
 {
 	if ( ppszValue ) *ppszValue = NULL;
 
-	int i = FindParm( psz );
+	int i = this->FindParm( psz );
 	if ( i == 0 ) return NULL;
 
 	if ( ppszValue ) {
@@ -449,7 +410,7 @@ void CCommandLine::AddArgument( const char *pFirst, const char *pLast )
 {
 	if ( pLast <= pFirst ) return;
 
-	if ( m_nParmCount >= MAX_PARAMETERS ) Error( "CCommandLine::AddArgument: exceeded %d parameters", MAX_PARAMETERS );
+	if ( m_nParmCount >= MAX_PARAMETERS ) Report( ).Error( "CCommandLine::AddArgument: exceeded %d parameters", MAX_PARAMETERS );
 
 	size_t nLen		  = pLast - pFirst + 1;
 	m_ppParms[ m_nParmCount ] = new char[ nLen ];
@@ -535,14 +496,15 @@ bool CCommandLine::HasParm( const char *psz ) const { return ( FindParm( psz ) !
 
 const char *CCommandLine::GetParm( int nIndex ) const
 {
-	Assert( ( nIndex >= 0 ) && ( nIndex < m_nParmCount ) );
+	ASSERT( ( nIndex >= 0 ) && ( nIndex < m_nParmCount ) );
 	if ( ( nIndex < 0 ) || ( nIndex >= m_nParmCount ) ) return "";
 	return m_ppParms[ nIndex ];
 }
+
 void CCommandLine::SetParm( int nIndex, char const *pParm )
 {
 	if ( pParm ) {
-		Assert( ( nIndex >= 0 ) && ( nIndex < m_nParmCount ) );
+		ASSERT( ( nIndex >= 0 ) && ( nIndex < m_nParmCount ) );
 		if ( ( nIndex >= 0 ) && ( nIndex < m_nParmCount ) ) {
 			if ( m_ppParms[ nIndex ] ) delete[] m_ppParms[ nIndex ];
 			m_ppParms[ nIndex ] = strdup( pParm );
@@ -555,7 +517,7 @@ void CCommandLine::SetParm( int nIndex, char const *pParm )
 //-----------------------------------------------------------------------------
 const char *CCommandLine::ParmValue( const char *psz, const char *pDefaultVal ) const
 {
-	int nIndex = FindParm( psz );
+	int nIndex = this->FindParm( psz );
 	if ( ( nIndex == 0 ) || ( nIndex == m_nParmCount - 1 ) ) return pDefaultVal;
 
 	// Probably another cmdline parameter instead of a valid arg if it starts with '+' or '-'
@@ -566,7 +528,7 @@ const char *CCommandLine::ParmValue( const char *psz, const char *pDefaultVal ) 
 
 int CCommandLine::ParmValue( const char *psz, int nDefaultVal ) const
 {
-	int nIndex = FindParm( psz );
+	int nIndex = this->FindParm( psz );
 	if ( ( nIndex == 0 ) || ( nIndex == m_nParmCount - 1 ) ) return nDefaultVal;
 
 	// Probably another cmdline parameter instead of a valid arg if it starts with '+' or '-'
@@ -577,7 +539,7 @@ int CCommandLine::ParmValue( const char *psz, int nDefaultVal ) const
 
 float CCommandLine::ParmValue( const char *psz, float flDefaultVal ) const
 {
-	int nIndex = FindParm( psz );
+	int nIndex = this->FindParm( psz );
 	if ( ( nIndex == 0 ) || ( nIndex == m_nParmCount - 1 ) ) return flDefaultVal;
 
 	// Probably another cmdline parameter instead of a valid arg if it starts with '+' or '-'
@@ -585,6 +547,7 @@ float CCommandLine::ParmValue( const char *psz, float flDefaultVal ) const
 
 	return atof( m_ppParms[ nIndex + 1 ] );
 }
+
 const char *CCommandLine::ParmValueByIndex( int nIndex, const char *pDefaultVal ) const
 {
 	if ( ( nIndex == 0 ) || ( nIndex == m_nParmCount - 1 ) ) return pDefaultVal;

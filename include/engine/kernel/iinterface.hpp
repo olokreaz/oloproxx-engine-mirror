@@ -23,10 +23,10 @@
 #include <engine/kernel/meta.hpp>
 
 #define __INTERFACE_INSTANCE( Interface, name ) Interface& name( );
-#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                                                                      \
-	::IMPL				g_##Name;                                                                                                                                                      \
-	Space::Interface*		g_p##Name	    = &g_##Name;                                                                                                                               \
-	::oloproxx::kernel::IInterface* g_pInterface_##Name = &g_##Name;                                                                                                                               \
+#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                                                                                                                        \
+	::IMPL				g_##Name;                                                                                                                                                                                                        \
+	Space::Interface*		g_p##Name	    = &g_##Name;                                                                                                                                                                                 \
+	::oloproxx::kernel::IInterface* g_pInterface_##Name = &g_##Name;                                                                                                                                                                                 \
 	Space::Interface&		Name( ) { return g_##Name; }
 
 namespace oloproxx::kernel {
@@ -38,7 +38,8 @@ namespace oloproxx::kernel {
 
 	abstract_class IInterface
 	{
-		friend void oloproxx::kernel::init( int ac, const char** av );
+		friend void oloproxx::kernel::init( const char* cmdline );
+		friend void oloproxx::kernel::shutdown( );
 
 	protected:
 		IInterface( )			  = default;
