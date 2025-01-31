@@ -52,30 +52,36 @@ enum FileSystemSeek_t
 };
 
 namespace oloproxx::kernel {
-
-	enum EFilesystemError : uint8_t
-	{
-	};
-
-	abstract_class IFilesystem : public TInterface< IFilesystem >
+	abstract_class IFilesystem : public CInterfaceT< IFilesystem >
 	{
 	public:
+		virtual FileHandle_t Open( const char *filename, const char *options, unsigned flags, int64 *size ) = 0;
+		virtual void	     Close( FileHandle_t file )							    = 0;
+		virtual void	     Seek( FileHandle_t file, int64 pos, FileSystemSeek_t seekType )		    = 0;
+		virtual long	     Tell( FileHandle_t file )							    = 0;
+		virtual int	     Eof( FileHandle_t file )							    = 0;
+		virtual int	     Read( void *dest, size_t destSize, size_t size, FileHandle_t file )	    = 0;
+		virtual int	     Write( const void *src, size_t size, FileHandle_t file )			    = 0;
+		virtual bool	     SetMode( FileHandle_t file, FileMode_t mode )				    = 0;
+		virtual int	     Error( FileHandle_t file )							    = 0;
+		virtual int	     Flush( FileHandle_t file )							    = 0;
+		virtual int64	     Size( FileHandle_t file )							    = 0;
+		virtual void	     SetBufferSize( FileHandle_t file, unsigned nBytes )			    = 0;
+		virtual int	     Stat( FileHandle_t file, struct _stat * buf )				    = 0;
+
 	protected:
-		virtual FILE  *FS_fopen( const char *filename, const char *options, unsigned flags, int64 *size );
-		virtual void   FS_setbufsize( FILE * fp, unsigned nBytes );
-		virtual void   FS_fclose( FILE * fp );
-		virtual void   FS_fseek( FILE * fp, int64 pos, int seekType );
-		virtual long   FS_ftell( FILE * fp );
-		virtual int    FS_feof( FILE * fp );
-		virtual size_t FS_fread( void *dest, size_t destSize, size_t size, FILE *fp );
-		virtual size_t FS_fwrite( const void *src, size_t size, FILE *fp );
-		virtual bool   FS_setmode( FILE * fp, FileMode_t mode );
-		virtual size_t FS_vfprintf( FILE * fp, const char *fmt, va_list list );
-		virtual int    FS_ferror( FILE * fp );
-		virtual int    FS_fflush( FILE * fp );
-		virtual char  *FS_fgets( char *dest, int destSize, FILE *fp );
-		virtual int    FS_stat( const char *path, struct _stat *buf, bool *pbLoadedFromSteamCache = NULL );
-		virtual int    FS_chmod( const char *path, int pmode );
+		virtual FILE  *FS_fopen( const char *filename, const char *options, unsigned flags, int64 *size ) = 0;
+		virtual void   FS_setbufsize( FILE * fp, unsigned nBytes )					  = 0;
+		virtual void   FS_fclose( FILE * fp )								  = 0;
+		virtual void   FS_fseek( FILE * fp, int64 pos, int seekType )					  = 0;
+		virtual long   FS_ftell( FILE * fp )								  = 0;
+		virtual int    FS_feof( FILE * fp )								  = 0;
+		virtual size_t FS_fread( void *dest, size_t destSize, size_t size, FILE *fp )			  = 0;
+		virtual size_t FS_fwrite( const void *src, size_t size, FILE *fp )				  = 0;
+		virtual bool   FS_setmode( FILE * fp, FileMode_t mode )						  = 0;
+		virtual int    FS_ferror( FILE * fp )								  = 0;
+		virtual int    FS_fflush( FILE * fp )								  = 0;
+		virtual int    FS_stat( const char *path, struct _stat *buf )					  = 0;
 	};
 
 }    // namespace oloproxx::kernel

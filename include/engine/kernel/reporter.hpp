@@ -21,7 +21,7 @@
 #include <engine/kernel/iinterface.hpp>
 
 namespace oloproxx::kernel {
-	abstract_class IReporter : public TInterface< IReporter >
+	abstract_class IReporter : public CInterfaceT< IReporter >
 	{
 	protected:
 	public:

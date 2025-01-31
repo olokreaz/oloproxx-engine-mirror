@@ -1,6 +1,7 @@
 #include <kernel/commandline.hpp>
 #include <kernel/core.hpp>
 #include <kernel/iinterface.hpp>
+#include <kernel/logger.hpp>
 
 #include <fast_io.h>
 
@@ -30,14 +31,21 @@ void __registrate_interface( oloproxx::kernel::IInterface* pInterface )
 
 API_ENGINE_KERNEL void oloproxx::kernel::init( const char* cmdline )
 {
-	__REG_INTERFACE( Logger );
 	__REG_INTERFACE( FileSystem );
 	__REG_INTERFACE( CommandLine );
 	__REG_INTERFACE( Report );
 
 	CommandLine( ).CreateCommandLine( cmdline );
+	g_pInterface_Logger->initialize( );
 
-	for ( const auto& pInterface : g_AppInterfaceManager | std::views::values ) pInterface->initialize( );
+	Trace( "Start engine initializing" );
+
+	for ( const auto& pInterface : g_AppInterfaceManager | std::views::values ) {
+		if ( pInterface == g_pInterface_Logger ) continue;
+		pInterface->initialize( );
+	}
+
+	Trace( "Finish engine initializing" );
 
 	std::atexit( &oloproxx::kernel::shutdown );
 }

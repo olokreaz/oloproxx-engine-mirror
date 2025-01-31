@@ -32,6 +32,7 @@
 #include <boost/log/utility/setup/common_attributes.hpp>
 #include <boost/log/utility/setup/console.hpp>
 #include <boost/log/utility/setup/file.hpp>
+#include <boost/scope_exit.hpp>
 #include <boost/shared_ptr.hpp>
 
 namespace logging  = boost::log;
@@ -57,12 +58,16 @@ std::string_view ExtractFileName( const std::string_view file_name )
 	return file_name.substr( pos + 1 );
 }
 
+#include <kernel/scope.hpp>
+
 class CLogger final : public oloproxx::kernel::ILogger
 {
 	src::severity_logger< logging::trivial::severity_level > m_logger;
+	static thread_local std::string				 m_scooped_name;
 
 public:
-	CLogger( ) = default;
+	CLogger( )  = default;
+	~CLogger( ) = default;
 	oloproxx::kernel::EStatusInit initialize( ) override
 	{
 		logging::add_common_attributes( );
@@ -76,10 +81,16 @@ public:
 	}
 	void shutdown( ) override {}
 
-	void log( oloproxx::kernel::ESeverityLevel lvl, const std::string_view message, const std::source_location loc ) override
+	void Log( oloproxx::kernel::ESeverityLevel lvl, const std::string_view message, const std::source_location loc ) override
 	{
-		auto boost_severity = static_cast< logging::trivial::severity_level >( lvl );
-		BOOST_LOG_SEV( m_logger, boost_severity ) << ExtractFileName( loc.file_name( ) ) << ":" << loc.line( ) << " [" << ExtractFuncName( loc.function_name( ) ) << "] " << message;
+		const auto boost_severity = static_cast< logging::trivial::severity_level >( lvl );
+		BOOST_LOG_SEV( m_logger, boost_severity ) << ExtractFileName( loc.file_name( ) ) << ":" << loc.line( ) << " " << ExtractFuncName( loc.function_name( ) ) << "(...): " << message;
+	}
+
+	auto scooped_name( std::string name )
+	{
+		m_scooped_name = std::move( name );
+		return oloproxx::utils::CScopeCallbackT( [] { m_scooped_name.clear( ); } );
 	}
 };
 

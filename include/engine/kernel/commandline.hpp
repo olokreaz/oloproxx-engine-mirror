@@ -20,7 +20,7 @@
 #include <engine/kernel/iinterface.hpp>
 namespace oloproxx ::kernel {
 
-	class ICommandLine : public TInterface< ICommandLine >
+	class ICommandLine : public CInterfaceT< ICommandLine >
 	{
 	public:
 		virtual void CreateCommandLine( const char *commandline ) = 0;

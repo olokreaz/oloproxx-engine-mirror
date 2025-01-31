@@ -12,7 +12,7 @@ set_src_and_include( SOURCE_ENGINE_KERNEL
                      iinterface
                      win32consoleio commandline
                      filesystem
-                     core utils
+                     core utils scope
                      logger dbg reporter
-                     engine scheduler
+                     engine scheduler threading
                      )

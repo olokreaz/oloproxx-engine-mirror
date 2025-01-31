@@ -52,10 +52,10 @@ namespace oloproxx::kernel {
 		virtual ~IInterface( ) = default;
 	};
 
-	template< class T > class TInterface : public IInterface
+	template< class T > class CInterfaceT : public IInterface
 	{
 	protected:
-		TInterface( ) {}
+		CInterfaceT( ) {}
 
 	public:
 		// TInterface( const TInterface& )		    = delete;
@@ -63,7 +63,7 @@ namespace oloproxx::kernel {
 		// TInterface& operator=( const TInterface&& ) = delete;
 		// TInterface& operator=( const TInterface& )  = delete;
 
-		virtual ~TInterface( ) override = default;
+		virtual ~CInterfaceT( ) override = default;
 
 		constexpr std::string_view interface_name( ) override { return oloproxx::kernel::meta::extract_type_name< T >( ); }
 	};

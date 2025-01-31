@@ -172,10 +172,18 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
-		                            CONF_PLATFORM_${OX_PLATFORM}=
-		                            CONF_BUILD_${OX_BUILD_TYPE}=
+		                            PLATFORM_${OX_PLATFORM}=
+		                            BUILD_${OX_BUILD_TYPE}=
 		                            COMPILED_${__target_name}=
 		                            )
+		
+		if ( OX_PLATFORM_WINDOWS )
+			target_compile_definitions( ${__target} PRIVATE
+			                            CONF_PLATFORM_WINDOWS=
+			                            WIN32
+			                            FORCEINLINE=__forceinline
+			                            )
+		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
 		                            # STD

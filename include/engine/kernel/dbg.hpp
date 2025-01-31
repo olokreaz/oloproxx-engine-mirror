@@ -25,11 +25,10 @@
 #define MACRO_TO_STRING( x )   #x
 #define __MACRO_TO_STRING( x ) MACRO_TO_STRING( x )
 #define ASSERT( expr )	       ( void )( !!( expr ) || ( dbg( ).Assertion( #expr ), 0 ) )
-
-#undef assert
+#define Assert( expr )	       ASSERT( expr )
 
 namespace oloproxx::kernel {
-	abstract_class IDbg : public TInterface< IDbg >
+	abstract_class IDbg : public CInterfaceT< IDbg >
 	{
 	public:
 		virtual void Assertion( std::string_view expr, const std::source_location src = std::source_location::current( ) )		 = 0;
