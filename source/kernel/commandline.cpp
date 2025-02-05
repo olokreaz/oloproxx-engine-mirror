@@ -23,11 +23,11 @@
 #include <cctype>
 #include <cstdlib>
 
-class CCommandLine : public oloproxx::kernel::ICommandLine
+class CCommandLine : public ICommandLine
 {
 protected:
-	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
-	void			      shutdown( ) override {}
+	EStatusInit initialize( ) override { return eInterfaceStatusInitOk; }
+	void	    shutdown( ) override {}
 
 public:
 	CCommandLine( );
@@ -76,7 +76,7 @@ private:
 	char *m_ppParms[ MAX_PARAMETERS ];
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, ICommandLine, CommandLine, CCommandLine );
+__INTERFACE_INSTANCE_IMPL( ICommandLine, CommandLine, CCommandLine );
 
 static char *_stristr( char *pStr, const char *pSearch )
 {
@@ -410,7 +410,7 @@ void CCommandLine::AddArgument( const char *pFirst, const char *pLast )
 {
 	if ( pLast <= pFirst ) return;
 
-	if ( m_nParmCount >= MAX_PARAMETERS ) Report( ).Error( "CCommandLine::AddArgument: exceeded %d parameters", MAX_PARAMETERS );
+	if ( m_nParmCount >= MAX_PARAMETERS ) Report( ).Error( "CCommandLine::AddArgument: exceeded {} parameters", std::to_underlying( MAX_PARAMETERS ) );
 
 	size_t nLen		  = pLast - pFirst + 1;
 	m_ppParms[ m_nParmCount ] = new char[ nLen ];

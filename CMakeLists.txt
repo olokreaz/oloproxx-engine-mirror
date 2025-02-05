@@ -1,6 +1,8 @@
 cmake_minimum_required( VERSION 3.22 )
 project( oloproxx-engine )
 
+set( CMAKE_CXX_STANDARD 26 )
+
 include( cmake/engine/package.cmake )
 include( cmake/engine/source.cmake )
 
@@ -48,29 +50,15 @@ find_path( FASTIO_INCLUDE_DIRS "fast_io.h" )
 
 #[[ ++++ Kernel ++++ ]]
 
-create_target( TARGET_NAME engine-kernel
-               TARGET_TYPE lib
-               NAME engine-kernel
-               VERSION 1 0 0
-               
-               SOURCE ${SOURCE_ENGINE_KERNEL}
-               
-               INCLUDE_PUBLIC include/
-               INCLUDE_PRIVATE include/engine
-               
-               INCLUDE
-               PUBLIC ${PARALLEL_HASHMAP_INCLUDE_DIRS} ${GTL_INCLUDE_DIRS}
-               PRIVATE ${FASTIO_INCLUDE_DIRS}
-               
-               TESTS filesystem
-               
-               LIBS
-               PRIVATE alpaca::alpaca fixed_string::fixed_string ctre::ctre
-               PRIVATE Boost::process
-               PRIVATE steam_works
-               PUBLIC fixed_containers::fixed_containers fmt::fmt-header-only
-               PUBLIC Boost::log Boost::log_setup Boost::filesystem Boost::thread Boost::asio Boost::fiber Boost::intrusive Boost::container Boost::container_hash
-               )
+set( BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR} )
+set( PUBLIC_DIR ${BASE_DIR}/include )
+
+add_subdirectory( tier0 )
+add_subdirectory( tier1 )
+add_subdirectory( mathlib )
+add_subdirectory( vstdlib )
+add_subdirectory( vpklib )
+add_subdirectory( filesystem )
 
 create_target( TARGET_NAME engine-serialization
                TARGET_TYPE lib

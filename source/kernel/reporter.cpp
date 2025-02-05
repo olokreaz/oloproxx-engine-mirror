@@ -18,6 +18,7 @@
 
 #include <kernel/reporter.hpp>
 
+#include <fast_io.h>
 #include <windows.h>
 
 #include <cstdarg>
@@ -35,61 +36,46 @@ static WORD SetConsoleTextColor( int red, int green, int blue, int intensity );
 static void RestoreConsoleTextColor( WORD color );
 void	    PrintExitStuff( );
 
-class CReporter : public oloproxx::kernel::IReporter
+class CReporter : public IReporter
 {
 protected:
-	oloproxx::kernel::EStatusInit initialize( ) override;
-	void			      shutdown( ) override;
+	EStatusInit initialize( ) override;
+	void	    shutdown( ) override;
 
 public:
 	CReporter( );
 	~CReporter( ) override;
-	void Msg( const char* Fmt, ... ) override;
-	void Warning( const char* Fmt, ... ) override;
-	void Error( const char* Fmt, ... ) override;
+	void _Msg( std::string_view msg ) override;
+	void _Warning( std::string_view msg ) override;
+	void _Error( std::string_view msg ) override;
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, IReporter, Report, CReporter );
+__INTERFACE_INSTANCE_IMPL( IReporter, Report, CReporter );
 
 CReporter::CReporter( ) {}
 CReporter::~CReporter( ) {}
 
-oloproxx::kernel::EStatusInit CReporter::initialize( ) { return oloproxx::kernel::eInterfaceStatusInitOk; }
-void			      CReporter::shutdown( ) {}
+EStatusInit CReporter::initialize( ) { return eInterfaceStatusInitOk; }
+void	    CReporter::shutdown( ) {}
 
-void CReporter::Msg( const char* pMsg, ... )
-{
-	char* marker;
-	va_start( marker, pMsg );
-	vprintf( pMsg, marker );
-	va_end( marker );
-}
+void CReporter::_Msg( const std::string_view msg ) { fast_io::io::print( msg ); }
 
-void CReporter::Warning( const char* pMsg, ... )
+void CReporter::_Warning( const std::string_view msg )
 {
 	WORD old = SetConsoleTextColor( 1, 1, 0, 1 );
 
-	char* marker;
-	va_start( marker, pMsg );
-	vprintf( pMsg, marker );
-	va_end( marker );
+	fast_io::io::print( msg );
 
 	RestoreConsoleTextColor( old );
 }
 
-void CReporter::Error( const char* error, ... )
+void CReporter::_Error( const std::string_view msg )
 {
 	const WORD old = SetConsoleTextColor( 1, 0, 0, 1 );
 
-	char* argptr;
-
 	printf( "\n************ ERROR ************\n" );
-
-	va_start( argptr, error );
-	vprintf( error, argptr );
-	va_end( argptr );
-	printf( "\n" );
-
+	printf( "%s\n", msg.data( ) );
+	printf( "*******************************\n" );
 	PrintExitStuff( );
 
 	RestoreConsoleTextColor( old );
@@ -144,7 +130,7 @@ static void RestoreConsoleTextColor( WORD color )
 void PrintExitStuff( )
 {
 	if ( !g_bQuiet ) {
-		printf( "Press a key to quit.\n" );
+		puts( "Press a key to quit.\n" );
 		std::getchar( );
 	}
 }

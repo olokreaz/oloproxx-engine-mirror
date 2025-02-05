@@ -100,12 +100,8 @@ ContinuationIndentWidth: 16
 IncludeCategories:
         -       Regex: '^".*'
                 Priority: 0
-        -       Regex: '^<kernel/.*'
+        -       Regex: '^<tier[0-3]/.*'
                 Priority: 1
-        -       Regex: '^<engine/kernel/.*'
-                Priority: 1
-        -       Regex: '^<engine/.*'
-                Priority: 2
         -       Regex: '^<boost/.*'
                 Priority: 5
         -       Regex: '^<.*/.*'

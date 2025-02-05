@@ -29,8 +29,8 @@ namespace oloproxx::utils {
 		Callable m_callback;
 
 	public:
-		CScopeCallbackT( )				   = delete;
-		CScopeCallbackT( const CScopeCallbackT& )		   = delete;
+		CScopeCallbackT( )				     = delete;
+		CScopeCallbackT( const CScopeCallbackT& )	     = delete;
 		CScopeCallbackT& operator=( const CScopeCallbackT& ) = delete;
 		CScopeCallbackT( CScopeCallbackT&& other ) noexcept
 		{

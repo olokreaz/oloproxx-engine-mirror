@@ -6,6 +6,10 @@
 if ( NOT OX_CONFIGURED )
 	set( OX_CONFIGURED )
 	
+	if ( NOT DEFINED ENGINE_SRC_DIR )
+		message( FATAL_ERROR "\$\{ENGINE_SRC_DIR\} is a required" )
+	endif ()
+	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( OX_BUILD_DEBUG ON )
 		set( OX_BUILD_RELEASE OFF )
@@ -54,6 +58,7 @@ if ( NOT OX_CONFIGURED )
 		     INCLUDE_PRIVATE
 		     INCLUDE_INTERFACE
 		     INCLUDE_PUBLIC
+		     PROJECT_INCLUDE_DIR
 		     DEFINES
 		     VERSION # MAJOR MINOR PATCH
 		     LIBS
@@ -88,13 +93,31 @@ if ( NOT OX_CONFIGURED )
 			                     )
 		elseif ( ARG_TARGET_TYPE STREQUAL "lib" OR ARG_TARGET_TYPE STREQUAL "static" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
-			target_compile_definitions( ${__target} PUBLIC "API_${__target_name}=" )
+			
+			target_compile_definitions( ${__target} PUBLIC "API_${__target_name}="
+			                            "STATIC_${__target_name}="
+			                            )
+		
 		elseif ( ARG_TARGET_TYPE STREQUAL "dll" OR ARG_TARGET_TYPE STREQUAL "shared" )
 			add_library( ${__target} SHARED ${ARG_SOURCE} )
 			target_compile_definitions( ${__target}
-			                            PRIVATE "API_${__target_name}=__attribute__((dllexport))"
-			                            INTERFACE "API_${__target_name}=__attribute__((dllimport))"
+			                            PRIVATE "${__target_name}_DLL_EXPORT"
 			                            )
+			
+			message( STATUS "Adding ${__target_name} to ${CMAKE_BINARY_DIR}/bin" )
+			
+			set( BIN_DIR "${CMAKE_BINARY_DIR}/bin" )
+			file( MAKE_DIRECTORY "${BIN_DIR}" )
+			
+			add_custom_command( TARGET ${__target} POST_BUILD
+			                    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:${__target}>" "${BIN_DIR}"
+			                    COMMENT "Copying ${__target} to ${BIN_DIR}" )
+			
+			set( BIN_DIR "${CMAKE_BINARY_DIR}/engine" )
+			add_custom_command( TARGET ${__target} POST_BUILD
+			                    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:${__target}>" "${BIN_DIR}"
+			                    COMMENT "Copying ${__target} to ${BIN_DIR}" )
+		
 		else ()
 			message( FATAL_ERROR "${__target_name} - Not allowed target type" )
 		endif ()
@@ -172,30 +195,33 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
-		                            PLATFORM_${OX_PLATFORM}=
-		                            BUILD_${OX_BUILD_TYPE}=
-		                            COMPILED_${__target_name}=
+		                            "FASTCALL=__fastcall"
+		                            "FORCEINLINE=__forceinline"
 		                            )
 		
 		if ( OX_PLATFORM_WINDOWS )
 			target_compile_definitions( ${__target} PRIVATE
-			                            CONF_PLATFORM_WINDOWS=
 			                            WIN32
-			                            FORCEINLINE=__forceinline
 			                            )
 		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
+		                            "WAF_CFLAGS=\"${CMAKE_C_FLAGS}\""
+		                            "WAF_LDFLAGS=\"${CMAKE_EXE_LINKER_FLAGS}\""
+		                            )
+		
+		target_compile_definitions( ${__target} PRIVATE
 		                            # STD
 		                            NOMINMAX
+		                            _HAS_STD_BYTE=0
 		                            # GLM
 		                            GLM_FORCE_SWIZZLE # enable glm swizzle operators v.xyz
 		                            )
 		
 		target_compile_options( ${__target} PRIVATE
+		                        # -std=c++2c
 		                        -fvectorize
 		                        -fexceptions
-		                        -std=c++2c
 		                        -Wno-deprecated-declarations
 		                        -fchar8_t
 		                        -fcxx-exceptions
@@ -203,6 +229,12 @@ if ( NOT OX_CONFIGURED )
 		                        -fdeclspec
 		                        -fcolor-diagnostics
 		                        -v
+		                        #
+		                        -march=native
+		                        -msse2
+		                        -m64
+		                        # -mavx
+		                        # -mavx2
 		                        
 		                        ########################################
 		                        -fforce-enable-int128
@@ -214,29 +246,26 @@ if ( NOT OX_CONFIGURED )
 		                        -funroll-loops
 		                        
 		                        # -stdlib=c++2c
-		                        -std=c++2c
+		                        # -std=c++2c
 		                        
 		                        ########################################
 		                        
 		                        )
 		
 		if ( OX_BUILD_DEBUG )
-			target_compile_options( ${__target} PRIVATE
-			                        -fcoverage-mapping
-			                        -fprofile-instr-generate
-			                        )
+			#			target_compile_options( ${__target} PRIVATE
+			#			                        -fcoverage-mapping
+			#			                        -fprofile-instr-generate
+			#			                        )
 		endif ()
 		
 		if ( OX_PLATFORM_WINDOWS )
-			target_compile_definitions( ${__target} PUBLIC
-			                            "abstract_class=class __declspec(novtable)"
-			                            "abstract_struct=struct __declspec(novtable)"
-			                            )
+			#			target_compile_definitions( ${__target} PUBLIC
+			#			                            "abstract_class=class __declspec(novtable)"
+			#			                            "abstract_struct=struct __declspec(novtable)"
+			#			                            )
 		endif ()
 		
-		target_link_options( ${__target} PRIVATE
-		                     
-		                     )
 		
 		if ( ARG_TESTS )
 			# Генерация main.cpp для Boost.Test
@@ -250,7 +279,7 @@ if ( NOT OX_CONFIGURED )
 			# Обновляем путь к тестам
 			set( test_files ${tests_main} )
 			foreach ( test_file IN LISTS ARG_TESTS )
-				list( APPEND test_files "${CMAKE_CURRENT_SOURCE_DIR}/tests/${ARG_TARGET_NAME}/${test_file}.cpp" )
+				list( APPEND test_files "${CMAKE_CURRENT_SOURCE_DIR}/tests//${test_file}.cpp" )
 			endforeach ()
 			
 			message( "tests Find: ${test_files}" )
@@ -295,5 +324,8 @@ if ( NOT OX_CONFIGURED )
 		
 		endif ()
 	endfunction ()
+	add_subdirectory( ${ENGINE_SRC_DIR}
+	                  engine
+	                  )
 endif ()
 

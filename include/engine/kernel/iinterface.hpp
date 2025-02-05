@@ -19,54 +19,55 @@
 #ifndef IINTERFACE_HPP
 #define IINTERFACE_HPP
 
+#include <tier0/platform.h>
+
 #include <engine/kernel/core.hpp>
 #include <engine/kernel/meta.hpp>
 
 #define __INTERFACE_INSTANCE( Interface, name ) Interface& name( );
-#define __INTERFACE_INSTANCE_IMPL( Space, Interface, Name, IMPL )                                                                                                                                                                                        \
-	::IMPL				g_##Name;                                                                                                                                                                                                        \
-	Space::Interface*		g_p##Name	    = &g_##Name;                                                                                                                                                                                 \
-	::oloproxx::kernel::IInterface* g_pInterface_##Name = &g_##Name;                                                                                                                                                                                 \
-	Space::Interface&		Name( ) { return g_##Name; }
+#define __INTERFACE_INSTANCE_IMPL( Interface, Name, IMPL )                                                                                                                                                                                               \
+	::IMPL	      g_##Name;                                                                                                                                                                                                                          \
+	Interface*    g_p##Name		  = &g_##Name;                                                                                                                                                                                                   \
+	::IInterface* g_pInterface_##Name = &g_##Name;                                                                                                                                                                                                   \
+	Interface&    Name( ) { return g_##Name; }
 
-namespace oloproxx::kernel {
-	enum EStatusInit
-	{
-		eInterfaceStatusInitOk	  = 0,
-		eInterfaceStatusInitError = 1,
-	};
+#include <tier1/interface.h>
 
-	abstract_class IInterface
-	{
-		friend void oloproxx::kernel::init( const char* cmdline );
-		friend void oloproxx::kernel::shutdown( );
+enum
+{
+	eInitReturnValOk    = 0,
+	eInitReturnValError = 1,
+};
 
-	protected:
-		IInterface( )			  = default;
-		virtual EStatusInit initialize( ) = 0;
-		virtual void	    shutdown( )	  = 0;
+abstract_class IInterface
+{
+	friend void oloproxx::kernel::init( const char* cmdline );
+	friend void oloproxx::kernel::shutdown( );
 
-	public:
-		virtual constexpr std::string_view interface_name( ) = 0;
+protected:
+	IInterface( )			      = default;
+	virtual InitReturnVal_t initialize( ) = 0;
+	virtual void		shutdown( )   = 0;
 
-		virtual ~IInterface( ) = default;
-	};
+public:
+	virtual constexpr std::string_view interface_name( ) = 0;
 
-	template< class T > class CInterfaceT : public IInterface
-	{
-	protected:
-		CInterfaceT( ) {}
+	virtual ~IInterface( ) = default;
+};
 
-	public:
-		// TInterface( const TInterface& )		    = delete;
-		// TInterface( const TInterface&& )	    = delete;
-		// TInterface& operator=( const TInterface&& ) = delete;
-		// TInterface& operator=( const TInterface& )  = delete;
+template< class T > class CInterfaceT : public IInterface
+{
+protected:
+	CInterfaceT( ) {}
 
-		virtual ~CInterfaceT( ) override = default;
+public:
+	// TInterface( const TInterface& )		    = delete;
+	// TInterface( const TInterface&& )	    = delete;
+	// TInterface& operator=( const TInterface&& ) = delete;
+	// TInterface& operator=( const TInterface& )  = delete;
 
-		constexpr std::string_view interface_name( ) override { return oloproxx::kernel::meta::extract_type_name< T >( ); }
-	};
-}    // namespace oloproxx::kernel
+	virtual ~CInterfaceT( ) override = default;
 
+	constexpr std::string_view interface_name( ) override { return oloproxx::kernel::meta::extract_type_name< T >( ); }
+};
 #endif	  //IINTERFACE_HPP

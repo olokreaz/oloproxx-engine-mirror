@@ -60,38 +60,44 @@ std::string_view ExtractFileName( const std::string_view file_name )
 
 #include <kernel/scope.hpp>
 
-class CLogger final : public oloproxx::kernel::ILogger
+BOOST_LOG_ATTRIBUTE_KEYWORD( attrThreadName, "ThreadName", std::string );
+
+class CLogger final : public ILogger
 {
-	src::severity_logger< logging::trivial::severity_level > m_logger;
-	static thread_local std::string				 m_scooped_name;
+	src::severity_logger_mt< logging::trivial::severity_level > m_logger;
+	static thread_local std::string				    m_thread_name;
 
 public:
-	CLogger( )  = default;
-	~CLogger( ) = default;
-	oloproxx::kernel::EStatusInit initialize( ) override
+	EStatusInit initialize( ) override
 	{
 		logging::add_common_attributes( );
-		logging::add_console_log( std::clog, logging::keywords::format = "[%TimeStamp%] [%Severity%] %Message%" );
-		logging::add_file_log( logging::keywords::file_name	      = "logs/app_%N.log",
-				       logging::keywords::rotation_size	      = 10 * 1024 * 1024,    // 10 MB
-				       logging::keywords::time_based_rotation = logging::sinks::file::rotation_at_time_point( 0, 0, 0 ),
-				       logging::keywords::format	      = "[%TimeStamp%] [%Severity%] %Message%" );
+		logging::add_console_log( std::clog, keywords::format = "[%TimeStamp%] [%Severity%] %Message%" );
+		logging::add_file_log( keywords::file_name	     = "logs/app_%N.log",
+				       keywords::rotation_size	     = 10 * 1024 * 1024,    // 10 MB
+				       keywords::time_based_rotation = sinks::file::rotation_at_time_point( 0, 0, 0 ),
+				       keywords::format		     = "[%TimeStamp%] [%Severity%] %Message%",
+				       keywords::auto_flush	     = true,
+				       keywords::max_files	     = 5 );
 
-		return oloproxx::kernel::eInterfaceStatusInitOk;
+		return eInterfaceStatusInitOk;
 	}
+
 	void shutdown( ) override {}
 
-	void Log( oloproxx::kernel::ESeverityLevel lvl, const std::string_view message, const std::source_location loc ) override
+public:
+	CLogger( )	     = default;
+	~CLogger( ) override = default;
+
+	void Log( ELoggerSeverityLevel lvl, const std::string_view message ) override
 	{
 		const auto boost_severity = static_cast< logging::trivial::severity_level >( lvl );
-		BOOST_LOG_SEV( m_logger, boost_severity ) << ExtractFileName( loc.file_name( ) ) << ":" << loc.line( ) << " " << ExtractFuncName( loc.function_name( ) ) << "(...): " << message;
+		BOOST_LOG_SEV( m_logger, boost_severity ) << message;
 	}
 
-	auto scooped_name( std::string name )
+	void set_thread_name( const std::string_view name )
 	{
-		m_scooped_name = std::move( name );
-		return oloproxx::utils::CScopeCallbackT( [] { m_scooped_name.clear( ); } );
+		//
 	}
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, ILogger, Logger, CLogger );
+__INTERFACE_INSTANCE_IMPL( ILogger, Logger, CLogger );

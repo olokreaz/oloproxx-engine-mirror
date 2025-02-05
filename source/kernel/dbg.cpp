@@ -49,7 +49,7 @@ std::string AddressToFunctionName( void* address )
 	return result;
 }
 
-class CDbg : public oloproxx::kernel::IDbg
+class CDbg : public IDbg
 {
 	bool m_bRaise_on_assert{ true };
 
@@ -57,8 +57,8 @@ public:
 	CDbg( ) = default;
 
 protected:
-	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
-	void			      shutdown( ) override {}
+	EStatusInit initialize( ) override { return eInterfaceStatusInitOk; }
+	void	    shutdown( ) override {}
 
 public:
 	void Assertion( std::string_view expr, const std::source_location src ) override
@@ -83,4 +83,4 @@ public:
 	void RaiseOnAssert( const bool raise ) { m_bRaise_on_assert = raise; }
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, IDbg, dbg, CDbg )
+__INTERFACE_INSTANCE_IMPL( IDbg, dbg, CDbg )

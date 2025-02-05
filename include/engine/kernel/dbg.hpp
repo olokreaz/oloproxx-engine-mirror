@@ -22,20 +22,17 @@
 
 #include <source_location>
 
-#define MACRO_TO_STRING( x )   #x
-#define __MACRO_TO_STRING( x ) MACRO_TO_STRING( x )
-#define ASSERT( expr )	       ( void )( !!( expr ) || ( dbg( ).Assertion( #expr ), 0 ) )
-#define Assert( expr )	       ASSERT( expr )
+#define ASSERT( expr ) ( void )( !!( expr ) || ( dbg( ).Assertion( #expr ), 0 ) )
+#define Assert( expr ) ASSERT( expr )
 
-namespace oloproxx::kernel {
-	abstract_class IDbg : public CInterfaceT< IDbg >
-	{
-	public:
-		virtual void Assertion( std::string_view expr, const std::source_location src = std::source_location::current( ) )		 = 0;
-		virtual void Assertion( bool expr, std::string_view message, const std::source_location src = std::source_location::current( ) ) = 0;
-	};
-}    // namespace oloproxx::kernel
+abstract_class IDbg : public CInterfaceT< IDbg >
+{
+public:
+	virtual void Assertion( std::string_view expr, const std::source_location src = std::source_location::current( ) )		 = 0;
+	virtual void Assertion( bool expr, std::string_view message, const std::source_location src = std::source_location::current( ) ) = 0;
+};
 
-__INTERFACE_INSTANCE( oloproxx::kernel::IDbg, dbg )
+__INTERFACE_INSTANCE( IDbg, dbg )
 
-#define assert( expr ) ASSERT( expr )
+#define assert( expr )		    ASSERT( expr )
+#define COMPILE_TIME_ASSERT( expr ) static_assert( expr, #expr )

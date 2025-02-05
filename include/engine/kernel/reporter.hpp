@@ -20,16 +20,36 @@
 
 #include <engine/kernel/iinterface.hpp>
 
-namespace oloproxx::kernel {
-	abstract_class IReporter : public CInterfaceT< IReporter >
-	{
-	protected:
-	public:
-		virtual ~IReporter( )			     = default;
-		virtual void Msg( const char* Fmt, ... )     = 0;
-		virtual void Warning( const char* Fmt, ... ) = 0;
-		virtual void Error( const char* Fmt, ... )   = 0;
-	};
-}    // namespace oloproxx::kernel
+#include <fmt/core.h>
 
-__INTERFACE_INSTANCE( oloproxx::kernel::IReporter, Report )
+abstract_class IReporter : public CInterfaceT< IReporter >
+{
+protected:
+	virtual void _Msg( std::string_view msg )     = 0;
+	virtual void _Warning( std::string_view msg ) = 0;
+	virtual void _Error( std::string_view msg )   = 0;
+
+public:
+	virtual ~IReporter( ) = default;
+	template< class... T > void Msg( fmt::format_string< T... > Fmt, T && ... args )
+	{
+		auto msg = fmt::vformat( Fmt, fmt::make_format_args( args... ) );
+		_Msg( msg );
+	}
+	template< class... T > void Warning( fmt::format_string< T... > Fmt, T && ... args )
+	{
+		auto msg = fmt::vformat( Fmt, fmt::make_format_args( args... ) );
+		_Warning( msg );
+	}
+	template< class... T > void Error( fmt::format_string< T... > Fmt, T && ... args )
+	{
+		auto msg = fmt::vformat( Fmt, fmt::make_format_args( args... ) );
+		_Error( msg );
+	}
+};
+
+__INTERFACE_INSTANCE( IReporter, Report )
+
+template< class... T > inline void Msg( fmt::format_string< T... > Fmt, T&&... args ) { Report( ).Msg( Fmt, std::forward< T >( args )... ); }
+template< class... T > inline void Warning( fmt::format_string< T... > Fmt, T&&... args ) { Report( ).Warning( Fmt, std::forward< T >( args )... ); }
+template< class... T > inline void Error( fmt::format_string< T... > Fmt, T&&... args ) { Report( ).Error( Fmt, std::forward< T >( args )... ); }

@@ -19,6 +19,8 @@
 #include "kernel/filesystem.hpp"
 #include "kernel/logger.hpp"
 
+#include <kernel/threading.hpp>
+
 #include <boost/asio.hpp>
 #include <boost/filesystem.hpp>
 #include <parallel_hashmap/phmap.h>
@@ -33,13 +35,13 @@
 
 namespace fio = fast_io;
 
-class CFilesystem : public oloproxx::kernel::IFilesystem
+class CFilesystem : public IFilesystem
 {
 	phmap::flat_hash_map< std::string, FileHandle_t > m_files;
 
 protected:
-	oloproxx::kernel::EStatusInit initialize( ) override { return oloproxx::kernel::eInterfaceStatusInitOk; }
-	void			      shutdown( ) override {}
+	EStatusInit initialize( ) override { return eInterfaceStatusInitOk; }
+	void	    shutdown( ) override {}
 
 public:
 	CFilesystem( ) = default;
@@ -73,7 +75,7 @@ protected:
 	int    FS_stat( const char* path, struct _stat64i32* buf ) override;
 };
 
-__INTERFACE_INSTANCE_IMPL( oloproxx::kernel, IFilesystem, FileSystem, CFilesystem )
+__INTERFACE_INSTANCE_IMPL( IFilesystem, FileSystem, CFilesystem )
 
 CFilesystem::~CFilesystem( ) {}
 

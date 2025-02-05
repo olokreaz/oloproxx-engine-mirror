@@ -119,8 +119,8 @@ function ( set_src_and_include VAR SRC_DIR INC_DIR )
 	set( INC_FILES )
 	set( ${VAR}_t )
 	
-	set( SRC_EXTENSIONS "cpp;c" )
-	set( INC_EXTENSIONS "hpp;h" )
+	set( SRC_EXTENSIONS "cpp;c;rc;cc;masm" )
+	set( INC_EXTENSIONS "hpp;h;h++" )
 	
 	foreach ( BASE_NAME ${ARGN} )
 		message( STATUS "Checking for source and include files with base name: ${BASE_NAME}" )

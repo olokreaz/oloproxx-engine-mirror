@@ -19,11 +19,11 @@
 
 namespace oloproxx::kernel {
 	// Initialize the engine
-	API_ENGINE_KERNEL void init( const char* cmdline );
-	API_ENGINE_KERNEL void shutdown( );
+	void init( const char* cmdline );
+	void shutdown( );
 
-	API_ENGINE_KERNEL void nuke( );
-	API_ENGINE_KERNEL void exit( int code, bool force = false );
+	void nuke( );
+	void exit( int code, bool force = false );
 }    // namespace oloproxx::kernel
 
 #endif	  //CORE_HPP
