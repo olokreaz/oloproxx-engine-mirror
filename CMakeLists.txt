@@ -59,6 +59,7 @@ add_subdirectory( mathlib )
 add_subdirectory( vstdlib )
 add_subdirectory( vpklib )
 add_subdirectory( filesystem )
+add_subdirectory( appframework )
 
 create_target( TARGET_NAME engine-serialization
                TARGET_TYPE lib
