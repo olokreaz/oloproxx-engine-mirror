@@ -59,7 +59,7 @@ extern "C"
 
 #endif
 
-#ifdef COMPILER_MSVC64
+#if defined COMPILER_MSVC64 || defined COMPILER_CLANG
 	#include <intrin.h>
 #endif
 
@@ -2227,7 +2227,7 @@ public:
 //
 //-----------------------------------------------------------------------------
 
-#ifdef MSVC
+#if defined			     MSVC || defined COMPILER_CLANG
 typedef struct _RTL_CRITICAL_SECTION RTL_CRITICAL_SECTION;
 typedef RTL_CRITICAL_SECTION	     CRITICAL_SECTION;
 
@@ -2297,7 +2297,7 @@ inline void CThreadMutex::Unlock( )
 
 inline void CThreadMutex::LockSilent( )
 {
-	#ifdef MSVC
+	#if defined MSVC || defined COMPILER_CLANG
 	EnterCriticalSection( ( CRITICAL_SECTION * )&m_CriticalSection );
 	#else
 	DebuggerBreak( );    // should not be called - not defined for this platform/compiler!!!
@@ -2308,7 +2308,7 @@ inline void CThreadMutex::LockSilent( )
 
 inline void CThreadMutex::UnlockSilent( )
 {
-	#ifdef MSVC
+	#if defined MSVC || defined COMPILER_CLANG
 	LeaveCriticalSection( ( CRITICAL_SECTION * )&m_CriticalSection );
 	#else
 	DebuggerBreak( );    // should not be called - not defined for this platform/compiler!!!
