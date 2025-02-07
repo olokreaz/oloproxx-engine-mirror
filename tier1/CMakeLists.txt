@@ -67,11 +67,10 @@ create_target( TARGET_NAME tier1
                TARGET_TYPE "lib"
                NAME tier1
                VERSION 1 0 0
-               SOURCE ${SOURCE}
+               SOURCE ${SOURCE} ${BASE_DIR}/utils/lzma/C/LzmaDec.c
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier1 ${PUBLIC_DIR}/tier0
-               INCLUDE
-               LIBS tier0
+               LIBS #[[tier0]] RPCRT4
                )
 
 #ignoring -Wregister
@@ -79,6 +78,6 @@ target_compile_options( tier1 PRIVATE
                         -Wno-register
                         )
 
-target_sources( tier1 PRIVATE
-                ${BASE_DIR}/utils/lzma/C/LzmaDec.c
-                )
+#target_sources( tier1 PRIVATE
+#
+#                )

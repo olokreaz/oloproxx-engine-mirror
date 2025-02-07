@@ -34,6 +34,8 @@ if ( NOT OX_CONFIGURED )
 		set( OX_DEV OFF )
 	endif ()
 	
+	set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++2c" )
+	
 	set( VCPKG_ROOT $ENV{VCPKG_ROOT} )
 	
 	include( oloproxx-engine/cmake/common.cmake )
@@ -63,6 +65,7 @@ if ( NOT OX_CONFIGURED )
 		     VERSION # MAJOR MINOR PATCH
 		     LIBS
 		     TESTS
+		     DEPENDS
 		     )
 		
 		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
@@ -174,6 +177,10 @@ if ( NOT OX_CONFIGURED )
 			target_link_libraries( ${__target} PRIVATE ${ARG_LIBS} )
 		endif ()
 		
+		if ( ARG_DEPENDS )
+			add_dependencies( ${__target} ${ARG_DEPENDS} )
+		endif ()
+		
 		if ( ARG_VERSION )
 			if ( ARG_NAME )
 				string( TOUPPER ${ARG_NAME} __arg_target_name__ )
@@ -202,6 +209,8 @@ if ( NOT OX_CONFIGURED )
 		if ( OX_PLATFORM_WINDOWS )
 			target_compile_definitions( ${__target} PRIVATE
 			                            WIN32
+			                            WIN
+			                            "_DLL_EXT=.dll"
 			                            )
 		endif ()
 		
@@ -219,7 +228,6 @@ if ( NOT OX_CONFIGURED )
 		                            )
 		
 		target_compile_options( ${__target} PRIVATE
-		                        # -std=c++2c
 		                        -fvectorize
 		                        -fexceptions
 		                        -Wno-deprecated-declarations

@@ -26,16 +26,11 @@ create_target( TARGET_NAME filesystem_stdio
                NAME filesystem_stdio
                VERSION 1 0 0
                SOURCE ${SOURCE}
+               ${PUBLIC_DIR}/kevvaluescompiler.cpp ${PUBLIC_DIR}/zip_utils.cpp #[[${PUBLIC_DIR}/tier0/memoverride.cpp]]
                INCLUDE_PUBLIC ${PUBLIC_DIR}
-               INCLUDE_PRIVATE ${PUBLIC_DIR}/filesystem ${BASE_DIR}/common ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
-               INCLUDE
-               TESTS
-               LIBS
-               PRIVATE tier0 tier1 tier2 vpaklib SHELL32 vstdlib
+               INCLUDE_PRIVATE ${BASE_DIR}/common ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
+               DEFINES "SUPPORT_PACKED_STORE" "DONT_PROTECT_FILEIO_FUNCTIONS"
+               LIBS tier0 vpklib tier1 tier2 vstdlib SHELL32
                )
 
-
-target_sources( filesystem_stdio PRIVATE
-                ${PUBLIC_DIR}/kevvaluescompiler.cpp
-                ${PUBLIC_DIR}/zip_utils.cpp
-                )
+target_compile_options( filesystem_stdio PRIVATE -Wl,--allow-duplicate-symbols )
