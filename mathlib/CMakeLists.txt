@@ -1,15 +1,6 @@
 cmake_minimum_required( VERSION 3.22 )
 project( mathlib )
 
-
-if ( NOT DEFINED TIER0_LIB_TYPE )
-	if ( DEFINED TIIER0_SHARED )
-		set( TIER0_LIB_TYPE "shared" )
-	else ()
-		set( TIER0_LIB_TYPE "static" )
-	endif ()
-endif ()
-
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/mathlib
@@ -42,7 +33,7 @@ set_src_and_include( SOURCE
                      )
 
 create_target( TARGET_NAME mathlib
-               TARGET_TYPE "dll"
+               TARGET_TYPE "lib"
                NAME mathlib
                VERSION 1 0 0
                SOURCE ${SOURCE}

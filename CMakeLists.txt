@@ -43,12 +43,15 @@ set( PUBLIC_DIR ${BASE_DIR}/include )
 add_subdirectory( tier0 )
 add_subdirectory( tier1 )
 add_subdirectory( tier2 )
+add_subdirectory( tier3 )
 add_subdirectory( mathlib )
 add_subdirectory( vstdlib )
 add_subdirectory( vpklib )
 add_subdirectory( filesystem )
 add_subdirectory( appframework )
 
+add_subdirectory( render )
+add_subdirectory( engine )
 
 #create_target( TARGET_NAME engine-serialization
 #               TARGET_TYPE lib
@@ -154,3 +157,6 @@ add_subdirectory( appframework )
 #               INCLUDE_PUBLIC include/
 #               INCLUDE_PRIVATE include/engine include/engine/ai
 #               )
+
+#[[
+]]

@@ -10,6 +10,10 @@ if ( NOT OX_CONFIGURED )
 		message( FATAL_ERROR "\$\{ENGINE_SRC_DIR\} is a required" )
 	endif ()
 	
+	
+	set( BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${ENGINE_SRC_DIR} )
+	set( PUBLIC_DIR ${BASE_DIR}/include )
+	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( OX_BUILD_DEBUG ON )
 		set( OX_BUILD_RELEASE OFF )
@@ -96,11 +100,7 @@ if ( NOT OX_CONFIGURED )
 			                     )
 		elseif ( ARG_TARGET_TYPE STREQUAL "lib" OR ARG_TARGET_TYPE STREQUAL "static" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
-			
-			target_compile_definitions( ${__target} PUBLIC "API_${__target_name}="
-			                            "STATIC_${__target_name}="
-			                            )
-		
+			target_compile_definitions( ${__target} PUBLIC "STATIC_${__target_name}=" )
 		elseif ( ARG_TARGET_TYPE STREQUAL "dll" OR ARG_TARGET_TYPE STREQUAL "shared" )
 			add_library( ${__target} SHARED ${ARG_SOURCE} )
 			target_compile_definitions( ${__target}
@@ -251,28 +251,9 @@ if ( NOT OX_CONFIGURED )
 		                        
 		                        -fopenmp
 		                        
-		                        -funroll-loops
-		                        
-		                        # -stdlib=c++2c
-		                        # -std=c++2c
-		                        
 		                        ########################################
 		                        
 		                        )
-		
-		if ( OX_BUILD_DEBUG )
-			#			target_compile_options( ${__target} PRIVATE
-			#			                        -fcoverage-mapping
-			#			                        -fprofile-instr-generate
-			#			                        )
-		endif ()
-		
-		if ( OX_PLATFORM_WINDOWS )
-			#			target_compile_definitions( ${__target} PUBLIC
-			#			                            "abstract_class=class __declspec(novtable)"
-			#			                            "abstract_struct=struct __declspec(novtable)"
-			#			                            )
-		endif ()
 		
 		
 		if ( ARG_TESTS )

@@ -182,6 +182,10 @@
 	#error
 #endif
 
+#define CONST_IF if constexpr
+#define EVAL_IF if consteval
+#define NEVAL_IF if !consteval
+
 typedef unsigned char uint8;
 typedef signed char   int8;
 

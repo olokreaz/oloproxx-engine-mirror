@@ -14,11 +14,8 @@ set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/appframework
                      AppSystemGroup
-                     #                     glmdisplaydb_linuxwin
-                     # glmrendererinfo_osx
-                     #                     posixapp
-                     #                     sdlmgr
-                     #                     VguiMatSysApp
+                     vulkanmgr
+                     ilaunchermgr
                      WinApp
                      )
 
