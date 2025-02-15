@@ -1,24 +1,19 @@
 cmake_minimum_required( VERSION 3.22 )
 project( appframework )
 
+find_package( glfw3 CONFIG REQUIRED )
+#find_package( Vulkan REQUIRED )
 
-if ( NOT DEFINED VSTDLIB_LIB_TYPE )
-	if ( DEFINED TIIER0_SHARED )
-		set( VSTDLIB_LIB_TYPE "shared" )
-	else ()
-		set( VSTDLIB_LIB_TYPE "static" )
-	endif ()
-endif ()
+find_package( OpenImageIO CONFIG REQUIRED )
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/appframework
                      AppSystemGroup
-                     vulkanmgr
+                     glfwmgr
                      ilaunchermgr
                      WinApp
                      )
-
 
 create_target( TARGET_NAME appframework
                TARGET_TYPE "lib"
@@ -28,5 +23,6 @@ create_target( TARGET_NAME appframework
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/appframework ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
                INCLUDE
-               LIBS tier0 tier1 vstdlib
+               LIBS OpenImageIO::OpenImageIO glfw
+               tier0 tier1 vstdlib
                )

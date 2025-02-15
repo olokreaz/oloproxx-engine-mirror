@@ -183,7 +183,7 @@
 #endif
 
 #define CONST_IF if constexpr
-#define EVAL_IF if consteval
+#define EVAL_IF	 if consteval
 #define NEVAL_IF if !consteval
 
 typedef unsigned char uint8;
@@ -696,6 +696,12 @@ typedef void	      *HINSTANCE;
 
 #else
 	#error "Unsupported Platform."
+#endif
+
+// clang __builtin_offsetof(...);
+#if defined( COMPILER_CLANG )
+	// #define offsetof( type, member ) __builtin_offsetof( type, member )
+	#define OFFSETOF( type, member ) __builtin_offsetof( type, member )
 #endif
 
 // Used for standard calling conventions

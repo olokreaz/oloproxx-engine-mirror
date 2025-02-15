@@ -2018,32 +2018,6 @@ void CSDLMgr::DecWindowRefCount()
 
 	if ( !m_nWindowRefCount )
 	{
-#if defined( DX_TO_GL_ABSTRACTION )
-		if ( m_Window )
-		{
-			SDL_GL_MakeCurrent( m_Window, m_GLContext );
-		}
-
-		if ( gGL && m_readFBO )
-		{
-#ifdef TOGLES
-			gGL->glDeleteFramebuffers( 1, &m_readFBO );
-#else
-			gGL->glDeleteFramebuffersEXT( 1, &m_readFBO );
-#endif
-		}
-		m_readFBO = 0;
-
-		SDL_GL_DeleteContext( m_GLContext );
-#if !defined( OSX ) && defined( DBGFLAG_ASSERT )
-		// Clear the GL entrypoint pointers, ensuring we crash if someone tries to call GL after we delete the context.
-		Msg( "%s: Calling ClearOpenGLEntryPoints. Should crash if someone calls GL after this.\n", __FUNCTION__ );
-		ClearOpenGLEntryPoints();
-#endif
-
-		m_GLContext = NULL;
-#endif // DX_TO_GL_ABSTRACTION
-
 		SDL_SetWindowFullscreen(m_Window, SDL_FALSE);  // just in case.
 		SDL_SetWindowGrab(m_Window, SDL_FALSE);  // just in case.
 		SDL_DestroyWindow(m_Window);

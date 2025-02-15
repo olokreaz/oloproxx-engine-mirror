@@ -13,22 +13,12 @@
 #include "appframework/IAppSystem.h"
 #include "tier0/threadtools.h"
 
-#if defined( DX_TO_GL_ABSTRACTION )
-
-	#include "togl/linuxwin/glmdisplay.h"
-	#include "togl/linuxwin/glmgrbasics.h"
-
-class GLMDisplayDB;
-class CShowPixelsParams;
-#endif
-
-// if you rev this version also update materialsystem/cmaterialsystem.cpp CMaterialSystem::Connect as it defines the string directly
-#define SDLMGR_INTERFACE_VERSION "SDLMgrInterface001"
+#define GLFWMGR_INTERFACE_VERSION "GlfwMgrInterface001"
 
 class CCocoaEvent;
 class CStackCrawlParams;
 
-typedef struct SDL_Cursor SDL_Cursor;
+typedef struct GLFWcursor GLFWcursor;
 
 class ILauncherMgr : public IAppSystem
 {
@@ -50,9 +40,6 @@ public:
 
 	// Get the next N events. The function returns the number of events that were filled into your array.
 	virtual int GetEvents( CCocoaEvent *pEvents, int nMaxEventsToReturn, bool debugEvents = false ) = 0;
-#if defined( LINUX ) || defined( PLATFORM_BSD )
-	virtual int PeekAndRemoveKeyboardEvents( bool *pbEsc, bool *pbReturn, bool *pbSpace, bool debugEvents = false ) = 0;
-#endif
 
 	// Set the mouse cursor position.
 	virtual void SetCursorPosition( int x, int y ) = 0;
@@ -65,6 +52,8 @@ public:
 
 	virtual void DestroyGameWindow( )			      = 0;
 	virtual void SetApplicationIcon( const char *pchAppIconFile ) = 0;
+
+	virtual bool ShouldClose( ) = 0;
 
 	virtual void GetMouseDelta( int &x, int &y, bool bIgnoreNextMouseDelta = false ) = 0;
 
@@ -90,10 +79,10 @@ public:
 
 	virtual void *GetWindowRef( ) = 0;
 
-	virtual void SetMouseVisible( bool bState )		 = 0;
-	virtual void SetMouseCursor( SDL_Cursor *hCursor )	 = 0;
-	virtual void SetForbidMouseGrab( bool bForbidMouseGrab ) = 0;
-	virtual void OnFrameRendered( )				 = 0;
+	virtual void SetMouseVisible( bool bState )	   = 0;
+	virtual void SetMouseCursor( GLFWcursor *hCursor ) = 0;
+	// virtual void SetForbidMouseGrab( bool bForbidMouseGrab ) = 0;
+	virtual void OnFrameRendered( ) = 0;
 
 	virtual void SetGammaRamp( const uint16 *pRed, const uint16 *pGreen, const uint16 *pBlue ) = 0;
 

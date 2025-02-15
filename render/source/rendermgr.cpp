@@ -16,15 +16,27 @@
 // Created by olokr on 09.02.2025.
 //
 
+#include "tier0/dbg.h"
+#include "tier0/platform.h"
+#include "tier0/valve_minmax_off.h"
+
 #include <render/windowmgr.h>
 
-// main.cpp
-
 #define GLFW_INCLUDE_NONE
+
+// glfw
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
+
+// vulkan
 #include <vulkan/vulkan.hpp>
 
+// glm
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+
+// stl
 #include <array>
 #include <cstdint>
 #include <cstdlib>
@@ -36,10 +48,13 @@
 #include <stdexcept>
 #include <vector>
 
+// memdbgon must be the last include file in a .cpp file!!!
+#include "tier0/memdbgon.h"
+
 // Размеры окна
-const uint32_t WIDTH		    = 800;
-const uint32_t HEIGHT		    = 600;
-const int      MAX_FRAMES_IN_FLIGHT = 2;
+constexpr uint32 WIDTH		      = 800;
+constexpr uint32 HEIGHT		      = 600;
+constexpr int32	 MAX_FRAMES_IN_FLIGHT = 2;
 
 // Слои валидации (если нужны)
 const std::vector< const char* > validationLayers = { "VK_LAYER_KHRONOS_validation" };
@@ -48,22 +63,22 @@ const std::vector< const char* > validationLayers = { "VK_LAYER_KHRONOS_validati
 const std::vector< const char* > deviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
 #ifdef NDEBUG
-const bool enableValidationLayers = false;
+constexpr bool enableValidationLayers = false;
 #else
-const bool enableValidationLayers = true;
+constexpr bool enableValidationLayers = true;
 #endif
 
 // Структура для индексов очередей (графическая и презентационная)
-struct QueueFamilyIndices
+struct SQueueFamilyIndices
 {
-	std::optional< uint32_t > graphicsFamily;
-	std::optional< uint32_t > presentFamily;
+	std::optional< uint32 > graphicsFamily;
+	std::optional< uint32 > presentFamily;
 
 	bool isComplete( ) const { return graphicsFamily.has_value( ) && presentFamily.has_value( ); }
 };
 
 // Структура для описания поддержки swap‑chain
-struct SwapChainSupportDetails
+struct SSwapChainSupportDetails
 {
 	vk::SurfaceCapabilitiesKHR	    capabilities;
 	std::vector< vk::SurfaceFormatKHR > formats;
@@ -73,8 +88,8 @@ struct SwapChainSupportDetails
 // Структура вершины
 struct Vertex
 {
-	float pos[ 2 ];
-	float color[ 3 ];
+	glm::vec2 pos;
+	ALIGN16 glm::vec4 color;
 
 	static vk::VertexInputBindingDescription getBindingDescription( ) { return vk::VertexInputBindingDescription( 0, sizeof( Vertex ), vk::VertexInputRate::eVertex ); }
 
@@ -87,11 +102,15 @@ struct Vertex
 	}
 };
 
+// Vertex CT Asserts
+COMPILE_TIME_ASSERT( sizeof( Vertex ) == 32 );
+COMPILE_TIME_ASSERT( __builtin_offsetof( Vertex, color ) % 16 == 0 );
+
 // Данные для треугольника
 const std::vector< Vertex > vertices = {
-	{{ 0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f }},
-	   {{ 0.5f, 0.5f },  { 0.0f, 1.0f, 0.0f }},
-	     {{ -0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f }}
+	{{ 0.0f, -0.5f }, { 1.0f, 0.0f, 0.0f, 1.f }},
+	{{ 0.5f, 0.5f },  { 0.0f, 1.0f, 0.0f, 1.f }},
+	       {{ -0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f, 1.f }}
 };
 
 class VulkanApp
@@ -234,22 +253,22 @@ private:
 
 	bool isDeviceSuitable( const vk::PhysicalDevice& deviceCandidate )
 	{
-		QueueFamilyIndices indices	       = findQueueFamilies( deviceCandidate );
-		bool		   extensionsSupported = checkDeviceExtensionSupport( deviceCandidate );
+		SQueueFamilyIndices indices		= findQueueFamilies( deviceCandidate );
+		bool		    extensionsSupported = checkDeviceExtensionSupport( deviceCandidate );
 
 		bool swapChainAdequate = false;
 		if ( extensionsSupported ) {
-			SwapChainSupportDetails swapChainSupport = querySwapChainSupport( deviceCandidate );
-			swapChainAdequate			 = !swapChainSupport.formats.empty( ) && !swapChainSupport.presentModes.empty( );
+			SSwapChainSupportDetails swapChainSupport = querySwapChainSupport( deviceCandidate );
+			swapChainAdequate			  = !swapChainSupport.formats.empty( ) && !swapChainSupport.presentModes.empty( );
 		}
 		return indices.isComplete( ) && extensionsSupported && swapChainAdequate;
 	}
 
-	QueueFamilyIndices findQueueFamilies( const vk::PhysicalDevice& deviceCandidate )
+	SQueueFamilyIndices findQueueFamilies( const vk::PhysicalDevice& deviceCandidate )
 	{
-		QueueFamilyIndices indices;
-		auto		   queueFamilies = deviceCandidate.getQueueFamilyProperties( );
-		int		   i		 = 0;
+		SQueueFamilyIndices indices;
+		auto		    queueFamilies = deviceCandidate.getQueueFamilyProperties( );
+		int		    i		  = 0;
 		for ( const auto& queueFamily : queueFamilies ) {
 			if ( queueFamily.queueFlags & vk::QueueFlagBits::eGraphics ) indices.graphicsFamily = i;
 
@@ -270,9 +289,9 @@ private:
 		return requiredExtensions.empty( );
 	}
 
-	SwapChainSupportDetails querySwapChainSupport( const vk::PhysicalDevice& deviceCandidate )
+	SSwapChainSupportDetails querySwapChainSupport( const vk::PhysicalDevice& deviceCandidate )
 	{
-		SwapChainSupportDetails details;
+		SSwapChainSupportDetails details;
 		details.capabilities = deviceCandidate.getSurfaceCapabilitiesKHR( surface.get( ) );
 		details.formats	     = deviceCandidate.getSurfaceFormatsKHR( surface.get( ) );
 		details.presentModes = deviceCandidate.getSurfacePresentModesKHR( surface.get( ) );
@@ -282,14 +301,16 @@ private:
 	// Создание логического устройства
 	void createLogicalDevice( )
 	{
-		QueueFamilyIndices			 indices	     = findQueueFamilies( physicalDevice );
+		SQueueFamilyIndices			 indices	     = findQueueFamilies( physicalDevice );
 		std::set< uint32_t >			 uniqueQueueFamilies = { indices.graphicsFamily.value( ), indices.presentFamily.value( ) };
 		std::vector< vk::DeviceQueueCreateInfo > queueCreateInfos;
 		float					 queuePriority = 1.0f;
 		for ( uint32_t queueFamily : uniqueQueueFamilies ) queueCreateInfos.push_back( vk::DeviceQueueCreateInfo( { }, queueFamily, 1, &queuePriority ) );
 
+		std::vector< const char* > _{ };
+
 		vk::PhysicalDeviceFeatures deviceFeatures{ };
-		vk::DeviceCreateInfo	   createInfo( { }, queueCreateInfos, enableValidationLayers ? validationLayers : std::vector< const char* >( ), deviceExtensions, &deviceFeatures );
+		vk::DeviceCreateInfo	   createInfo( { }, queueCreateInfos, enableValidationLayers ? validationLayers : _, deviceExtensions, &deviceFeatures );
 		device = physicalDevice.createDeviceUnique( createInfo );
 
 		graphicsQueue = device->getQueue( indices.graphicsFamily.value( ), 0 );
@@ -299,18 +320,18 @@ private:
 	// Создание swap‑chain
 	void createSwapChain( )
 	{
-		SwapChainSupportDetails swapChainSupport = querySwapChainSupport( physicalDevice );
-		vk::SurfaceFormatKHR	surfaceFormat	 = chooseSwapSurfaceFormat( swapChainSupport.formats );
-		vk::PresentModeKHR	presentMode	 = chooseSwapPresentMode( swapChainSupport.presentModes );
-		vk::Extent2D		extent		 = chooseSwapExtent( swapChainSupport.capabilities );
+		SSwapChainSupportDetails swapChainSupport = querySwapChainSupport( physicalDevice );
+		vk::SurfaceFormatKHR	 surfaceFormat	  = chooseSwapSurfaceFormat( swapChainSupport.formats );
+		vk::PresentModeKHR	 presentMode	  = chooseSwapPresentMode( swapChainSupport.presentModes );
+		vk::Extent2D		 extent		  = chooseSwapExtent( swapChainSupport.capabilities );
 
 		uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
 		if ( swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount ) imageCount = swapChainSupport.capabilities.maxImageCount;
 
 		vk::SwapchainCreateInfoKHR createInfo( { }, surface.get( ), imageCount, surfaceFormat.format, surfaceFormat.colorSpace, extent, 1, vk::ImageUsageFlagBits::eColorAttachment );
 
-		QueueFamilyIndices indices		= findQueueFamilies( physicalDevice );
-		uint32_t	   queueFamilyIndices[] = { indices.graphicsFamily.value( ), indices.presentFamily.value( ) };
+		SQueueFamilyIndices indices		 = findQueueFamilies( physicalDevice );
+		uint32_t	    queueFamilyIndices[] = { indices.graphicsFamily.value( ), indices.presentFamily.value( ) };
 		if ( indices.graphicsFamily != indices.presentFamily ) {
 			createInfo.imageSharingMode	 = vk::SharingMode::eConcurrent;
 			createInfo.queueFamilyIndexCount = 2;
@@ -409,7 +430,7 @@ private:
 		vk::Rect2D			    scissor( { 0, 0 }, swapChainExtent );
 		vk::PipelineViewportStateCreateInfo viewportState( { }, 1, &viewport, 1, &scissor );
 
-		vk::PipelineRasterizationStateCreateInfo rasterizer( { }, VK_FALSE, VK_FALSE, vk::PolygonMode::eFill, 1.0f, vk::CullModeFlagBits::eBack, vk::FrontFace::eClockwise, VK_FALSE, 0, 0, 0, 1.0f );
+		vk::PipelineRasterizationStateCreateInfo rasterizer( { }, VK_FALSE, VK_FALSE, vk::PolygonMode::eFill, vk::CullModeFlagBits::eFront, vk::FrontFace::eCounterClockwise, VK_FALSE, 0, 0, 0, 1.0f );
 
 		vk::PipelineMultisampleStateCreateInfo multisampling( { }, vk::SampleCountFlagBits::e1, VK_FALSE );
 
@@ -420,8 +441,36 @@ private:
 		vk::PipelineLayoutCreateInfo pipelineLayoutInfo{ };
 		pipelineLayout = device->createPipelineLayoutUnique( pipelineLayoutInfo );
 
-		vk::GraphicsPipelineCreateInfo pipelineInfo( { }, 2, shaderStages, &vertexInputInfo, &inputAssembly, nullptr, &viewportState, &rasterizer, &multisampling, &colorBlending, nullptr, pipelineLayout.get( ), renderPass.get( ), 0 );
-		auto			       result = device->createGraphicsPipelineUnique( nullptr, pipelineInfo );
+		vk::GraphicsPipelineCreateInfo pipelineInfo{ };
+
+		// { },
+		// 2,
+		// shaderStages,
+		// &vertexInputInfo,
+		// &inputAssembly,
+		// nullptr,
+		// &viewportState,
+		// &rasterizer,
+		// &multisampling,
+		// &colorBlending,
+		// nullptr,
+		// pipelineLayout.get( ),
+		// renderPass.get( ),
+		// 0
+
+		pipelineInfo.setStageCount( 2 )
+				.setPStages( shaderStages )
+				.setPVertexInputState( &vertexInputInfo )
+				.setPInputAssemblyState( &inputAssembly )
+				.setPViewportState( &viewportState )
+				.setPRasterizationState( &rasterizer )
+				.setPMultisampleState( &multisampling )
+				.setPColorBlendState( &colorBlending )
+				.setLayout( pipelineLayout.get( ) )
+				.setRenderPass( renderPass.get( ) )
+				.setSubpass( 0 );
+
+		auto result = device->createGraphicsPipelineUnique( nullptr, pipelineInfo );
 		if ( result.result != vk::Result::eSuccess ) throw std::runtime_error( "Не удалось создать графический пайплайн!" );
 		graphicsPipeline = std::move( result.value );
 	}
@@ -440,7 +489,7 @@ private:
 	// Создание командного пула
 	void createCommandPool( )
 	{
-		QueueFamilyIndices	  queueFamilyIndices = findQueueFamilies( physicalDevice );
+		SQueueFamilyIndices	  queueFamilyIndices = findQueueFamilies( physicalDevice );
 		vk::CommandPoolCreateInfo poolInfo( { }, queueFamilyIndices.graphicsFamily.value( ) );
 		commandPool = device->createCommandPoolUnique( poolInfo );
 	}

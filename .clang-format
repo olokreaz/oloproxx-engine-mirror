@@ -97,23 +97,23 @@ ColumnLimit: 250
 CompactNamespaces: true
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
 ContinuationIndentWidth: 16
-IncludeCategories:
-        -       Regex: '^".*'
-                Priority: 0
-        -       Regex: '^<tier[0-3]/.*'
-                Priority: 1
-        -       Regex: '^<boost/.*'
-                Priority: 5
-        -       Regex: '^<.*/.*'
-                Priority: 5
-        -       Regex: '^<.*\.(h|hpp)'
-                Priority: 6
-        -       Regex: '^<.*'
-                Priority: 7
-        -       Regex: '.*'
-                Priority: 9
-        -       Regex: '.*dbg\.hpp$'
-                Priority: 10
+#IncludeCategories:
+#        -       Regex: '^".*'
+#                Priority: 0
+#        -       Regex: '^<tier[0-3]/.*'
+#                Priority: 1
+#        -       Regex: '^<boost/.*'
+#                Priority: 5
+#        -       Regex: '^<.*/.*'
+#                Priority: 5
+#        -       Regex: '^<.*\.(h|hpp)'
+#                Priority: 6
+#        -       Regex: '^<.*'
+#                Priority: 7
+#        -       Regex: '.*'
+#                Priority: 9
+#        -       Regex: '.*dbg\.hpp$'
+#                Priority: 10
 IncludeIsMainRegex: '([-_](test|unittest))?$'
 IndentCaseLabels: true
 IndentPPDirectives: BeforeHash
@@ -133,8 +133,8 @@ SpacesInParentheses: true
 SpacesInSquareBrackets: true
 UseTab: Always
 CommentPragmas: '^<-.*$'
-SortIncludes: CaseSensitive
-IncludeBlocks: Regroup
+#SortIncludes: CaseSensitive
+#IncludeBlocks: Regroup
 BreakAfterReturnType: Automatic
 
 

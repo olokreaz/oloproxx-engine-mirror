@@ -1,7 +1,10 @@
 cmake_minimum_required( VERSION 3.22 )
 project( render )
 
-find_package( Vulkan REQUIRED )
+find_package( glfw3 REQUIRED )
+
+
+find_package( OpenImageIO CONFIG REQUIRED )
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
@@ -18,8 +21,9 @@ create_target( TARGET_NAME render
                SOURCE ${SOURCE}
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/render
-               LIBS Vulkan::Vulkan glfw
-               DEFINES GLFW_EXPOSE_NATIVE_WIN32 GLFW_INCLUDE_NONE
+               LIBS glfw OpenImageIO::OpenImageIO
+               DEFINES GLFW_EXPOSE_NATIVE_WIN32
+               #[[*******]] PUBLIC GLFW_INCLUDE_NONE
                PRIVATE tier0 tier1
                )
 

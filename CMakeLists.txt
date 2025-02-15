@@ -53,6 +53,8 @@ add_subdirectory( appframework )
 add_subdirectory( render )
 add_subdirectory( engine )
 
+add_subdirectory( inputsystem )
+
 #create_target( TARGET_NAME engine-serialization
 #               TARGET_TYPE lib
 #               NAME engine-serialization
