@@ -7,7 +7,7 @@
 #if defined( WIN32 )
 	#if !defined( _X360 )
 		#include "../common/xbox/xboxstubs.h"
-		#include <winuser.h>
+		// #include <winuser.h>
 		#include <wtypes.h>
 	#else
 		#include "xbox/xbox_win32stubs.h"

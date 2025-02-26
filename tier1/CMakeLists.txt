@@ -71,6 +71,7 @@ create_target( TARGET_NAME tier1
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier1 ${PUBLIC_DIR}/tier0
                LIBS #[[tier0]] RPCRT4
+               DEFINES PUBLIC UTLMEMORY_TRACK
                )
 
 #ignoring -Wregister

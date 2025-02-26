@@ -53,7 +53,12 @@ add_subdirectory( appframework )
 add_subdirectory( render )
 add_subdirectory( engine )
 
+add_subdirectory( materialsystem )
+add_subdirectory( vulkansystem )
+
 add_subdirectory( inputsystem )
+
+add_subdirectory( launcher )
 
 #create_target( TARGET_NAME engine-serialization
 #               TARGET_TYPE lib

@@ -229,3 +229,7 @@ void CSteamApplication::Shutdown( )
 }
 
 #endif
+
+// If we are meeting our frame rate then go idle for a while
+// to avoid wasting power and to let other threads/processes run.
+// Calculate how long we need to wait.

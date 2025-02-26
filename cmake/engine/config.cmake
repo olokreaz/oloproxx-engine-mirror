@@ -14,6 +14,7 @@ if ( NOT OX_CONFIGURED )
 	set( BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${ENGINE_SRC_DIR} )
 	set( PUBLIC_DIR ${BASE_DIR}/include )
 	
+	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( OX_BUILD_DEBUG ON )
 		set( OX_BUILD_RELEASE OFF )
@@ -204,6 +205,7 @@ if ( NOT OX_CONFIGURED )
 		target_compile_definitions( ${__target} PRIVATE
 		                            "FASTCALL=__fastcall"
 		                            "FORCEINLINE=__forceinline"
+		                            #		                            VPROF_ENABLED
 		                            )
 		
 		if ( OX_PLATFORM_WINDOWS )
@@ -216,7 +218,7 @@ if ( NOT OX_CONFIGURED )
 		
 		target_compile_definitions( ${__target} PRIVATE
 		                            "WAF_CFLAGS=\"${CMAKE_C_FLAGS}\""
-		                            "WAF_LDFLAGS=\"${CMAKE_EXE_LINKER_FLAGS}\""
+		                            "WAF_LDFLAGS=\"${CMAKE_CXX_FLAGS}\""
 		                            )
 		
 		target_compile_definitions( ${__target} PRIVATE
@@ -252,9 +254,15 @@ if ( NOT OX_CONFIGURED )
 		                        -fopenmp
 		                        
 		                        ########################################
+		                        -Wno-date-time
 		                        
+		                        -Xlinker /force
 		                        )
 		
+		
+		set_target_properties( ${__target} PROPERTIES
+		                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
+		                       )
 		
 		if ( ARG_TESTS )
 			# Генерация main.cpp для Boost.Test
@@ -313,6 +321,7 @@ if ( NOT OX_CONFIGURED )
 		
 		endif ()
 	endfunction ()
+	
 	add_subdirectory( ${ENGINE_SRC_DIR}
 	                  engine
 	                  )

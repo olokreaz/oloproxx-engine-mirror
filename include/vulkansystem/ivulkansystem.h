@@ -13,12 +13,24 @@
 //    limitations under the License.
 
 //
-// Created by olokr on 09.02.2025.
+// Created by olokr on 23.02.2025.
 //
 
 #pragma once
 
-#include "tier0/platform.h"
-#include "tier1/interface.h"
+#include "appframework/IAppSystem.h"
 
-#include <appframework/IAppSystem.h>
+#define VULKAN_SYSTEM_INTERFACE_VERSION "VVulkanSystem001"
+
+abstract_class IVulkanSystem : public IAppSystem
+{
+public:
+	virtual InitReturnVal_t Init( )					     = 0;
+	virtual void		Shutdown( )				     = 0;
+	virtual bool		Connect( CreateInterfaceFn factory )	     = 0;
+	virtual void		Disconnect( )				     = 0;
+	virtual void*		QueryInterface( const char* pInterfaceName ) = 0;
+
+	virtual int GetCurrentAdapter( )	= 0;
+	virtual int GetModeCount( int adapter ) = 0;
+};

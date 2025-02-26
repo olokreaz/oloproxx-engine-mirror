@@ -12,6 +12,8 @@
 #include "tier0/icommandline.h"
 #include "tier1/convar.h"
 
+#include <stdexcept>
+
 #if defined( USE_SDL )
 	#undef M_PI
 	#include "SDL.h"
@@ -46,58 +48,58 @@ CInputSystem::CInputSystem( )
 	m_nLastPollTick = m_nLastSampleTick = m_StartupTimeTick = 0;
 	m_ChainedWndProc					= 0;
 	m_hAttachedHWnd						= 0;
-	m_hEvent						= NULL;
-	m_bEnabled						= true;
-	m_bPumpEnabled						= true;
-	m_bIsPolling						= false;
+	// m_hEvent						= NULL;
+	m_bEnabled     = true;
+	m_bPumpEnabled = true;
+	m_bIsPolling   = false;
 	m_JoysticksEnabled.ClearAllFlags( );
-	m_nJoystickCount		     = 0;
-	m_bJoystickInitialized		     = false;
-	m_bTouchInitialized		     = false;
-	m_nPollCount			     = 0;
-	m_PrimaryUserId			     = INVALID_USER_ID;
-	m_uiMouseWheel			     = 0;
-	m_bXController			     = false;
-	m_bRawInputSupported		     = false;
-	m_bSteamController		     = false;
-	m_bSteamControllerActionsInitialized = false;
-	m_bSteamControllerActive	     = false;
+	m_nJoystickCount       = 0;
+	m_bJoystickInitialized = false;
+	m_bTouchInitialized    = false;
+	m_nPollCount	       = 0;
+	// m_PrimaryUserId			     = INVALID_USER_ID;
+	m_uiMouseWheel	     = 0;
+	m_bXController	     = false;
+	m_bRawInputSupported = false;
+	// m_bSteamController		     = false;
+	// m_bSteamControllerActionsInitialized = false;
+	// m_bSteamControllerActive	     = false;
 
 	Assert( ( MAX_JOYSTICKS + 7 ) >> 3 << sizeof( unsigned short ) );
 
-	m_pXInputDLL   = NULL;
+	// m_pXInputDLL   = NULL;
 	m_pRawInputDLL = NULL;
 
 #if defined( _WIN32 ) && !defined( _X360 )
 	// NVNT DLL
-	m_pNovintDLL = NULL;
+	// m_pNovintDLL = NULL;
 #endif
 
-	m_bConsoleTextMode		= false;
-	m_bSkipControllerInitialization = false;
+	// m_bConsoleTextMode		= false;
+	// m_bSkipControllerInitialization = false;
 
-	if ( CommandLine( )->CheckParm( "-nosteamcontroller" ) ) m_bSkipControllerInitialization = true;
+	// if ( CommandLine( )->CheckParm( "-nosteamcontroller" ) ) m_bSkipControllerInitialization = true;
 }
 
 CInputSystem::~CInputSystem( )
 {
-	if ( m_pXInputDLL ) {
-		Sys_UnloadModule( m_pXInputDLL );
-		m_pXInputDLL = NULL;
-	}
+	// if ( m_pXInputDLL ) {
+	// 	Sys_UnloadModule( m_pXInputDLL );
+	// 	m_pXInputDLL = NULL;
+	// }
 
 	if ( m_pRawInputDLL ) {
 		Sys_UnloadModule( m_pRawInputDLL );
 		m_pRawInputDLL = NULL;
 	}
 
-#if defined( _WIN32 ) && !defined( _X360 )
-	// NVNT DLL unload
-	if ( m_pNovintDLL ) {
-		Sys_UnloadModule( m_pNovintDLL );
-		m_pNovintDLL = NULL;
-	}
-#endif
+	// #if defined( _WIN32 ) && !defined( _X360 )
+	// 	// NVNT DLL unload
+	// 	if ( m_pNovintDLL ) {
+	// 		Sys_UnloadModule( m_pNovintDLL );
+	// 		m_pNovintDLL = NULL;
+	// 	}
+	// #endif
 }
 
 //-----------------------------------------------------------------------------
@@ -113,43 +115,43 @@ InitReturnVal_t CInputSystem::Init( )
 #if !defined( POSIX )
 	if ( IsPC( ) ) m_uiMouseWheel = RegisterWindowMessage( "MSWHEEL_ROLLMSG" );
 
-	m_hEvent = CreateEvent( NULL, FALSE, FALSE, NULL );
-	if ( !m_hEvent ) return INIT_FAILED;
+	// m_hEvent = CreateEvent( NULL, FALSE, FALSE, NULL );
+	// if ( !m_hEvent ) return INIT_FAILED;
 #endif
 
 	// Initialize the input system copy of the steam API context, for use by controller stuff (don't do this if we're a dedicated server).
-	if ( !m_bSkipControllerInitialization && SteamAPI_InitSafe( ) ) {
-		m_SteamAPIContext.Init( );
-		if ( m_SteamAPIContext.SteamController( ) ) {
-			m_SteamAPIContext.SteamController( )->Init( );
-			m_bSteamController		     = InitializeSteamControllers( );
-			m_bSteamControllerActionsInitialized = m_bSteamController && InitializeSteamControllerActionSets( );
-			if ( m_bSteamControllerActionsInitialized ) ActivateSteamControllerActionSet( GAME_ACTION_SET_MENUCONTROLS );
-		}
-	}
+	// if ( !m_bSkipControllerInitialization && SteamAPI_InitSafe( ) ) {
+	// 	m_SteamAPIContext.Init( );
+	// 	if ( m_SteamAPIContext.SteamController( ) ) {
+	// 		m_SteamAPIContext.SteamController( )->Init( );
+	// 		m_bSteamController		     = InitializeSteamControllers( );
+	// 		m_bSteamControllerActionsInitialized = m_bSteamController && InitializeSteamControllerActionSets( );
+	// 		if ( m_bSteamControllerActionsInitialized ) ActivateSteamControllerActionSet( GAME_ACTION_SET_MENUCONTROLS );
+	// 	}
+	// }
 
 	ButtonCode_InitKeyTranslationTable( );
 	ButtonCode_UpdateScanCodeLayout( );
 
 	joy_xcontroller_found.SetValue( 0 );
 
-	if ( !m_bConsoleTextMode ) InitializeTouch( );
+	// if ( !m_bConsoleTextMode ) InitializeTouch( );
 
-	if ( IsPC( ) && !m_bConsoleTextMode ) {
-		InitializeJoysticks( );
-		if ( m_bXController ) joy_xcontroller_found.SetValue( 1 );
-
-#if defined( PLATFORM_WINDOWS_PC )
-		// NVNT try and load and initialize through the haptic dll, but only if the drivers are installed
-		HMODULE hdl = LoadLibraryEx( "hdl.dll", NULL, LOAD_LIBRARY_AS_DATAFILE );
-
-		if ( hdl ) {
-			m_pNovintDLL = Sys_LoadModule( "haptics.dll" );
-			if ( m_pNovintDLL ) InitializeNovintDevices( );
-			FreeLibrary( hdl );
-		}
-#endif
-	}
+	// 	if ( IsPC( ) && !m_bConsoleTextMode ) {
+	// 		InitializeJoysticks( );
+	// 		if ( m_bXController ) joy_xcontroller_found.SetValue( 1 );
+	//
+	// #if defined( PLATFORM_WINDOWS_PC )
+	// 		// NVNT try and load and initialize through the haptic dll, but only if the drivers are installed
+	// 		HMODULE hdl = LoadLibraryEx( "hdl.dll", NULL, LOAD_LIBRARY_AS_DATAFILE );
+	//
+	// 		if ( hdl ) {
+	// 			m_pNovintDLL = Sys_LoadModule( "haptics.dll" );
+	// 			if ( m_pNovintDLL ) InitializeNovintDevices( );
+	// 			FreeLibrary( hdl );
+	// 		}
+	// #endif
+	// 	}
 
 #if defined( _X360 )
 	SetPrimaryUserId( XBX_GetPrimaryUserId( ) );
@@ -196,13 +198,13 @@ bool CInputSystem::Connect( CreateInterfaceFn factory )
 void CInputSystem::Shutdown( )
 {
 #if !defined( POSIX )
-	if ( m_hEvent != NULL ) {
-		CloseHandle( m_hEvent );
-		m_hEvent = NULL;
-	}
+	// if ( m_hEvent != NULL ) {
+	// 	CloseHandle( m_hEvent );
+	// 	m_hEvent = NULL;
+	// }
 #endif
 
-	if ( IsPC( ) ) ShutdownJoysticks( );
+	// if ( IsPC( ) ) ShutdownJoysticks( );
 
 	BaseClass::Shutdown( );
 }
@@ -215,7 +217,7 @@ void CInputSystem::SleepUntilInput( int nMaxSleepTimeMS )
 #if defined( _WIN32 ) && !defined( USE_SDL )
 	if ( nMaxSleepTimeMS < 0 ) nMaxSleepTimeMS = INFINITE;
 
-	MsgWaitForMultipleObjects( 1, &m_hEvent, FALSE, nMaxSleepTimeMS, QS_ALLEVENTS );
+	// MsgWaitForMultipleObjects( 1, &m_hEvent, FALSE, nMaxSleepTimeMS, QS_ALLEVENTS );
 #elif defined( USE_SDL )
 	m_pLauncherMgr->WaitUntilUserInput( nMaxSleepTimeMS );
 #else
@@ -250,7 +252,7 @@ void CInputSystem::AttachToWindow( void *hWnd )
 
 #if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL )
 	// NVNT inform novint devices of window
-	AttachWindowToNovintDevices( hWnd );
+	// AttachWindowToNovintDevices( hWnd );
 
 	// register to read raw mouse input
 
@@ -271,8 +273,8 @@ void CInputSystem::AttachToWindow( void *hWnd )
 	}
 #endif
 
-	// New window, clear input state
-	ClearInputState( );
+									 // New window, clear input state
+	// ClearInputState( );
 }
 
 //-----------------------------------------------------------------------------
@@ -293,7 +295,7 @@ void CInputSystem::DetachFromWindow( )
 
 #if defined( PLATFORM_WINDOWS_PC )
 	// NVNT inform novint devices loss of window
-	DetachWindowFromNovintDevices( );
+	// DetachWindowFromNovintDevices( );
 #endif
 	m_hAttachedHWnd = 0;
 }
@@ -313,17 +315,17 @@ void CInputSystem::EnableMessagePump( bool bEnable ) { m_bPumpEnabled = bEnable;
 //-----------------------------------------------------------------------------
 void CInputSystem::ClearInputState( )
 {
-	for ( int i = 0; i < INPUT_STATE_COUNT; ++i ) {
-		InputState_t &state = m_InputState[ i ];
-		state.m_ButtonState.ClearAll( );
-		memset( state.m_pAnalogDelta, 0, ANALOG_CODE_LAST * sizeof( int ) );
-		memset( state.m_pAnalogValue, 0, ANALOG_CODE_LAST * sizeof( int ) );
-		memset( state.m_ButtonPressedTick, 0, BUTTON_CODE_LAST * sizeof( int ) );
-		memset( state.m_ButtonReleasedTick, 0, BUTTON_CODE_LAST * sizeof( int ) );
-		state.m_Events.Purge( );
-		state.m_bDirty = false;
-	}
-	memset( m_appXKeys, 0, XUSER_MAX_COUNT * XK_MAX_KEYS * sizeof( appKey_t ) );
+	// for ( int i = 0; i < INPUT_STATE_COUNT; ++i ) {
+	// 	InputState_t &state = m_InputState[ i ];
+	// 	state.m_ButtonState.ClearAll( );
+	// 	memset( state.m_pAnalogDelta, 0, ANALOG_CODE_LAST * sizeof( int ) );
+	// 	memset( state.m_pAnalogValue, 0, ANALOG_CODE_LAST * sizeof( int ) );
+	// 	memset( state.m_ButtonPressedTick, 0, BUTTON_CODE_LAST * sizeof( int ) );
+	// 	memset( state.m_ButtonReleasedTick, 0, BUTTON_CODE_LAST * sizeof( int ) );
+	// 	state.m_Events.Purge( );
+	// 	state.m_bDirty = false;
+	// }
+	// memset( m_appXKeys, 0, XUSER_MAX_COUNT * XK_MAX_KEYS * sizeof( appKey_t ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -332,8 +334,8 @@ void CInputSystem::ClearInputState( )
 void CInputSystem::ResetInputState( )
 {
 	ReleaseAllButtons( );
-	ZeroAnalogState( 0, ANALOG_CODE_LAST - 1 );
-	memset( m_appXKeys, 0, XUSER_MAX_COUNT * XK_MAX_KEYS * sizeof( appKey_t ) );
+	// ZeroAnalogState( 0, ANALOG_CODE_LAST - 1 );
+	// memset( m_appXKeys, 0, XUSER_MAX_COUNT * XK_MAX_KEYS * sizeof( appKey_t ) );
 
 	m_mouseRawAccumX = m_mouseRawAccumY = 0;
 }
@@ -357,110 +359,110 @@ ButtonCode_t CInputSystem::VirtualKeyToButtonCode( int nVirtualKey ) const { ret
 
 int CInputSystem::ButtonCodeToVirtualKey( ButtonCode_t code ) const { return ButtonCode_ButtonCodeToVirtualKey( code ); }
 
-ButtonCode_t CInputSystem::XKeyToButtonCode( int nPort, int nXKey ) const
-{
-	if ( m_bXController ) return ButtonCode_XKeyToButtonCode( nPort, nXKey );
-	return KEY_NONE;
-}
+// ButtonCode_t CInputSystem::XKeyToButtonCode( int nPort, int nXKey ) const
+// {
+// 	if ( m_bXController ) return ButtonCode_XKeyToButtonCode( nPort, nXKey );
+// 	return KEY_NONE;
+// }
 
 ButtonCode_t CInputSystem::ScanCodeToButtonCode( int lParam ) const { return ButtonCode_ScanCodeToButtonCode( lParam ); }
 
-ButtonCode_t CInputSystem::SKeyToButtonCode( int nPort, int nXKey ) const { return ButtonCode_SKeyToButtonCode( nPort, nXKey ); }
+// ButtonCode_t CInputSystem::SKeyToButtonCode( int nPort, int nXKey ) const { return ButtonCode_SKeyToButtonCode( nPort, nXKey ); }
 
 //-----------------------------------------------------------------------------
 // Post an event to the queue
 //-----------------------------------------------------------------------------
-void CInputSystem::PostEvent( int nType, int nTick, int nData, int nData2, int nData3 )
-{
-	InputEvent_t event;
-
-	memset( &event, 0, sizeof( event ) );
-	event.m_nType  = nType;
-	event.m_nTick  = nTick;
-	event.m_nData  = nData;
-	event.m_nData2 = nData2;
-	event.m_nData3 = nData3;
-
-	PostUserEvent( event );
-}
+// void CInputSystem::PostEvent( int nType, int nTick, int nData, int nData2, int nData3 )
+// {
+// 	InputEvent_t event;
+//
+// 	memset( &event, 0, sizeof( event ) );
+// 	event.m_nType  = nType;
+// 	event.m_nTick  = nTick;
+// 	event.m_nData  = nData;
+// 	event.m_nData2 = nData2;
+// 	event.m_nData3 = nData3;
+//
+// 	PostUserEvent( event );
+// }
 
 //-----------------------------------------------------------------------------
 // Post an button press event to the queue
 //-----------------------------------------------------------------------------
-void CInputSystem::PostButtonPressedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode )
-{
-	InputState_t &state = m_InputState[ m_bIsPolling ];
-	if ( !state.m_ButtonState.IsBitSet( scanCode ) ) {
-		// Update button state
-		state.m_ButtonState.Set( scanCode );
-		state.m_ButtonPressedTick[ scanCode ] = nTick;
-
-		// Add this event to the app-visible event queue
-		PostEvent( nType, nTick, scanCode, virtualCode );
-
-#if defined( _X360 )
-		// FIXME: Remove! Fake a windows message for vguimatsurface's input handler
-		if ( IsJoystickCode( scanCode ) ) ProcessEvent( WM_XCONTROLLER_KEY, scanCode, 1 );
-#endif
-	}
-}
+// void CInputSystem::PostButtonPressedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode )
+// {
+// 	InputState_t &state = m_InputState[ m_bIsPolling ];
+// 	if ( !state.m_ButtonState.IsBitSet( scanCode ) ) {
+// 		// Update button state
+// 		state.m_ButtonState.Set( scanCode );
+// 		state.m_ButtonPressedTick[ scanCode ] = nTick;
+//
+// 		// Add this event to the app-visible event queue
+// 		PostEvent( nType, nTick, scanCode, virtualCode );
+//
+// #if defined( _X360 )
+// 		// FIXME: Remove! Fake a windows message for vguimatsurface's input handler
+// 		if ( IsJoystickCode( scanCode ) ) ProcessEvent( WM_XCONTROLLER_KEY, scanCode, 1 );
+// #endif
+// 	}
+// }
 
 //-----------------------------------------------------------------------------
 // Post an button release event to the queue
 //-----------------------------------------------------------------------------
-void CInputSystem::PostButtonReleasedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode )
-{
-	InputState_t &state = m_InputState[ m_bIsPolling ];
-	if ( state.m_ButtonState.IsBitSet( scanCode ) ) {
-		// Update button state
-		state.m_ButtonState.Clear( scanCode );
-		state.m_ButtonReleasedTick[ scanCode ] = nTick;
-
-		// Add this event to the app-visible event queue
-		PostEvent( nType, nTick, scanCode, virtualCode );
-
-#if defined( _X360 )
-		// FIXME: Remove! Fake a windows message for vguimatsurface's input handler
-		if ( IsJoystickCode( scanCode ) ) ProcessEvent( WM_XCONTROLLER_KEY, scanCode, 0 );
-#endif
-	}
-}
+// void CInputSystem::PostButtonReleasedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode )
+// {
+// 	InputState_t &state = m_InputState[ m_bIsPolling ];
+// 	if ( state.m_ButtonState.IsBitSet( scanCode ) ) {
+// 		// Update button state
+// 		state.m_ButtonState.Clear( scanCode );
+// 		state.m_ButtonReleasedTick[ scanCode ] = nTick;
+//
+// 		// Add this event to the app-visible event queue
+// 		PostEvent( nType, nTick, scanCode, virtualCode );
+//
+// #if defined( _X360 )
+// 		// FIXME: Remove! Fake a windows message for vguimatsurface's input handler
+// 		if ( IsJoystickCode( scanCode ) ) ProcessEvent( WM_XCONTROLLER_KEY, scanCode, 0 );
+// #endif
+// 	}
+// }
 
 //-----------------------------------------------------------------------------
 //	Purpose: Pass Joystick button events through the engine's window procs
 //-----------------------------------------------------------------------------
-void CInputSystem::ProcessEvent( UINT uMsg, WPARAM wParam, LPARAM lParam )
-{
-#if !defined( POSIX )
-	// To prevent subtle input timing bugs, all button events must be fed
-	// through the window proc once per frame, same as the keyboard and mouse.
-	HWND	hWnd	   = GetFocus( );
-	WNDPROC windowProc = ( WNDPROC )GetWindowLongPtrW( hWnd, GWLP_WNDPROC );
-	if ( windowProc ) windowProc( hWnd, uMsg, wParam, lParam );
-#endif
-}
+// void CInputSystem::ProcessEvent( UINT uMsg, WPARAM wParam, LPARAM lParam )
+// {
+// #if !defined( POSIX )
+// 	// To prevent subtle input timing bugs, all button events must be fed
+// 	// through the window proc once per frame, same as the keyboard and mouse.
+// 	HWND	hWnd	   = GetFocus( );
+// 	WNDPROC windowProc = ( WNDPROC )GetWindowLongPtrW( hWnd, GWLP_WNDPROC );
+// 	if ( windowProc ) windowProc( hWnd, uMsg, wParam, lParam );
+// #endif
+// }
 
 //-----------------------------------------------------------------------------
 // Copies the input state record over
 //-----------------------------------------------------------------------------
-void CInputSystem::CopyInputState( InputState_t *pDest, const InputState_t &src, bool bCopyEvents )
-{
-	pDest->m_Events.RemoveAll( );
-	pDest->m_bDirty = false;
-	if ( src.m_bDirty ) {
-		pDest->m_ButtonState = src.m_ButtonState;
-		memcpy( &pDest->m_ButtonPressedTick, &src.m_ButtonPressedTick, sizeof( pDest->m_ButtonPressedTick ) );
-		memcpy( &pDest->m_ButtonReleasedTick, &src.m_ButtonReleasedTick, sizeof( pDest->m_ButtonReleasedTick ) );
-		memcpy( &pDest->m_pAnalogDelta, &src.m_pAnalogDelta, sizeof( pDest->m_pAnalogDelta ) );
-		memcpy( &pDest->m_pAnalogValue, &src.m_pAnalogValue, sizeof( pDest->m_pAnalogValue ) );
-		if ( bCopyEvents ) {
-			if ( src.m_Events.Count( ) > 0 ) {
-				pDest->m_Events.EnsureCount( src.m_Events.Count( ) );
-				memcpy( pDest->m_Events.Base( ), src.m_Events.Base( ), src.m_Events.Count( ) * sizeof( InputEvent_t ) );
-			}
-		}
-	}
-}
+// void CInputSystem::CopyInputState( InputState_t *pDest, const InputState_t &src, bool bCopyEvents )
+// {
+// 	pDest->m_Events.RemoveAll( );
+// 	pDest->m_bDirty = false;
+// 	if ( src.m_bDirty ) {
+// 		pDest->m_ButtonState = src.m_ButtonState;
+// 		memcpy( &pDest->m_ButtonPressedTick, &src.m_ButtonPressedTick, sizeof( pDest->m_ButtonPressedTick ) );
+// 		memcpy( &pDest->m_ButtonReleasedTick, &src.m_ButtonReleasedTick, sizeof( pDest->m_ButtonReleasedTick ) );
+// 		memcpy( &pDest->m_pAnalogDelta, &src.m_pAnalogDelta, sizeof( pDest->m_pAnalogDelta ) );
+// 		memcpy( &pDest->m_pAnalogValue, &src.m_pAnalogValue, sizeof( pDest->m_pAnalogValue ) );
+// 		if ( bCopyEvents ) {
+// 			if ( src.m_Events.Count( ) > 0 ) {
+// 				pDest->m_Events.EnsureCount( src.m_Events.Count( ) );
+// 				memcpy( pDest->m_Events.Base( ), src.m_Events.Base( ), src.m_Events.Count( ) * sizeof( InputEvent_t ) );
+// 			}
+// 		}
+// 	}
+// }
 
 #if defined( PLATFORM_WINDOWS_PC )
 void CInputSystem::PollInputState_Windows( )
@@ -470,7 +472,7 @@ void CInputSystem::PollInputState_Windows( )
 		MSG msg;
 		while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) ) {
 			if ( msg.message == WM_QUIT ) {
-				PostEvent( IE_Quit, m_nLastSampleTick );
+				// PostEvent( IE_Quit, m_nLastSampleTick );
 				break;
 			}
 
@@ -702,8 +704,8 @@ void CInputSystem::PollInputState( )
 	++m_nPollCount;
 
 	// Deals with polled input events
-	InputState_t &queuedState = m_InputState[ INPUT_STATE_QUEUED ];
-	CopyInputState( &m_InputState[ INPUT_STATE_CURRENT ], queuedState, true );
+	// InputState_t &queuedState = m_InputState[ INPUT_STATE_QUEUED ];
+	// CopyInputState( &m_InputState[ INPUT_STATE_CURRENT ], queuedState, true );
 
 	// Sample the joystick
 	SampleDevices( );
@@ -722,7 +724,7 @@ void CInputSystem::PollInputState( )
 #endif
 
 	// Leave the queued state up-to-date with the current
-	CopyInputState( &queuedState, m_InputState[ INPUT_STATE_CURRENT ], false );
+	// CopyInputState( &queuedState, m_InputState[ INPUT_STATE_CURRENT ], false );
 
 	m_bIsPolling = false;
 }
@@ -756,15 +758,15 @@ int CInputSystem::GetPollCount( ) const { return m_nPollCount; }
 void CInputSystem::SampleDevices( void )
 {
 	m_nLastSampleTick = ComputeSampleTick( );
-
-	PollJoystick( );
-
-#if defined( PLATFORM_WINDOWS_PC )
-	// NVNT if we have device/s poll them.
-	if ( m_bNovintDevices ) PollNovintDevices( );
-#endif
-
-	PollSteamControllers( );
+	//
+	// 	PollJoystick( );
+	//
+	// #if defined( PLATFORM_WINDOWS_PC )
+	// 	// NVNT if we have device/s poll them.
+	// 	if ( m_bNovintDevices ) PollNovintDevices( );
+	// #endif
+	//
+	// 	PollSteamControllers( );
 }
 
 //-----------------------------------------------------------------------------
@@ -772,18 +774,21 @@ void CInputSystem::SampleDevices( void )
 //-----------------------------------------------------------------------------
 void CInputSystem::SetPrimaryUserId( int userId )
 {
-	if ( userId >= XUSER_MAX_COUNT || userId < 0 ) m_PrimaryUserId = INVALID_USER_ID;
-	else m_PrimaryUserId = userId;
-#if !defined( POSIX )
-	XBX_SetPrimaryUserId( m_PrimaryUserId );
-#endif
-	ConMsg( "PrimaryUserId is %d\n", m_PrimaryUserId );
+	// 	if ( userId >= XUSER_MAX_COUNT || userId < 0 ) m_PrimaryUserId = INVALID_USER_ID;
+	// 	else m_PrimaryUserId = userId;
+	// #if !defined( POSIX )
+	// 	XBX_SetPrimaryUserId( m_PrimaryUserId );
+	// #endif
+	// 	ConMsg( "PrimaryUserId is %d\n", m_PrimaryUserId );
 }
 
 //-----------------------------------------------------------------------------
 //	Purpose: Forwards rumble info to attached devices
 //-----------------------------------------------------------------------------
-void CInputSystem::SetRumble( float fLeftMotor, float fRightMotor, int userId ) { SetXDeviceRumble( fLeftMotor, fRightMotor, userId ); }
+void CInputSystem::SetRumble( float fLeftMotor, float fRightMotor, int userId )
+{
+	// SetXDeviceRumble( fLeftMotor, fRightMotor, userId );
+}
 
 //-----------------------------------------------------------------------------
 //	Purpose: Force an immediate stop, transmits immediately to all devices
@@ -813,29 +818,53 @@ int CInputSystem::GetJoystickCount( ) const { return m_nJoystickCount; }
 
 void CInputSystem::EnableJoystickInput( int nJoystick, bool bEnable ) { m_JoysticksEnabled.SetFlag( 1 << nJoystick, bEnable ); }
 
-void CInputSystem::EnableJoystickDiagonalPOV( int nJoystick, bool bEnable ) { m_pJoystickInfo[ nJoystick ].m_bDiagonalPOVControlEnabled = bEnable; }
+void CInputSystem::EnableJoystickDiagonalPOV( int nJoystick, bool bEnable )
+{
+	// m_pJoystickInfo[ nJoystick ].m_bDiagonalPOVControlEnabled = bEnable;
+}
 
 //-----------------------------------------------------------------------------
 // Poll current state
 //-----------------------------------------------------------------------------
 int CInputSystem::GetPollTick( ) const { return m_nLastPollTick; }
 
-bool CInputSystem::IsButtonDown( ButtonCode_t code ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonState.IsBitSet( code ); }
+bool CInputSystem::IsButtonDown( ButtonCode_t code ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonState.IsBitSet( code );
+}
 
-int CInputSystem::GetAnalogValue( AnalogCode_t code ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_pAnalogValue[ code ]; }
+int CInputSystem::GetAnalogValue( AnalogCode_t code ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_pAnalogValue[ code ];
+}
 
-int CInputSystem::GetAnalogDelta( AnalogCode_t code ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_pAnalogDelta[ code ]; }
+int CInputSystem::GetAnalogDelta( AnalogCode_t code ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_pAnalogDelta[ code ];
+}
 
-int CInputSystem::GetButtonPressedTick( ButtonCode_t code ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonPressedTick[ code ]; }
+int CInputSystem::GetButtonPressedTick( ButtonCode_t code ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonPressedTick[ code ];
+}
 
-int CInputSystem::GetButtonReleasedTick( ButtonCode_t code ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonReleasedTick[ code ]; }
+int CInputSystem::GetButtonReleasedTick( ButtonCode_t code ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_ButtonReleasedTick[ code ];
+}
 
 //-----------------------------------------------------------------------------
 // Returns the input events since the last poll
 //-----------------------------------------------------------------------------
-int CInputSystem::GetEventCount( ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_Events.Count( ); }
+int CInputSystem::GetEventCount( ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_Events.Count( );
+}
 
-const InputEvent_t *CInputSystem::GetEventData( ) const { return m_InputState[ INPUT_STATE_CURRENT ].m_Events.Base( ); }
+const InputEvent_t *CInputSystem::GetEventData( ) const
+{
+	// return m_InputState[ INPUT_STATE_CURRENT ].m_Events.Base( );
+}
 
 //-----------------------------------------------------------------------------
 // Posts a user-defined event into the event queue; this is expected
@@ -843,9 +872,9 @@ const InputEvent_t *CInputSystem::GetEventData( ) const { return m_InputState[ I
 //-----------------------------------------------------------------------------
 void CInputSystem::PostUserEvent( const InputEvent_t &event )
 {
-	InputState_t &state = m_InputState[ m_bIsPolling ];
-	state.m_Events.AddToTail( event );
-	state.m_bDirty = true;
+	// InputState_t &state = m_InputState[ m_bIsPolling ];
+	// state.m_Events.AddToTail( event );
+	// state.m_bDirty = true;
 }
 
 //-----------------------------------------------------------------------------
@@ -871,65 +900,65 @@ inline LRESULT CInputSystem::ChainWindowMessage( HWND hwnd, UINT uMsg, WPARAM wP
 void CInputSystem::ReleaseAllButtons( int nFirstButton, int nLastButton )
 {
 	// Force button up messages for all down buttons
-	for ( int i = nFirstButton; i <= nLastButton; ++i ) PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, ( ButtonCode_t )i, ( ButtonCode_t )i );
+	// for ( int i = nFirstButton; i <= nLastButton; ++i ) PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, ( ButtonCode_t )i, ( ButtonCode_t )i );
 }
 
 //-----------------------------------------------------------------------------
 // Zero analog state
 //-----------------------------------------------------------------------------
-void CInputSystem::ZeroAnalogState( int nFirstState, int nLastState )
-{
-	InputState_t &state = m_InputState[ m_bIsPolling ];
-	memset( &state.m_pAnalogDelta[ nFirstState ], 0, ( nLastState - nFirstState + 1 ) * sizeof( int ) );
-	memset( &state.m_pAnalogValue[ nFirstState ], 0, ( nLastState - nFirstState + 1 ) * sizeof( int ) );
-}
+// void CInputSystem::ZeroAnalogState( int nFirstState, int nLastState )
+// {
+// 	InputState_t &state = m_InputState[ m_bIsPolling ];
+// 	memset( &state.m_pAnalogDelta[ nFirstState ], 0, ( nLastState - nFirstState + 1 ) * sizeof( int ) );
+// 	memset( &state.m_pAnalogValue[ nFirstState ], 0, ( nLastState - nFirstState + 1 ) * sizeof( int ) );
+// }
 
 //-----------------------------------------------------------------------------
 // Determines all mouse button presses
 //-----------------------------------------------------------------------------
-int CInputSystem::ButtonMaskFromMouseWParam( WPARAM wParam, ButtonCode_t code, bool bDown ) const
-{
-	int nButtonMask = 0;
-
-#if defined( PLATFORM_WINDOWS )
-	if ( wParam & MK_LBUTTON ) nButtonMask |= 1;
-
-	if ( wParam & MK_RBUTTON ) nButtonMask |= 2;
-
-	if ( wParam & MK_MBUTTON ) nButtonMask |= 4;
-
-	if ( wParam & MS_MK_BUTTON4 ) nButtonMask |= 8;
-
-	if ( wParam & MS_MK_BUTTON5 ) nButtonMask |= 16;
-#endif
-
-#ifdef _DEBUG
-	if ( code != BUTTON_CODE_INVALID ) {
-		int nMsgMask  = 1 << ( code - MOUSE_FIRST );
-		int nTestMask = bDown ? nMsgMask : 0;
-		Assert( ( nButtonMask & nMsgMask ) == nTestMask );
-	}
-#endif
-
-	return nButtonMask;
-}
+// int CInputSystem::ButtonMaskFromMouseWParam( WPARAM wParam, ButtonCode_t code, bool bDown ) const
+// {
+// 	int nButtonMask = 0;
+//
+// #if defined( PLATFORM_WINDOWS )
+// 	if ( wParam & MK_LBUTTON ) nButtonMask |= 1;
+//
+// 	if ( wParam & MK_RBUTTON ) nButtonMask |= 2;
+//
+// 	if ( wParam & MK_MBUTTON ) nButtonMask |= 4;
+//
+// 	if ( wParam & MS_MK_BUTTON4 ) nButtonMask |= 8;
+//
+// 	if ( wParam & MS_MK_BUTTON5 ) nButtonMask |= 16;
+// #endif
+//
+// #ifdef _DEBUG
+// 	if ( code != BUTTON_CODE_INVALID ) {
+// 		int nMsgMask  = 1 << ( code - MOUSE_FIRST );
+// 		int nTestMask = bDown ? nMsgMask : 0;
+// 		Assert( ( nButtonMask & nMsgMask ) == nTestMask );
+// 	}
+// #endif
+//
+// 	return nButtonMask;
+// }
 
 //-----------------------------------------------------------------------------
 // Updates the state of all mouse buttons
 //-----------------------------------------------------------------------------
-void CInputSystem::UpdateMouseButtonState( int nButtonMask, ButtonCode_t dblClickCode )
-{
-	for ( int i = 0; i < 5; ++i ) {
-		ButtonCode_t code  = ( ButtonCode_t )( MOUSE_FIRST + i );
-		bool	     bDown = ( nButtonMask & ( 1 << i ) ) != 0;
-		if ( bDown ) {
-			InputEventType_t type = ( code != dblClickCode ) ? IE_ButtonPressed : IE_ButtonDoubleClicked;
-			PostButtonPressedEvent( type, m_nLastSampleTick, code, code );
-		} else {
-			PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
-		}
-	}
-}
+// void CInputSystem::UpdateMouseButtonState( int nButtonMask, ButtonCode_t dblClickCode )
+// {
+// 	for ( int i = 0; i < 5; ++i ) {
+// 		ButtonCode_t code  = ( ButtonCode_t )( MOUSE_FIRST + i );
+// 		bool	     bDown = ( nButtonMask & ( 1 << i ) ) != 0;
+// 		if ( bDown ) {
+// 			InputEventType_t type = ( code != dblClickCode ) ? IE_ButtonPressed : IE_ButtonDoubleClicked;
+// 			PostButtonPressedEvent( type, m_nLastSampleTick, code, code );
+// 		} else {
+// 			PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
+// 		}
+// 	}
+// }
 
 //-----------------------------------------------------------------------------
 // Handles input messages
@@ -948,34 +977,34 @@ void CInputSystem::SetCursorPosition( int x, int y )
 	m_pLauncherMgr->SetCursorPosition( x, y );
 #endif
 
-	InputState_t &state	= m_InputState[ m_bIsPolling ];
-	bool	      bXChanged = ( state.m_pAnalogValue[ MOUSE_X ] != x );
-	bool	      bYChanged = ( state.m_pAnalogValue[ MOUSE_Y ] != y );
-
-	state.m_pAnalogValue[ MOUSE_X ] = x;
-	state.m_pAnalogValue[ MOUSE_Y ] = y;
-	state.m_pAnalogDelta[ MOUSE_X ] = 0;
-	state.m_pAnalogDelta[ MOUSE_Y ] = 0;
-
-	if ( bXChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_X, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogDelta[ MOUSE_X ] );
-	if ( bYChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_Y, state.m_pAnalogValue[ MOUSE_Y ], state.m_pAnalogDelta[ MOUSE_Y ] );
-	if ( bXChanged || bYChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_XY, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogValue[ MOUSE_Y ] );
+	// InputState_t &state	= m_InputState[ m_bIsPolling ];
+	// bool	      bXChanged = ( state.m_pAnalogValue[ MOUSE_X ] != x );
+	// bool	      bYChanged = ( state.m_pAnalogValue[ MOUSE_Y ] != y );
+	//
+	// state.m_pAnalogValue[ MOUSE_X ] = x;
+	// state.m_pAnalogValue[ MOUSE_Y ] = y;
+	// state.m_pAnalogDelta[ MOUSE_X ] = 0;
+	// state.m_pAnalogDelta[ MOUSE_Y ] = 0;
+	//
+	// if ( bXChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_X, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogDelta[ MOUSE_X ] );
+	// if ( bYChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_Y, state.m_pAnalogValue[ MOUSE_Y ], state.m_pAnalogDelta[ MOUSE_Y ] );
+	// if ( bXChanged || bYChanged ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_XY, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogValue[ MOUSE_Y ] );
 }
 
-void CInputSystem::UpdateMousePositionState( InputState_t &state, short x, short y )
-{
-	int nOldX = state.m_pAnalogValue[ MOUSE_X ];
-	int nOldY = state.m_pAnalogValue[ MOUSE_Y ];
-
-	state.m_pAnalogValue[ MOUSE_X ] = x;
-	state.m_pAnalogValue[ MOUSE_Y ] = y;
-	state.m_pAnalogDelta[ MOUSE_X ] = state.m_pAnalogValue[ MOUSE_X ] - nOldX;
-	state.m_pAnalogDelta[ MOUSE_Y ] = state.m_pAnalogValue[ MOUSE_Y ] - nOldY;
-
-	if ( state.m_pAnalogDelta[ MOUSE_X ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_X, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogDelta[ MOUSE_X ] );
-	if ( state.m_pAnalogDelta[ MOUSE_Y ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_Y, state.m_pAnalogValue[ MOUSE_Y ], state.m_pAnalogDelta[ MOUSE_Y ] );
-	if ( state.m_pAnalogDelta[ MOUSE_X ] != 0 || state.m_pAnalogDelta[ MOUSE_Y ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_XY, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogValue[ MOUSE_Y ] );
-}
+// void CInputSystem::UpdateMousePositionState( InputState_t &state, short x, short y )
+// {
+// int nOldX = state.m_pAnalogValue[ MOUSE_X ];
+// int nOldY = state.m_pAnalogValue[ MOUSE_Y ];
+//
+// state.m_pAnalogValue[ MOUSE_X ] = x;
+// state.m_pAnalogValue[ MOUSE_Y ] = y;
+// state.m_pAnalogDelta[ MOUSE_X ] = state.m_pAnalogValue[ MOUSE_X ] - nOldX;
+// state.m_pAnalogDelta[ MOUSE_Y ] = state.m_pAnalogValue[ MOUSE_Y ] - nOldY;
+//
+// if ( state.m_pAnalogDelta[ MOUSE_X ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_X, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogDelta[ MOUSE_X ] );
+// if ( state.m_pAnalogDelta[ MOUSE_Y ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_Y, state.m_pAnalogValue[ MOUSE_Y ], state.m_pAnalogDelta[ MOUSE_Y ] );
+// if ( state.m_pAnalogDelta[ MOUSE_X ] != 0 || state.m_pAnalogDelta[ MOUSE_Y ] != 0 ) PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_XY, state.m_pAnalogValue[ MOUSE_X ], state.m_pAnalogValue[ MOUSE_Y ] );
+// }
 
 //-----------------------------------------------------------------------------
 // Handles input messages
@@ -987,7 +1016,7 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 
 	if ( hwnd != m_hAttachedHWnd ) return ChainWindowMessage( hwnd, uMsg, wParam, lParam );
 
-	InputState_t &state = m_InputState[ m_bIsPolling ];
+	// InputState_t &state = m_InputState[ m_bIsPolling ];
 	switch ( uMsg ) {
 
 	#if !defined( USE_SDL )
@@ -999,81 +1028,81 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 			break;
 
 		case WM_LBUTTONDOWN: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, true );
 			ETWMouseDown( 0, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case WM_LBUTTONUP: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, false );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, false );
 			ETWMouseUp( 0, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case WM_RBUTTONDOWN: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, true );
 			ETWMouseDown( 2, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case WM_RBUTTONUP: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, false );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, false );
 			ETWMouseUp( 2, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case WM_MBUTTONDOWN: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, true );
 			ETWMouseDown( 1, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case WM_MBUTTONUP: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, false );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, false );
 			ETWMouseUp( 1, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 
 		case MS_WM_XBUTTONDOWN: {
-			ButtonCode_t code	 = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
-			int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, true );
-			UpdateMouseButtonState( nButtonMask );
+			ButtonCode_t code = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
+			// int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, true );
+			// UpdateMouseButtonState( nButtonMask );
 
 			// Windows docs say the XBUTTON messages we should return true from
 			return TRUE;
 		} break;
 
 		case MS_WM_XBUTTONUP: {
-			ButtonCode_t code	 = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
-			int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, false );
-			UpdateMouseButtonState( nButtonMask );
+			ButtonCode_t code = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
+			// int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, false );
+			// UpdateMouseButtonState( nButtonMask );
 
 			// Windows docs say the XBUTTON messages we should return true from
 			return TRUE;
 		} break;
 
 		case WM_LBUTTONDBLCLK: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_LEFT, true );
 			ETWMouseDown( 0, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask, MOUSE_LEFT );
+			// UpdateMouseButtonState( nButtonMask, MOUSE_LEFT );
 		} break;
 
 		case WM_RBUTTONDBLCLK: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_RIGHT, true );
 			ETWMouseDown( 2, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask, MOUSE_RIGHT );
+			// UpdateMouseButtonState( nButtonMask, MOUSE_RIGHT );
 		} break;
 
 		case WM_MBUTTONDBLCLK: {
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, true );
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam, MOUSE_MIDDLE, true );
 			ETWMouseDown( 1, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-			UpdateMouseButtonState( nButtonMask, MOUSE_MIDDLE );
+			// UpdateMouseButtonState( nButtonMask, MOUSE_MIDDLE );
 		} break;
 
 		case MS_WM_XBUTTONDBLCLK: {
-			ButtonCode_t code	 = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
-			int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, true );
-			UpdateMouseButtonState( nButtonMask, code );
+			ButtonCode_t code = ( HIWORD( wParam ) == 1 ) ? MOUSE_4 : MOUSE_5;
+			// int	     nButtonMask = ButtonMaskFromMouseWParam( wParam, code, true );
+			// UpdateMouseButtonState( nButtonMask, code );
 
 			// Windows docs say the XBUTTON messages we should return true from
 			return TRUE;
@@ -1089,7 +1118,7 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 				// put both scan codes in the input message
 				ButtonCode_t virtualCode = ButtonCode_VirtualKeyToButtonCode( wParam );
 				ButtonCode_t scanCode	 = ButtonCode_ScanCodeToButtonCode( lParam );
-				PostButtonPressedEvent( IE_ButtonPressed, m_nLastSampleTick, scanCode, virtualCode );
+				// PostButtonPressedEvent( IE_ButtonPressed, m_nLastSampleTick, scanCode, virtualCode );
 
 				// Post ETW events describing key presses to help correlate input events to performance
 				// problems in the game.
@@ -1117,7 +1146,7 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 
 					SHORT wState	   = GetKeyState( nVirtualKey );
 					bool  bToggleState = ( wState & 0x1 ) != 0;
-					PostButtonPressedEvent( bToggleState ? IE_ButtonPressed : IE_ButtonReleased, m_nLastSampleTick, toggleCode, toggleCode );
+					// PostButtonPressedEvent( bToggleState ? IE_ButtonPressed : IE_ButtonReleased, m_nLastSampleTick, toggleCode, toggleCode );
 				}
 			}
 		} break;
@@ -1127,18 +1156,18 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 			// Don't handle key ups if the key's already up. This can happen when we alt-tab back to the engine.
 			ButtonCode_t virtualCode = ButtonCode_VirtualKeyToButtonCode( wParam );
 			ButtonCode_t scanCode	 = ButtonCode_ScanCodeToButtonCode( lParam );
-			PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, scanCode, virtualCode );
+			// PostButtonReleasedEvent( IE_ButtonReleased, m_nLastSampleTick, scanCode, virtualCode );
 		} break;
 
 		case WM_MOUSEWHEEL: {
-			ButtonCode_t code		  = ( short )HIWORD( wParam ) > 0 ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
-			state.m_ButtonPressedTick[ code ] = state.m_ButtonReleasedTick[ code ] = m_nLastSampleTick;
-			PostEvent( IE_ButtonPressed, m_nLastSampleTick, code, code );
-			PostEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
-
-			state.m_pAnalogDelta[ MOUSE_WHEEL ] = ( ( short )HIWORD( wParam ) ) / WHEEL_DELTA;
-			state.m_pAnalogValue[ MOUSE_WHEEL ] += state.m_pAnalogDelta[ MOUSE_WHEEL ];
-			PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_WHEEL, state.m_pAnalogValue[ MOUSE_WHEEL ], state.m_pAnalogDelta[ MOUSE_WHEEL ] );
+			ButtonCode_t code = ( short )HIWORD( wParam ) > 0 ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
+			// state.m_ButtonPressedTick[ code ] = state.m_ButtonReleasedTick[ code ] = m_nLastSampleTick;
+			// PostEvent( IE_ButtonPressed, m_nLastSampleTick, code, code );
+			// PostEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
+			//
+			// state.m_pAnalogDelta[ MOUSE_WHEEL ] = ( ( short )HIWORD( wParam ) ) / WHEEL_DELTA;
+			// state.m_pAnalogValue[ MOUSE_WHEEL ] += state.m_pAnalogDelta[ MOUSE_WHEEL ];
+			// PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_WHEEL, state.m_pAnalogValue[ MOUSE_WHEEL ], state.m_pAnalogDelta[ MOUSE_WHEEL ] );
 		} break;
 
 		#if defined( PLATFORM_WINDOWS_PC )
@@ -1161,24 +1190,24 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 	#endif	  // !USE_SDL
 
 		case WM_MOUSEMOVE: {
-			UpdateMousePositionState( state, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
-
-			int nButtonMask = ButtonMaskFromMouseWParam( wParam );
-			UpdateMouseButtonState( nButtonMask );
+			// UpdateMousePositionState( state, ( short )LOWORD( lParam ), ( short )HIWORD( lParam ) );
+			//
+			// int nButtonMask = ButtonMaskFromMouseWParam( wParam );
+			// UpdateMouseButtonState( nButtonMask );
 		} break;
 	}
 
 	#if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL )
 	// Can't put this in the case statement, it's not constant
 	if ( uMsg == m_uiMouseWheel ) {
-		ButtonCode_t code		  = ( ( int )wParam ) > 0 ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
-		state.m_ButtonPressedTick[ code ] = state.m_ButtonReleasedTick[ code ] = m_nLastSampleTick;
-		PostEvent( IE_ButtonPressed, m_nLastSampleTick, code, code );
-		PostEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
-
-		state.m_pAnalogDelta[ MOUSE_WHEEL ] = ( ( int )wParam ) / WHEEL_DELTA;
-		state.m_pAnalogValue[ MOUSE_WHEEL ] += state.m_pAnalogDelta[ MOUSE_WHEEL ];
-		PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_WHEEL, state.m_pAnalogValue[ MOUSE_WHEEL ], state.m_pAnalogDelta[ MOUSE_WHEEL ] );
+		ButtonCode_t code = ( ( int )wParam ) > 0 ? MOUSE_WHEEL_UP : MOUSE_WHEEL_DOWN;
+		// state.m_ButtonPressedTick[ code ] = state.m_ButtonReleasedTick[ code ] = m_nLastSampleTick;
+		// PostEvent( IE_ButtonPressed, m_nLastSampleTick, code, code );
+		// PostEvent( IE_ButtonReleased, m_nLastSampleTick, code, code );
+		//
+		// state.m_pAnalogDelta[ MOUSE_WHEEL ] = ( ( int )wParam ) / WHEEL_DELTA;
+		// state.m_pAnalogValue[ MOUSE_WHEEL ] += state.m_pAnalogDelta[ MOUSE_WHEEL ];
+		// PostEvent( IE_AnalogValueChanged, m_nLastSampleTick, MOUSE_WHEEL, state.m_pAnalogValue[ MOUSE_WHEEL ], state.m_pAnalogDelta[ MOUSE_WHEEL ] );
 	}
 	#endif
 
@@ -1205,3 +1234,6 @@ bool CInputSystem::GetRawMouseAccumulators( int &accumX, int &accumY )
 
 #endif
 }
+bool CInputSystem::GetTouchAccumulators( int fingerId, float &dx, float &dy ) { throw std::logic_error( "Not implemented" ); }
+void CInputSystem::SetConsoleTextMode( bool bConsoleTextMode ) { throw std::logic_error( "Not implemented" ); }
+void CInputSystem::PollInputState_Platform( ) { throw std::logic_error( "Not implemented" ); }

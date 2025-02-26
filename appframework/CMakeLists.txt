@@ -10,8 +10,8 @@ set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/appframework
                      AppSystemGroup
-                     glfwmgr
-                     ilaunchermgr
+                     #                     glfwmgr
+                     #                     ilaunchermgr
                      WinApp
                      )
 

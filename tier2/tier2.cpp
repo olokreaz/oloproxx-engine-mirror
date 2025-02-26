@@ -16,6 +16,7 @@
 #include "networksystem/inetworksystem.h"
 #include "p4lib/ip4.h"
 #include "tier0/dbg.h"
+#include "vulkansystem/ivulkansystem.h"
 
 #include <tier2/tier2.h>
 
@@ -28,6 +29,7 @@
 IFileSystem		      *g_pFullFileSystem		 = 0;
 IMaterialSystem		      *materials			 = 0;
 IMaterialSystem		      *g_pMaterialSystem		 = 0;
+IVulkanSystem		      *g_pVulkanSystem			 = 0;
 IInputSystem		      *g_pInputSystem			 = 0;
 INetworkSystem		      *g_pNetworkSystem			 = 0;
 IMaterialSystemHardwareConfig *g_pMaterialSystemHardwareConfig	 = 0;
@@ -49,10 +51,8 @@ void ConnectTier2Libraries( CreateInterfaceFn *pFactoryList, int nFactoryCount )
 
 	for ( int i = 0; i < nFactoryCount; ++i ) {
 		if ( !g_pFullFileSystem ) g_pFullFileSystem = ( IFileSystem * )pFactoryList[ i ]( FILESYSTEM_INTERFACE_VERSION, NULL );
-		// if ( !materials )
-		// {
-		// 	g_pMaterialSystem = materials = ( IMaterialSystem * )pFactoryList[i]( MATERIAL_SYSTEM_INTERFACE_VERSION, NULL );
-		// }
+		if ( !materials ) g_pMaterialSystem = materials = ( IMaterialSystem * )pFactoryList[ i ]( MATERIAL_SYSTEM_INTERFACE_VERSION, NULL );
+		if ( !g_pVulkanSystem ) g_pVulkanSystem = ( IVulkanSystem * )pFactoryList[ i ]( VULKAN_SYSTEM_INTERFACE_VERSION, NULL );
 		if ( !g_pInputSystem ) g_pInputSystem = ( IInputSystem * )pFactoryList[ i ]( INPUTSYSTEM_INTERFACE_VERSION, NULL );
 		// if ( !g_pNetworkSystem )
 		// {

@@ -1,6 +1,6 @@
 //========= Copyright Valve Corporation, All rights reserved. ============//
 //
-// Purpose: 
+// Purpose:
 //
 // $NoKeywords: $
 //
@@ -9,24 +9,22 @@
 #ifndef ENGINE_LAUNCHER_APIH
 #define ENGINE_LAUNCHER_APIH
 #ifdef _WIN32
-#pragma once
+	#pragma once
 #endif
 
 #include "appframework/IAppSystem.h"
 
 class CAppSystemGroup;
 
-
 struct StartupInfo_t
 {
-	void *m_pInstance;
-	const char *m_pBaseDirectory;	// Executable directory ("c:/program files/half-life 2", for example)
-	const char *m_pInitialMod;		// Mod name ("cstrike", for example)
-	const char *m_pInitialGame;		// Root game name ("hl2", for example, in the case of cstrike)
+	void		*m_pInstance;
+	const char	*m_pBaseDirectory;    // Executable directory ("c:/program files/half-life 2", for example)
+	const char	*m_pInitialMod;	      // Mod name ("cstrike", for example)
+	const char	*m_pInitialGame;      // Root game name ("hl2", for example, in the case of cstrike)
 	CAppSystemGroup *m_pParentAppSystemGroup;
-	bool m_bTextMode;
+	bool		 m_bTextMode;
 };
-
 
 //-----------------------------------------------------------------------------
 // Return values from the initialization stage of the application framework
@@ -37,7 +35,6 @@ enum
 	RUN_FIRST_VAL,
 };
 
-
 //-----------------------------------------------------------------------------
 // Return values from IEngineAPI::Run.
 //-----------------------------------------------------------------------------
@@ -47,7 +44,6 @@ enum
 	RUN_RESTART,
 };
 
-
 //-----------------------------------------------------------------------------
 // Main engine interface to launcher + tools
 //-----------------------------------------------------------------------------
@@ -55,10 +51,10 @@ enum
 
 abstract_class IEngineAPI : public IAppSystem
 {
-// Functions
+	// Functions
 public:
 	// This function must be called before init
-	virtual void SetStartupInfo( StartupInfo_t &info ) = 0;
+	virtual void SetStartupInfo( StartupInfo_t & info ) = 0;
 
 	// Run the engine
 	virtual int Run( ) = 0;
@@ -78,7 +74,8 @@ public:
 	// Reset the map we're on
 	virtual void SetMap( const char *pMapName ) = 0;
 
+	// Get engine version
+	virtual uint32 GetEngineVersion( ) = 0;
 };
 
-
-#endif // ENGINE_LAUNCHER_APIH
+#endif	  // ENGINE_LAUNCHER_APIH

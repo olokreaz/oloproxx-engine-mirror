@@ -111,8 +111,11 @@ public:
 	void PollInputState_Windows( );
 
 	void PollInputState_Platform( );
+	void ClearInputState( );
 
-	ILauncherMgr *m_pLauncherMgr;
+	int ComputeSampleTick( );
+
+	LRESULT CInputSystem::ChainWindowMessage( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam );
 
 	WNDPROC m_ChainedWndProc;
 	HWND	m_hAttachedHWnd;
@@ -136,7 +139,7 @@ public:
 	bool			    m_bJoystickInitialized;
 	bool			    m_bTouchInitialized;
 	bool			    m_bXController;
-	JoystickInfo_t		    m_pJoystickInfo[ MAX_JOYSTICKS ];
+	// JoystickInfo_t		    m_pJoystickInfo[ MAX_JOYSTICKS ];
 
 	float  m_pRadialMenuStickVal[ STEAM_CONTROLLER_MAX_COUNT ][ 2 ];
 	uint32 m_unNumConnected;

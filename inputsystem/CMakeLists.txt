@@ -21,5 +21,5 @@ create_target( TARGET_NAME inputsystem
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/inputsystem #[[${PUBLIC_DIR}/tier0]]
                DEFINES VERSION_SAFE_STEAM_API_INTERFACES
-               LIBS tier0 tier1 tier2 vstdlib steam_api user2 #[[SDL2]]
+               LIBS tier0 tier1 tier2 vstdlib steam_api USER32
                )
