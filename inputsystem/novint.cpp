@@ -4,7 +4,7 @@
 //
 //===========================================================================//
 
-#include "inputsystem.h"
+// #include "inputsystem.h"
 #include "inputsystem/AnalogCode.h"
 #include "inputsystem/ButtonCode.h"
 #include "key_translation.h"
@@ -31,7 +31,7 @@ NovintButtonCount_t NovintButtonCount = NULL;
 NovintInputActive_t NovintInputActive = NULL;
 NovintGetDeviceID_t NovintGetDeviceID = NULL;
 
-static CInputSystem *pNovintInputSystem = 0;
+static class CInputSystem *pNovintInputSystem = 0;
 
 static bool bNovintPure = false;
 

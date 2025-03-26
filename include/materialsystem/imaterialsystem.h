@@ -30,7 +30,7 @@
 #include "tier1/interface.h"
 #include "tier1/memhelpers.h"
 #include "tier1/refcount.h"
-#include "vtf/vtf.h"
+// #include "vtf/vtf.h"
 
 //-----------------------------------------------------------------------------
 // forward declarations
@@ -874,7 +874,7 @@ public:
 							    RenderTargetSizeMode_t	sizeMode,    // Controls how size is generated (and regenerated on video mode change).
 							    ImageFormat			format,
 							    MaterialRenderTargetDepth_t depth		  = MATERIAL_RT_DEPTH_SHARED,
-							    unsigned int		textureFlags	  = TEXTUREFLAGS_CLAMPS | TEXTUREFLAGS_CLAMPT,
+							    unsigned int		textureFlags	  = /*TEXTUREFLAGS_CLAMPS | TEXTUREFLAGS_CLAMPT*/ 0,
 							    unsigned int		renderTargetFlags = 0 )
 			= 0;
 
@@ -895,7 +895,7 @@ public:
 							     RenderTargetSizeMode_t	 sizeMode,    // Controls how size is generated (and regenerated on video mode change).
 							     ImageFormat		 format,
 							     MaterialRenderTargetDepth_t depth		   = MATERIAL_RT_DEPTH_SHARED,
-							     unsigned int		 textureFlags	   = TEXTUREFLAGS_CLAMPS | TEXTUREFLAGS_CLAMPT,
+							     unsigned int		 textureFlags	   = /*TEXTUREFLAGS_CLAMPS | TEXTUREFLAGS_CLAMPT*/ 0,
 							     unsigned int		 renderTargetFlags = 0 )
 			= 0;
 

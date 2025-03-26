@@ -6,7 +6,6 @@
 // $NoKeywords: $
 //=============================================================================//
 
-
 #if !defined(STEAM) && !defined(NO_MALLOC_OVERRIDE)
 
 #undef PROTECTED_THINGS_ENABLE   // allow use of _vsnprintf
@@ -37,6 +36,7 @@
 #include <stdio.h>
 #include "memdbgoff.h"
 
+#include <tracy/Tracy.hpp>
 
 #if POSIX
 #define __cdecl
@@ -155,11 +155,13 @@ extern "C"
 
 ALLOC_CALL void *malloc( size_t nSize )
 {
+
 	return AllocUnattributed( nSize );
 }
 
 FREE_CALL void free( void *pMem )
 {
+	// TracyFree( pMem );
 	g_pMemAlloc->Free(pMem);
 }
 

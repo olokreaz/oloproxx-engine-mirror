@@ -53,6 +53,13 @@ add_subdirectory( appframework )
 add_subdirectory( render )
 add_subdirectory( engine )
 
+add_subdirectory( game/client )
+add_subdirectory( game/server )
+
+add_subdirectory( unicode )
+add_subdirectory( config )
+#add_subdirectory( bitmap )
+
 add_subdirectory( materialsystem )
 add_subdirectory( vulkansystem )
 

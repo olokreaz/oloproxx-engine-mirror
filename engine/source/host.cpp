@@ -15,11 +15,6 @@
 #include "tier1/fmtstr.h"
 #include "vstdlib/jobthread.h"
 
-#ifdef USE_SDL
-	#include "appframework/ilaunchermgr.h"
-extern ILauncherMgr *g_pLauncherMgr;
-#endif
-
 // #include "LoadScreenUpdate.h"
 #include "cdll_int.h"
 // #include "datacache/idatacache.h"
@@ -650,6 +645,7 @@ bool Host_IsSinglePlayerGame( void )
 {
 	// if ( sv.IsActive( ) ) return !sv.IsMultiplayer( );
 	// else return cl.m_nMaxClients == 1;
+	return false;
 }
 
 void CheckForFlushMemory( const char *pCurrentMapName, const char *pDestMapName )
@@ -4048,7 +4044,7 @@ void Host_Shutdown( void )
 	host_initialized = false;
 
 #if defined( VPROF_ENABLED )
-	VProfRecord_Shutdown( );
+	// VProfRecord_Shutdown( );
 #endif
 
 #if !defined SWDS

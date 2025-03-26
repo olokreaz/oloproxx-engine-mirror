@@ -210,6 +210,7 @@ if ( NOT OX_CONFIGURED )
 		
 		if ( OX_PLATFORM_WINDOWS )
 			target_compile_definitions( ${__target} PRIVATE
+			                            _WIN32
 			                            WIN32
 			                            WIN
 			                            "_DLL_EXT=.dll"
@@ -263,6 +264,10 @@ if ( NOT OX_CONFIGURED )
 		set_target_properties( ${__target} PROPERTIES
 		                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
 		                       )
+		
+		if ( DEFINED CONF_STAGING_ONLY )
+			target_compile_definitions( ${__target} PRIVATE STAGING_ONLY )
+		endif ()
 		
 		if ( ARG_TESTS )
 			# Генерация main.cpp для Boost.Test

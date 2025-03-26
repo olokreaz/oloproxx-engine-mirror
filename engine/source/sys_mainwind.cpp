@@ -68,8 +68,12 @@
 
 #include <filesystem.h>
 
-// memdbgon must be the last include file in a .cpp file!!!
 #include "common.h"
+
+#include <tracy/Tracy.hpp>
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include "iconfig.h"
 #include "tier0/memdbgon.h"
 
 void ClearIOStates( void );
@@ -177,10 +181,6 @@ private:
 	#endif
 #endif
 
-#if defined( USE_SDL )
-	SDL_Window *m_pSDLWindow;
-#endif
-
 	int	    m_x;
 	int	    m_y;
 	int	    m_width;
@@ -194,15 +194,17 @@ private:
 #ifdef WIN32
 	void UpdateDesktopInformation( WPARAM wParam, LPARAM lParam );
 #endif
+
+	IConfig *m_pClinetConfig;
 };
 
 static CGame g_Game;
-IGame	    *game = ( IGame * )&g_Game;
+IGame *game = ( IGame * )&g_Game;
 
 #if !defined( _X360 )
-const wchar_t CGame::CLASSNAME[] = L"Oloproxx001";
+const wchar_t CGame::CLASSNAME[] = L"oloproxx";
 #else
-const char CGame::CLASSNAME[] = "Oloproxx001";
+const char CGame::CLASSNAME[] = "oloproxx";
 #endif
 
 // In VCR playback mode, it sleeps this amount each frame.
@@ -226,8 +228,8 @@ struct GameMessageHandler_t
 GameMessageHandler_t g_GameMessageHandlers[] = {
 	{IE_AppActivated, &CGame::HandleMsg_ActivateApp},
 	{IE_WindowMove,	 &CGame::HandleMsg_WindowMove },
-	{IE_Close,	    &CGame::HandleMsg_Close	    },
-	{IE_Quit,	   &CGame::HandleMsg_Close	   },
+	{IE_Close, &CGame::HandleMsg_Close },
+	{IE_Quit, &CGame::HandleMsg_Close },
 };
 
 void CGame::AppActivate( bool fActive )
@@ -292,6 +294,7 @@ void CGame::DispatchInputEvent( const InputEvent_t &event )
 		case IE_FingerUp:
 		case IE_FingerMotion:
 			// if ( g_ClientDLL ) g_ClientDLL->IN_TouchEvent( event.m_nType, event.m_nData, event.m_nData2, event.m_nData3 );
+			break;
 		default:
 			// Let vgui have the first whack at events
 			// if ( g_pMatSystemSurface && g_pMatSystemSurface->HandleInputEvent( event ) ) break;
@@ -707,26 +710,17 @@ static void DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( void )
 
 bool CGame::CreateGameWindow( void )
 {
+	ZoneScoped;
 	// get the window name
 	char windowName[ 256 ];
-	windowName[ 0 ]	   = 0;
-	KeyValues *modinfo = new KeyValues( "ModInfo" );
-	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) ) Q_strncpy( windowName, modinfo->GetString( "game" ), sizeof( windowName ) );
+	windowName[ 0 ] = 0;
 
-	if ( !windowName[ 0 ] ) Q_strncpy( windowName, "HALF-LIFE 2", sizeof( windowName ) );
+	const char *appName = m_pClinetConfig->GetString( "appname" );
+	if ( appName && appName[ 0 ] ) Q_strncpy( windowName, appName, sizeof( windowName ) );
 
-	if ( IsOpenGL( ) ) {
-#ifdef TOGLES
-		V_strcat( windowName, " - OpenGLES", sizeof( windowName ) );
-#else
-		V_strcat( windowName, " - Vulkan", sizeof( windowName ) );
-#endif
-	}
+	if ( !windowName[ 0 ] ) Q_strncpy( windowName, "OLOPROXX - ENGINE", sizeof( windowName ) );
 
-#if PIX_ENABLE || defined( PIX_INSTRUMENTATION )
-	// PIX_ENABLE/PIX_INSTRUMENTATION is a big slowdown (that should never be checked in, but sometimes is by accident), so add this to the Window title too.
-	V_strcat( windowName, " - PIX_ENABLE", sizeof( windowName ) );
-#endif
+	V_strcat( windowName, " - Vulkan", sizeof( windowName ) );
 
 	const char *p = CommandLine( )->ParmValue( "-window_name_suffix", "" );
 	if ( p && V_strlen( p ) ) {
@@ -764,15 +758,15 @@ bool CGame::CreateGameWindow( void )
 	}
 
 		#ifndef SWDS
-	char const *pszGameType = modinfo->GetString( "type" );
+	char const *pszGameType = /*modinfo->GetString( "type" )*/ "";
 	if ( pszGameType && Q_stristr( pszGameType, "multiplayer" ) ) DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( );
 		#endif
 
 	wchar_t uc[ 512 ];
 	if ( IsPC( ) ) ::MultiByteToWideChar( CP_UTF8, 0, windowName, -1, uc, sizeof( uc ) / sizeof( wchar_t ) );
 
-	modinfo->deleteThis( );
-	modinfo = NULL;
+		// modinfo->deleteThis( );
+		// modinfo = NULL;
 		// Oops, we didn't clean up the class registration from last cycle which
 		// might mean that the wndproc pointer is bogus
 		#ifndef _X360
@@ -1135,6 +1129,11 @@ bool CGame::Init( void *pvInstance )
 
 	m_hInstance = ( HINSTANCE )pvInstance;
 #endif
+
+	CreateInterfaceFn factory = Sys_GetFactory( "config.dll" );
+	Assert( factory );
+	m_pClinetConfig = ( IConfig * )factory( CLIENTCONFIG_INTERFACE_VERSION, NULL );
+
 	return true;
 }
 
@@ -1148,6 +1147,7 @@ bool CGame::Shutdown( void )
 
 bool CGame::LoadUnicode( void )
 {
+	ZoneScoped;
 #ifdef WIN32
 	m_hUnicodeModule = Sys_LoadModule( "unicode" );
 	if ( !m_hUnicodeModule ) {

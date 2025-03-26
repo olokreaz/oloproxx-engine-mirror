@@ -4,19 +4,11 @@
 //
 //===========================================================================//
 
-#if defined( USE_SDL )
-	#undef PROTECTED_THINGS_ENABLE
-	#include "SDL.h"
-	#include "SDL_syswm.h"
-#endif
-
 #if defined( _WIN32 ) && !defined( _X360 )
 	#include "winlite.h"
 #elif defined( POSIX )
 typedef void *HDC;
 #endif
-
-#include "appframework/ilaunchermgr.h"
 
 #include "basetypes.h"
 #include "bitmap/tgawriter.h"
@@ -40,14 +32,19 @@ typedef void *HDC;
 #include "tier2/renderutils.h"
 #include "tier2/tier2.h"
 #include "vmodes.h"
-#include "vtf/vtf.h"
+// #include "vtf/vtf.h"
+
+#include "render.h"
 
 #if !defined( NO_STEAM )
 	#include "cl_steamauth.h"
 #endif
 
-// memdbgon must be the last include file in a .cpp file!!!
 #include "sysexternal.h"
+
+#include <tracy/Tracy.hpp>
+
+// memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 //-----------------------------------------------------------------------------
@@ -107,7 +104,7 @@ public:
 	virtual void	       SetClientViewRect( const vrect_t &viewRect );
 	virtual void	       MarkClientViewRectDirty( );
 	virtual void	       TakeSnapshotTGA( const char *pFileName );
-	virtual void	       TakeSnapshotTGARect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight, bool bPFM, CubeMapFaceIndex_t faceIndex );
+	virtual void	       TakeSnapshotTGARect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight );
 	virtual void	       WriteMovieFrame( const MovieInfo_t &info );
 	virtual void	       TakeSnapshotJPEG( const char *pFileName, int quality );
 	virtual bool	       TakeSnapshotJPEGToBuffer( CUtlBuffer &buf, int quality );
@@ -156,7 +153,7 @@ private:
 	ITexture *GetFullFrameFB0( void );
 
 	void BlitHiLoScreenBuffersTo16Bit( void );
-	void TakeSnapshotPFMRect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight, CubeMapFaceIndex_t faceIndex );
+	void TakeSnapshotPFMRect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight );
 
 protected:
 	enum
@@ -189,15 +186,9 @@ protected:
 	int m_nStereoHeight;
 	int m_nUIWidth;
 	int m_nUIHeight;
-	int m_nVROverrideX;
-	int m_nVROverrideY;
-#if defined( USE_SDL )
-	int m_nRenderWidth;
-	int m_nRenderHeight;
-#endif
+
 	bool m_bWindowed;
 	bool m_bSetModeOnce;
-	bool m_bVROverride;
 
 	// Client view rectangle
 	vrect_t m_ClientViewRect;
@@ -239,7 +230,6 @@ CVideoMode_Common::CVideoMode_Common( void )
 	m_bWindowed	       = false;
 	m_nModeWidth	       = IsPC( ) ? 1024 : 640;
 	m_nModeHeight	       = IsPC( ) ? 768 : 480;
-	m_bVROverride	       = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -340,54 +330,6 @@ bool CVideoMode_Common::Init( ) { return true; }
 //-----------------------------------------------------------------------------
 int CVideoMode_Common::FindVideoMode( int nDesiredWidth, int nDesiredHeight, bool bWindowed )
 {
-#if defined( USE_SDL )
-
-	// If we want to scale the 3D portion of the game and leave the UI at the same res, then
-	//	re-enable this code. Not that on retina displays the UI will be super small and that
-	//	should probably be fixed.
-	#if 0
-	static ConVarRef mat_viewportscale( "mat_viewportscale" );
-
-	if ( !bWindowed )
-	{
-		m_nRenderWidth = nDesiredWidth;
-		m_nRenderHeight = nDesiredHeight;
-
-		uint nWidth, nHeight, nRefreshHz;
-
-		g_pLauncherMgr->GetNativeDisplayInfo( -1, nWidth, nHeight, nRefreshHz );
-
-		for ( int i = 0; i < m_nNumModes; i++)
-		{
-			if ( m_rgModeList[i].width != ( int )nWidth )
-			{
-				continue;
-			}
-
-			if ( m_rgModeList[i].height != ( int )nHeight )
-			{
-				continue;
-			}
-
-			if ( m_rgModeList[i].refreshRate != ( int )nRefreshHz )
-			{
-				continue;
-			}
-
-			mat_viewportscale.SetValue( ( float )nDesiredWidth / ( float )nWidth );
-			return i;
-		}
-
-		Assert( 0 );	// we should have found our native resolution, why not???
-	}
-	else
-	{
-		mat_viewportscale.SetValue( 1.0f );
-	}
-	#endif	  // 0
-
-#endif		  // USE_SDL
-
 	// Check the default window size..
 	if ( ( nDesiredWidth == DefaultVideoMode( ).width ) && ( nDesiredHeight == DefaultVideoMode( ).height ) ) return VIDEO_MODE_DEFAULT;
 
@@ -399,7 +341,7 @@ int CVideoMode_Common::FindVideoMode( int nDesiredWidth, int nDesiredHeight, boo
 	int i;
 	int iOK = VIDEO_MODE_DEFAULT;
 	for ( i = 0; i < m_nNumModes; i++ ) {
-		// Match width first
+
 		if ( m_rgModeList[ i ].width != nDesiredWidth ) continue;
 
 		iOK = i;
@@ -436,54 +378,6 @@ void CVideoMode_Common::ResetCurrentModeForNewResolution( int nWidth, int nHeigh
 	m_nUIHeight	= pMode->height;
 	m_nStereoWidth	= pMode->width;
 	m_nStereoHeight = pMode->height;
-
-	// assume we won't be overriding the position
-	m_bVROverride = false;
-
-	// 	if ( UseVR() || ShouldForceVRActive() )
-	// 	{
-	// 		g_pSourceVR->GetViewportBounds( ISourceVirtualReality::VREye_Left, NULL, NULL, &m_nStereoWidth, &m_nStereoHeight );
-	// 		VRRect_t vrBounds;
-	// 		if( g_pSourceVR->GetDisplayBounds( &vrBounds ) )
-	// 		{
-	// 			ConVarRef vr_force_windowed( "vr_force_windowed" );
-	//
-	// 			RequestedWindowVideoMode().width = m_nModeWidth = vrBounds.nWidth;
-	// 			RequestedWindowVideoMode().height = m_nModeHeight = vrBounds.nHeight;
-	// 			m_bVROverride = true;
-	// 			m_bWindowed = vr_force_windowed.GetBool();
-	//
-	//
-	// 			// This is the smallest size the the UI in source games can handle.
-	// 			m_nUIWidth =	640;
-	// 			m_nUIHeight =	480;
-	//
-	// #if defined( WIN32 ) && !defined( USE_SDL )
-	// 			m_nVROverrideX = vrBounds.nX;
-	// 			m_nVROverrideY = vrBounds.nY;
-	// #elif defined( USE_SDL )
-	// 			for ( int i = 0; i < SDL_GetNumVideoDisplays(); i++ )
-	// 			{
-	// 				SDL_Rect sdlRect;
-	// 				SDL_GetDisplayBounds( i, &sdlRect );
-	//
-	// 				if( sdlRect.x == vrBounds.nX && sdlRect.y == vrBounds.nY
-	// 					&& sdlRect.w == vrBounds.nWidth && sdlRect.h == vrBounds.nHeight )
-	// 				{
-	// 					static ConVarRef sdl_displayindex( "sdl_displayindex" );
-	// 					sdl_displayindex.SetValue( i );
-	// 					break;
-	// 				}
-	// 			}
-	// #endif
-	// 		}
-	// 	}
-	// 	else if( materials->GetCurrentConfigForVideoCard().m_nVRModeAdapter == materials->GetCurrentAdapter() )
-	// 	{
-	// 		// if we aren't in VR mode but we do have a VR mode adapter set, we must not be full
-	// 		// screen because that would show up on the HMD
-	// 		m_bWindowed = true;
-	// 	}
 }
 
 //-----------------------------------------------------------------------------
@@ -491,30 +385,7 @@ void CVideoMode_Common::ResetCurrentModeForNewResolution( int nWidth, int nHeigh
 //-----------------------------------------------------------------------------
 bool CVideoMode_Common::CreateGameWindow( int nWidth, int nHeight, bool bWindowed )
 {
-	COM_TimestampedLog( "CVideoMode_Common::Init  CreateGameWindow" );
-
-	// if ( ShouldForceVRActive() )
-	// {
-	// 	// First make sure we're running a compatible version of DirectX
-	// 	ConVarRef mat_dxlevel( "mat_dxlevel" );
-	// 	if ( mat_dxlevel.IsValid() )
-	// 	{
-	// 		if ( mat_dxlevel.GetInt() < 90 )
-	// 		{
-	// 			Msg( "VR mode does not work with DirectX8.\nPlease use at least \"-dxlevel 90\" or higher.\n" );
-	// 			return false;
-	// 		}
-	// 	}
-	//
-	// 	VRRect_t bounds;
-	// 	g_pSourceVR->GetDisplayBounds( &bounds );
-	//
-	// 	nWidth = bounds.nWidth;
-	// 	nHeight = bounds.nHeight;
-	//
-	// 	m_nVROverrideX = bounds.nX;
-	// 	m_nVROverrideY = bounds.nY;
-	// }
+	ZoneScoped;
 
 	// This allows you to have a window of any size.
 	// Requires you to set both width and height for the window and
@@ -531,39 +402,23 @@ bool CVideoMode_Common::CreateGameWindow( int nWidth, int nHeight, bool bWindowe
 		// Note: ModeWidth/Height may *not* match requested nWidth/nHeight
 		ResetCurrentModeForNewResolution( nWidth, nHeight, bWindowed );
 
-		COM_TimestampedLog( "CreateGameWindow - Start" );
 		// When running in stand-alone mode, create your own window
 		if ( !game->CreateGameWindow( ) ) return false;
-		COM_TimestampedLog( "CreateGameWindow - Finish" );
+
+		g_pRenderEngine->PostInit( );
 
 		// Re-size and re-center the window
 		AdjustWindow( GetModeWidth( ), GetModeHeight( ), GetModeBPP( ), IsWindowedMode( ) );
 
-		COM_TimestampedLog( "SetMode - Start" );
+		// COM_TimestampedLog( "SetMode - Start" );
 		// Set the mode and let the materialsystem take over
 		if ( !SetMode( GetModeWidth( ), GetModeHeight( ), IsWindowedMode( ) ) ) return false;
-
-#if defined( USE_SDL ) && 0
-		static ConVarRef mat_viewportscale( "mat_viewportscale" );
-
-		if ( !bWindowed ) {
-			m_nRenderWidth	= nWidth;
-			m_nRenderHeight = nHeight;
-
-			mat_viewportscale.SetValue( ( float )nWidth / ( float )GetModeWidth( ) );
-		}
-#endif
-
-		COM_TimestampedLog( "SetMode - Finish" );
 
 		// Play our videos for the background after the render device has been initialized
 		DrawStartupVideo( );
 
-		COM_TimestampedLog( "DrawStartupGraphic - Start" );
 		// Play our videos or display our temp image for the background
 		DrawStartupGraphic( );
-
-		COM_TimestampedLog( "DrawStartupGraphic - Finish" );
 	}
 
 	return true;
@@ -665,42 +520,42 @@ void CVideoMode_Common::SetupStartupGraphic( )
 {
 	COM_TimestampedLog( "CVideoMode_Common::Init  SetupStartupGraphic" );
 
-	char szBackgroundName[ _MAX_PATH ];
-	CL_GetBackgroundLevelName( szBackgroundName, sizeof( szBackgroundName ), false );
-
-	// get the image to load
-	char	   material[ _MAX_PATH ];
-	CUtlBuffer buf;
-
-	float aspectRatio = ( float )GetModeWidth( ) / GetModeHeight( );
-	if ( aspectRatio >= 1.6f ) {
-		// use the widescreen version
-		Q_snprintf( material, sizeof( material ), "materials/console/%s_widescreen.vtf", szBackgroundName );
-	} else {
-		Q_snprintf( material, sizeof( material ), "materials/console/%s.vtf", szBackgroundName );
-	}
+	// char szBackgroundName[ _MAX_PATH ];
+	// CL_GetBackgroundLevelName( szBackgroundName, sizeof( szBackgroundName ), false );
+	//
+	// // get the image to load
+	// char	   material[ _MAX_PATH ];
+	// CUtlBuffer buf;
+	//
+	// float aspectRatio = ( float )GetModeWidth( ) / GetModeHeight( );
+	// if ( aspectRatio >= 1.6f ) {
+	// 	// use the widescreen version
+	// 	Q_snprintf( material, sizeof( material ), "materials/console/%s_widescreen.vtf", szBackgroundName );
+	// } else {
+	// 	Q_snprintf( material, sizeof( material ), "materials/console/%s.vtf", szBackgroundName );
+	// }
 
 	// load in the background vtf
-	buf.Clear( );
-	m_pBackgroundTexture = LoadVTF( buf, material );
-	if ( !m_pBackgroundTexture ) {
-		// fallback to opening just the default background
-		m_pBackgroundTexture = LoadVTF( buf, ( aspectRatio >= 1.6f ) ? "materials/console/background01_widescreen.vtf" : "materials/console/background01.vtf" );
-		if ( !m_pBackgroundTexture ) {
-			Error( "Can't find background image '%s'\n", material );
-			return;
-		}
-	}
-
-	// loading.vtf
-	buf.Clear( );	 // added this Clear() because we saw cases where LoadVTF was not emptying the buf fully in the above section
-	const char *loading = "materials/console/startup_loading.vtf";
-	if ( IsSteamDeck( ) ) loading = "materials/gamepadui/game_logo.vtf";
-	m_pLoadingTexture = LoadVTF( buf, loading );
-	if ( !m_pLoadingTexture ) {
-		Error( "Can't find background image '%s'\n", loading );
-		return;
-	}
+	// buf.Clear( );
+	// m_pBackgroundTexture = LoadVTF( buf, material );
+	// if ( !m_pBackgroundTexture ) {
+	// 	// fallback to opening just the default background
+	// 	m_pBackgroundTexture = LoadVTF( buf, ( aspectRatio >= 1.6f ) ? "materials/console/background01_widescreen.vtf" : "materials/console/background01.vtf" );
+	// 	if ( !m_pBackgroundTexture ) {
+	// 		Error( "Can't find background image '%s'\n", material );
+	// 		return;
+	// 	}
+	// }
+	//
+	// // loading.vtf
+	// buf.Clear( );	 // added this Clear() because we saw cases where LoadVTF was not emptying the buf fully in the above section
+	// const char *loading = "materials/console/startup_loading.vtf";
+	// if ( IsSteamDeck( ) ) loading = "materials/gamepadui/game_logo.vtf";
+	// m_pLoadingTexture = LoadVTF( buf, loading );
+	// if ( !m_pLoadingTexture ) {
+	// 	Error( "Can't find background image '%s'\n", loading );
+	// 	return;
+	// }
 }
 
 //-----------------------------------------------------------------------------
@@ -708,9 +563,7 @@ void CVideoMode_Common::SetupStartupGraphic( )
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupVideo( )
 {
-	if ( IsX360( ) ) return;
-
-	CETWScope timer( "CVideoMode_Common::DrawStartupGraphic" );
+	ZoneScoped;
 
 	// render an avi, if we have one
 	if ( !m_bPlayedStartupVideo && !InEditMode( ) /*&& !ShouldForceVRActive()*/ ) {
@@ -724,6 +577,7 @@ void CVideoMode_Common::DrawStartupVideo( )
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupGraphic( )
 {
+	ZoneScoped;
 	if ( IsX360( ) ) return;
 
 	char debugstartup = CommandLine( )->FindParm( "-debugstartupscreen" );
@@ -765,18 +619,7 @@ void CVideoMode_Common::BlitGraphicToHDCWithAlpha( HDC hdc, byte *rgba, int imag
 
 void CVideoMode_Common::InvalidateWindow( )
 {
-	if ( CommandLine( )->FindParm( "-noshaderapi" ) ) {
-#if defined( USE_SDL )
-		SDL_Event fake;
-		memset( &fake, '\0', sizeof( SDL_Event ) );
-		fake.type	     = SDL_WINDOWEVENT;
-		fake.window.windowID = SDL_GetWindowID( ( SDL_Window * )g_pLauncherMgr->GetWindowRef( ) );
-		fake.window.event    = SDL_WINDOWEVENT_EXPOSED;
-		SDL_PushEvent( &fake );
-#else
-		InvalidateRect( ( HWND )game->GetMainWindow( ), NULL, FALSE );
-#endif
-	}
+	if ( CommandLine( )->FindParm( "-noshaderapi" ) ) InvalidateRect( ( HWND )game->GetMainWindow( ), NULL, FALSE );
 }
 
 void CVideoMode_Common::DrawNullBackground( void *hHDC, int w, int h )
@@ -1206,41 +1049,41 @@ void CVideoMode_Common::CenterEngineWindow( void *hWndCenter, int width, int hei
 {
 	int CenterX, CenterY;
 
-#if defined( USE_SDL )
-	// Get the displayindex, and center our window on that display.
-	static ConVarRef sdl_displayindex( "sdl_displayindex" );
-	int		 displayindex = sdl_displayindex.IsValid( ) ? sdl_displayindex.GetInt( ) : 0;
-
-	SDL_DisplayMode mode;
-	SDL_GetCurrentDisplayMode( displayindex, &mode );
-
-	const int wide = mode.w;
-	const int tall = mode.h;
-
-	CenterX = ( wide - width ) / 2;
-	CenterY = ( tall - height ) / 2;
-	CenterX = ( CenterX < 0 ) ? 0 : CenterX;
-	CenterY = ( CenterY < 0 ) ? 0 : CenterY;
-
-	// tweak the x and w positions if the user species them on the command-line
-	CenterX = CommandLine( )->ParmValue( "-x", CenterX );
-	CenterY = CommandLine( )->ParmValue( "-y", CenterY );
-
-	// also check for the negated form (since it is hard to say "-x -1000")
-	int negx = CommandLine( )->ParmValue( "-negx", 0 );
-	if ( negx > 0 ) CenterX = -negx;
-	int negy = CommandLine( )->ParmValue( "-negy", 0 );
-	if ( negy > 0 ) CenterY = -negy;
-
-	SDL_Rect rect = { 0, 0, 0, 0 };
-	SDL_GetDisplayBounds( displayindex, &rect );
-
-	CenterX += rect.x;
-	CenterY += rect.y;
-
-	game->SetWindowXY( CenterX, CenterY );
-	g_pLauncherMgr->MoveWindow( CenterX, CenterY );
-#else
+// #if defined( USE_SDL )
+// 	// Get the displayindex, and center our window on that display.
+// 	static ConVarRef sdl_displayindex( "sdl_displayindex" );
+// 	int		 displayindex = sdl_displayindex.IsValid( ) ? sdl_displayindex.GetInt( ) : 0;
+//
+// 	SDL_DisplayMode mode;
+// 	SDL_GetCurrentDisplayMode( displayindex, &mode );
+//
+// 	const int wide = mode.w;
+// 	const int tall = mode.h;
+//
+// 	CenterX = ( wide - width ) / 2;
+// 	CenterY = ( tall - height ) / 2;
+// 	CenterX = ( CenterX < 0 ) ? 0 : CenterX;
+// 	CenterY = ( CenterY < 0 ) ? 0 : CenterY;
+//
+// 	// tweak the x and w positions if the user species them on the command-line
+// 	CenterX = CommandLine( )->ParmValue( "-x", CenterX );
+// 	CenterY = CommandLine( )->ParmValue( "-y", CenterY );
+//
+// 	// also check for the negated form (since it is hard to say "-x -1000")
+// 	int negx = CommandLine( )->ParmValue( "-negx", 0 );
+// 	if ( negx > 0 ) CenterX = -negx;
+// 	int negy = CommandLine( )->ParmValue( "-negy", 0 );
+// 	if ( negy > 0 ) CenterY = -negy;
+//
+// 	SDL_Rect rect = { 0, 0, 0, 0 };
+// 	SDL_GetDisplayBounds( displayindex, &rect );
+//
+// 	CenterX += rect.x;
+// 	CenterY += rect.y;
+//
+// 	game->SetWindowXY( CenterX, CenterY );
+// 	g_pLauncherMgr->MoveWindow( CenterX, CenterY );
+// #else
 	if ( IsPC( ) ) {
 		// In windowed mode go through game->GetDesktopInfo because system metrics change
 		// when going fullscreen vs windowed.
@@ -1265,10 +1108,6 @@ void CVideoMode_Common::CenterEngineWindow( void *hWndCenter, int width, int hei
 		CenterY = 0;
 	}
 
-	if ( m_bVROverride ) {
-		CenterX = m_nVROverrideX;
-		CenterY = m_nVROverrideY;
-	}
 
 	// tweak the x and w positions if the user species them on the command-line
 	CenterX = CommandLine( )->ParmValue( "-x", CenterX );
@@ -1277,7 +1116,7 @@ void CVideoMode_Common::CenterEngineWindow( void *hWndCenter, int width, int hei
 	game->SetWindowXY( CenterX, CenterY );
 
 	SetWindowPos( ( HWND )hWndCenter, NULL, CenterX, CenterY, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_SHOWWINDOW | SWP_DRAWFRAME );
-#endif
+// #endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1360,49 +1199,49 @@ void CVideoMode_Common::BlitHiLoScreenBuffersTo16Bit( void )
 	pRenderContext->Viewport( oldX, oldY, oldW, oldH );
 }
 
-void GetCubemapOffset( CubeMapFaceIndex_t faceIndex, int &x, int &y, int &faceDim )
+void GetCubemapOffset( int &x, int &y, int &faceDim )
 {
-	int fbWidth, fbHeight;
-	materials->GetBackBufferDimensions( fbWidth, fbHeight );
-
-	if ( fbWidth * 4 > fbHeight * 3 ) faceDim = fbHeight / 3;
-	else faceDim = fbWidth / 4;
-
-	switch ( faceIndex ) {
-		case CUBEMAP_FACE_RIGHT:
-			x = 2;
-			y = 1;
-			break;
-		case CUBEMAP_FACE_LEFT:
-			x = 0;
-			y = 1;
-			break;
-		case CUBEMAP_FACE_BACK:
-			x = 1;
-			y = 1;
-			break;
-		case CUBEMAP_FACE_FRONT:
-			x = 3;
-			y = 1;
-			break;
-		case CUBEMAP_FACE_UP:
-			x = 2;
-			y = 0;
-			break;
-		case CUBEMAP_FACE_DOWN:
-			x = 2;
-			y = 2;
-			break;
-			NO_DEFAULT
-	}
-	x *= faceDim;
-	y *= faceDim;
+	// int fbWidth, fbHeight;
+	// materials->GetBackBufferDimensions( fbWidth, fbHeight );
+	//
+	// if ( fbWidth * 4 > fbHeight * 3 ) faceDim = fbHeight / 3;
+	// else faceDim = fbWidth / 4;
+	//
+	// switch ( faceIndex ) {
+	// 	case CUBEMAP_FACE_RIGHT:
+	// 		x = 2;
+	// 		y = 1;
+	// 		break;
+	// 	case CUBEMAP_FACE_LEFT:
+	// 		x = 0;
+	// 		y = 1;
+	// 		break;
+	// 	case CUBEMAP_FACE_BACK:
+	// 		x = 1;
+	// 		y = 1;
+	// 		break;
+	// 	case CUBEMAP_FACE_FRONT:
+	// 		x = 3;
+	// 		y = 1;
+	// 		break;
+	// 	case CUBEMAP_FACE_UP:
+	// 		x = 2;
+	// 		y = 0;
+	// 		break;
+	// 	case CUBEMAP_FACE_DOWN:
+	// 		x = 2;
+	// 		y = 2;
+	// 		break;
+	// 		NO_DEFAULT
+	// }
+	// x *= faceDim;
+	// y *= faceDim;
 }
 
 //-----------------------------------------------------------------------------
 // Takes a snapshot to PFM
 //-----------------------------------------------------------------------------
-void CVideoMode_Common::TakeSnapshotPFMRect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight, CubeMapFaceIndex_t faceIndex )
+void CVideoMode_Common::TakeSnapshotPFMRect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight )
 {
 	if ( IsX360( ) ) {
 		// FIXME: this breaks in 480p due to (at least) the multisampled depth buffer (need to cache, clear and restore the depth target)
@@ -1441,7 +1280,7 @@ void CVideoMode_Common::TakeSnapshotPFMRect( const char *pFilename, int x, int y
 	pRenderContext->Viewport( 0, 0, scrw, scrh );
 
 	int offsetX, offsetY, faceDim;
-	GetCubemapOffset( faceIndex, offsetX, offsetY, faceDim );
+	GetCubemapOffset( offsetX, offsetY, faceDim );
 	pRenderContext->DrawScreenSpaceRectangle( materials->FindMaterial( "dev/copyfullframefb", "" ), offsetX, offsetY, faceDim, faceDim, 0, 0, w - 1, h - 1, scrw, scrh );
 
 	// Restore the render target.
@@ -1476,17 +1315,17 @@ void CVideoMode_Common::TakeSnapshotPFMRect( const char *pFilename, int x, int y
 //-----------------------------------------------------------------------------
 // Takes a snapshot
 //-----------------------------------------------------------------------------
-void CVideoMode_Common::TakeSnapshotTGARect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight, bool bPFM, CubeMapFaceIndex_t faceIndex )
+void CVideoMode_Common::TakeSnapshotTGARect( const char *pFilename, int x, int y, int w, int h, int resampleWidth, int resampleHeight )
 {
 	if ( IsX360( ) ) {
 		Assert( 0 );
 		return;
 	}
 
-	if ( bPFM ) {
-		TakeSnapshotPFMRect( pFilename, x, y, w, h, resampleWidth, resampleHeight, faceIndex );
-		return;
-	}
+	// if ( bPFM ) {
+	// 	TakeSnapshotPFMRect( pFilename, x, y, w, h, resampleWidth, resampleHeight );
+	// 	return;
+	// }
 
 	// bitmap bits
 	uint8 *pImage  = new uint8[ w * h * 4 ];
@@ -1816,6 +1655,10 @@ private:
 	virtual void ReleaseFullScreen( void );
 	virtual void ChangeDisplaySettingsToFullscreen( int nWidth, int nHeight, int nBPP );
 
+public:
+	void ReadScreenPixels( int x, int y, int w, int h, void *pBuffer ) override {}
+
+private:
 #ifdef WIN32
 	int m_nLastCDSWidth;
 	int m_nLastCDSHeight;
@@ -2063,7 +1906,6 @@ void CVideoMode_MaterialSystem::ChangeDisplaySettingsToFullscreen( int nWidth, i
 
 	if ( IsWindowedMode( ) ) return;
 
-#if defined( WIN32 ) && !defined( USE_SDL )
 	DEVMODE dm;
 	memset( &dm, 0, sizeof( dm ) );
 
@@ -2082,8 +1924,12 @@ void CVideoMode_MaterialSystem::ChangeDisplaySettingsToFullscreen( int nWidth, i
 
 	#if defined( IS_WINDOWS_PC )
 	DEVMODE dmCurrent;
-	if ( EnumDisplaySettings( materials->GetDisplayDeviceName( ), ENUM_CURRENT_SETTINGS, &dmCurrent ) && dmCurrent.dmBitsPerPel == dm.dmBitsPerPel && dmCurrent.dmPelsWidth == dm.dmPelsWidth && dmCurrent.dmPelsHeight == dm.dmPelsHeight
-	     && ( ( dm.dmFields & DM_DISPLAYFREQUENCY ) == 0 || dmCurrent.dmDisplayFrequency == dm.dmDisplayFrequency ) ) {
+	if ( EnumDisplaySettings( materials->GetDisplayDeviceName( ), ENUM_CURRENT_SETTINGS, &dmCurrent )
+			&& dmCurrent.dmBitsPerPel == dm.dmBitsPerPel
+			&& dmCurrent.dmPelsWidth == dm.dmPelsWidth
+			&& dmCurrent.dmPelsHeight == dm.dmPelsHeight
+	     && ( ( dm.dmFields & DM_DISPLAYFREQUENCY ) == 0 || dmCurrent.dmDisplayFrequency == dm.dmDisplayFrequency ) )
+	{
 		return;
 	}
 	#endif
@@ -2093,37 +1939,26 @@ void CVideoMode_MaterialSystem::ChangeDisplaySettingsToFullscreen( int nWidth, i
 	m_nLastCDSWidth	 = nWidth;
 	m_nLastCDSHeight = nHeight;
 	m_nLastCDSBPP	 = nBPP;
-	// m_nLastCDSFreq	 = freq;
-
-	ChangeDisplaySettingsEx( materials->GetDisplayDeviceName( ), &dm, NULL, CDS_FULLSCREEN, NULL );
-#elif defined( USE_SDL )
-	g_pLauncherMgr->SetWindowFullScreen( true, nWidth, nHeight );
-#else
-	if ( !HushAsserts( ) ) Assert( !"Impl me" );
-#endif
 }
 
 void CVideoMode_MaterialSystem::ReadScreenPixels( int x, int y, int w, int h, void *pBuffer, ImageFormat format )
 {
-	// if ( !g_LostVideoMemory ) {
-	// 	bool bReadPixelsFromFrontBuffer = g_pMaterialSystemHardwareConfig->ReadPixelsFromFrontBuffer( );
-	// 	if ( bReadPixelsFromFrontBuffer ) Shader_SwapBuffers( );
-	//
-	// 	CMatRenderContextPtr pRenderContext( materials );
-	//
-	// 	Rect_t rect;
-	// 	rect.x	    = x;
-	// 	rect.y	    = y;
-	// 	rect.width  = w;
-	// 	rect.height = h;
-	//
-	// 	pRenderContext->ReadPixelsAndStretch( &rect, &rect, ( unsigned char * )pBuffer, format, w * ImageLoader::SizeInBytes( format ) );
-	//
-	// 	if ( bReadPixelsFromFrontBuffer ) Shader_SwapBuffers( );
-	// } else {
-	// int nBytes = ImageLoader::GetMemRequired( w, h, 1, format, false );
-	// memset( pBuffer, 0, nBytes );
-	// }
+	bool bReadPixelsFromFrontBuffer = g_pMaterialSystemHardwareConfig->ReadPixelsFromFrontBuffer( );
+
+	auto Shader_SwapBuffers = []{};
+	if ( bReadPixelsFromFrontBuffer ) Shader_SwapBuffers( );
+
+	CMatRenderContextPtr pRenderContext( materials );
+	Rect_t		     rect;
+	rect.x	    = x;
+	rect.y	    = y;
+	rect.width  = w;
+	rect.height = h;
+
+	pRenderContext->ReadPixelsAndStretch( &rect, &rect, ( unsigned char * )pBuffer, format, w * ImageLoader::SizeInBytes( format ) );
+
+	int nBytes = ImageLoader::GetMemRequired( w, h, 1, format, false );
+	memset( pBuffer, 0, nBytes );
 }
 
 //-----------------------------------------------------------------------------
@@ -2134,7 +1969,7 @@ IVideoMode *videomode = ( IVideoMode * )NULL;
 
 void VideoMode_Create( )
 {
-	videomode = new CVideoMode_MaterialSystem;
+	if (!videomode) videomode = new CVideoMode_MaterialSystem;
 	Assert( videomode );
 }
 

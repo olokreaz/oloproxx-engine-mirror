@@ -90,8 +90,16 @@ function ( target_version tget NAME MAJOR MINOR PATCH )
 		"CONF_VERSION_${NAME}_MAJOR=${MAJOR}"
 		"CONF_VERSION_${NAME}_MINOR=${MINOR}"
 		"CONF_VERSION_${NAME}_PATCH=${PATCH}"
+		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
 		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
 		)
+	#	add_compile_definitions(
+	#		"CONF_VERSION_${NAME}_MAJOR=${MAJOR}"
+	#		"CONF_VERSION_${NAME}_MINOR=${MINOR}"
+	#		"CONF_VERSION_${NAME}_PATCH=${PATCH}"
+	#		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
+	#		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
+	#		)
 endfunction ()
 
 function ( copy_resource_dynamic SOURCE_DIR TARGET_DIR )

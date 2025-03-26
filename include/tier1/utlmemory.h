@@ -443,7 +443,7 @@ template< class T, class I > CUtlMemory< T, I >::CUtlMemory( int nGrowSize, int 
 	Assert( nGrowSize >= 0 );
 	if ( m_nAllocationCount ) {
 		UTLMEMORY_TRACK_ALLOC( );
-		MEM_ALLOC_CREDIT_CLASS( );
+		MEM_ALLOC_CREDIT_( "CUtlMemory" );
 		m_pMemory = ( T* )malloc( m_nAllocationCount * sizeof( T ) );
 	}
 }
@@ -736,12 +736,13 @@ template< class T, class I > void CUtlMemory< T, I >::Grow( int num )
 
 	UTLMEMORY_TRACK_ALLOC( );
 
+	const auto pzsTypeName = "CUtlMemory<>";
 	if ( m_pMemory ) {
-		MEM_ALLOC_CREDIT_CLASS( );
+		MEM_ALLOC_CREDIT_( pzsTypeName );
 		m_pMemory = ( T* )realloc( m_pMemory, m_nAllocationCount * sizeof( T ) );
 		Assert( m_pMemory );
 	} else {
-		MEM_ALLOC_CREDIT_CLASS( );
+		MEM_ALLOC_CREDIT_( pzsTypeName );
 		m_pMemory = ( T* )malloc( m_nAllocationCount * sizeof( T ) );
 		Assert( m_pMemory );
 	}

@@ -50,10 +50,12 @@
 #endif
 
 #include "common.h"
+#include <eiface.h>
 #include <filesystem.h>
 #include <qlimits.h>
 
 #include <steam/steam_api.h>
+
 #include <windows.h>
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -83,6 +85,8 @@ static void	  posix_signal_handler( int i ) { siglongjmp( g_mark, -1 ); }
 	#define DO_CATCH catch ( ... )
 
 #endif	  // POSIX
+
+IServerGameDLL *serverGameDLL;
 
 extern "C" void __cdecl FailSafe( unsigned int uStructuredExceptionCode, struct _EXCEPTION_POINTERS *pExceptionInfo )
 {
@@ -399,8 +403,8 @@ uint8		  g_eSteamLoginFailure = 0;
 bool		  g_bV3SteamInterface  = false;
 CreateInterfaceFn g_AppSystemFactory   = NULL;
 
-static bool s_bIsDedicated	 = false;
-ConVar	   *sv_noclipduringpause = NULL;
+static bool s_bIsDedicated = false;
+// ConVar	   *sv_noclipduringpause = NULL;
 
 // Special mode where the client uses a console window and has no graphics. Useful for stress-testing a server
 // without having to round up 32 people.
@@ -1163,7 +1167,7 @@ int Sys_InitGame( CreateInterfaceFn appSystemFactory, const char *pBaseDir, void
 
 	Sys_InitMemory( );
 
-	Host_Init( s_bIsDedicated ), Host_Shutdown( );
+	Host_Init( s_bIsDedicated );
 
 	if ( !host_initialized ) return 0;
 
@@ -1230,16 +1234,8 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 
 		// Scan for most recent version the game DLL understands.
 		for ( ;; ) {
-			// char archVersion[ 64 ];
-			// V_sprintf_safe( archVersion, "ServerGameDLL%03d", g_iServerGameDLLVersion );
-			// serverGameDLL = ( IServerGameDLL * )g_ServerFactory( archVersion, NULL );
-			// if ( serverGameDLL ) break;
-			// --g_iServerGameDLLVersion;
-			// if ( g_iServerGameDLLVersion < 4 ) {
-			// 	g_iServerGameDLLVersion = 0;
-			// 	Msg( "Could not get IServerGameDLL interface from library %s", szDllFilename );
-			// 	goto IgnoreThisDLL;
-			// }
+			serverGameDLL = ( IServerGameDLL * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEDLL, NULL );
+			if ( serverGameDLL ) break;
 		}
 
 		// serverGameEnts = ( IServerGameEnts * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEENTS, NULL );
@@ -1299,8 +1295,7 @@ void LoadEntityDLLs( const char *szBaseDir, bool bIsServerOnly )
 	gmodinfo.svonly	 = true;
 
 	// Run through all DLLs found in the extension DLL directory
-	g_GameDLL	     = NULL;
-	sv_noclipduringpause = NULL;
+	g_GameDLL = NULL;
 
 	// Listing file for this game.
 	KeyValues *modinfo = new KeyValues( "modinfo" );
@@ -1319,8 +1314,7 @@ void LoadEntityDLLs( const char *szBaseDir, bool bIsServerOnly )
 	// Load the game .dll
 	LoadThisDll( "server" DLL_EXT_STRING, bIsServerOnly );
 
-	// if ( serverGameDLL )
-	// 	Msg( "server%s loaded for \"%s\"\n", DLL_EXT_STRING, ( char * )serverGameDLL->GetGameDescription( ) );
+	if ( serverGameDLL ) Msg( "server%s loaded for \"%s\"\n", DLL_EXT_STRING, ( char * )serverGameDLL->GetGameDescription( ) );
 }
 
 //-----------------------------------------------------------------------------
@@ -1595,11 +1589,10 @@ void UnloadEntityDLLs( void )
 
 	// Unlink the cvars associated with game DLL
 	FileSystem_UnloadModule( g_GameDLL );
-	g_GameDLL = NULL;
-	// serverGameDLL	     = NULL;
+	g_GameDLL     = NULL;
+	serverGameDLL = NULL;
 	// serverGameEnts	     = NULL;
 	// serverGameClients    = NULL;
-	sv_noclipduringpause = NULL;
 }
 
 CON_COMMAND( star_memory, "Dump memory stats" )
@@ -1673,3 +1666,132 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 	errorText.BuildComment( pchSysErrorText, bRealCrash );
 #endif
 }
+
+// #pragma optimize( "g", off )
+// static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
+// {
+// 	CSysModule *pDLL = NULL;
+//
+// 	// check signature, don't let users with modified binaries connect to secure servers, they will get VAC banned
+// 	if ( !Host_AllowLoadModule( szDllFilename, "GAMEBIN", true, bIsServerOnly ) ) {
+// 		// not supposed to load this but we will anyway
+// 		Host_DisallowSecureServers( );
+// 		Host_AllowLoadModule( szDllFilename, "GAMEBIN", true, bIsServerOnly );
+// 	}
+// 	// Load DLL, ignore if cannot
+// 	// ensures that the game.dll is running under Steam
+// 	// this will have to be undone when we want mods to be able to run
+// 	if ( ( pDLL = g_pFileSystem->LoadModule( szDllFilename, "GAMEBIN", false ) ) == NULL ) {
+// 		ConMsg( "Failed to load %s\n", szDllFilename );
+// 		goto IgnoreThisDLL;
+// 	}
+//
+// 	// Load interface factory and any interfaces exported by the game .dll
+// 	g_iServerGameDLLVersion = 0;
+// 	g_ServerFactory		= Sys_GetFactory( pDLL );
+// 	if ( g_ServerFactory ) {
+// 		// Figure out latest version we understand
+// 		g_iServerGameDLLVersion = INTERFACEVERSION_SERVERGAMEDLL_INT;
+//
+// 		// Scan for most recent version the game DLL understands.
+// 		for ( ;; ) {
+// 			char archVersion[ 64 ];
+// 			V_sprintf_safe( archVersion, "ServerGameDLL%03d", g_iServerGameDLLVersion );
+// 			serverGameDLL = ( IServerGameDLL * )g_ServerFactory( archVersion, NULL );
+// 			if ( serverGameDLL ) break;
+// 			--g_iServerGameDLLVersion;
+// 			if ( g_iServerGameDLLVersion < 4 ) {
+// 				g_iServerGameDLLVersion = 0;
+// 				Msg( "Could not get IServerGameDLL interface from library %s", szDllFilename );
+// 				goto IgnoreThisDLL;
+// 			}
+// 		}
+//
+// 		serverGameEnts = ( IServerGameEnts * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEENTS, NULL );
+// 		if ( !serverGameEnts ) {
+// 			ConMsg( "Could not get IServerGameEnts interface from library %s", szDllFilename );
+// 			goto IgnoreThisDLL;
+// 		}
+//
+// 		serverGameClients = ( IServerGameClients * )g_ServerFactory( INTERFACEVERSION_SERVERGAMECLIENTS, NULL );
+// 		if ( serverGameClients ) {
+// 			g_iServerGameClientsVersion = 4;
+// 		} else {
+// 			// Try the previous version.
+// 			const char *pINTERFACEVERSION_SERVERGAMECLIENTS_V3 = "ServerGameClients003";
+// 			serverGameClients				   = ( IServerGameClients * )g_ServerFactory( pINTERFACEVERSION_SERVERGAMECLIENTS_V3, NULL );
+// 			if ( serverGameClients ) {
+// 				g_iServerGameClientsVersion = 3;
+// 			} else {
+// 				ConMsg( "Could not get IServerGameClients interface from library %s", szDllFilename );
+// 				goto IgnoreThisDLL;
+// 			}
+// 		}
+// 		serverGameDirector = ( IHLTVDirector * )g_ServerFactory( INTERFACEVERSION_HLTVDIRECTOR, NULL );
+// 		if ( !serverGameDirector ) {
+// 			ConMsg( "Could not get IHLTVDirector interface from library %s", szDllFilename );
+// 			// this is not a critical
+// 		}
+//
+// 		serverGameTags = ( IServerGameTags * )g_ServerFactory( INTERFACEVERSION_SERVERGAMETAGS, NULL );
+// 		// Possible that this is NULL - optional interface
+// 	} else {
+// 		ConMsg( "Could not find factory interface in library %s", szDllFilename );
+// 		goto IgnoreThisDLL;
+// 	}
+//
+// 	g_GameDLL = pDLL;
+// 	return true;
+//
+// IgnoreThisDLL:
+// 	if ( pDLL != NULL ) {
+// 		g_pFileSystem->UnloadModule( pDLL );
+// 		serverGameDLL	  = NULL;
+// 		serverGameEnts	  = NULL;
+// 		serverGameClients = NULL;
+// 	}
+// 	return false;
+// }
+// #pragma optimize( "", on )
+
+//
+// Scan DLL directory, load all DLLs that conform to spec.
+//
+// void LoadEntityDLLs( const char *szBaseDir, bool bIsServerOnly )
+// {
+// 	memset( &gmodinfo, 0, sizeof( modinfo_t ) );
+// 	gmodinfo.version = 1;
+// 	gmodinfo.svonly	 = true;
+//
+// 	// Run through all DLLs found in the extension DLL directory
+// 	g_GameDLL	     = NULL;
+// 	sv_noclipduringpause = NULL;
+//
+// 	// Listing file for this game.
+// 	KeyValues *modinfo = new KeyValues( "modinfo" );
+// 	MEM_ALLOC_CREDIT( );
+// 	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) ) {
+// 		Q_strncpy( gmodinfo.szInfo, modinfo->GetString( "url_info" ), sizeof( gmodinfo.szInfo ) );
+// 		Q_strncpy( gmodinfo.szDL, modinfo->GetString( "url_dl" ), sizeof( gmodinfo.szDL ) );
+// 		gmodinfo.version = modinfo->GetInt( "version" );
+// 		gmodinfo.size	 = modinfo->GetInt( "size" );
+// 		gmodinfo.svonly	 = modinfo->GetInt( "svonly" ) ? true : false;
+// 		gmodinfo.cldll	 = modinfo->GetInt( "cldll" ) ? true : false;
+// 		Q_strncpy( gmodinfo.szHLVersion, modinfo->GetString( "hlversion" ), sizeof( gmodinfo.szHLVersion ) );
+// 	}
+// 	modinfo->deleteThis( );
+//
+// 	// Load the game .dll
+// 	LoadThisDll( "server" DLL_EXT_STRING, bIsServerOnly );
+//
+// 	if ( serverGameDLL ) Msg( "server%s loaded for \"%s\"\n", DLL_EXT_STRING, ( char * )serverGameDLL->GetGameDescription( ) );
+// }
+
+void ServerDLL_Unload( ) {}
+bool ServerDLL_Load( bool )
+{
+
+	LoadEntityDLLs( GetBaseDirectory( ), false );
+	return true;
+}
+void SV_ShutdownGameDLL( ) {}

@@ -2,11 +2,11 @@
 
 #include "tier2/tier2.h"
 
+#include "vulkansystem/ivulkansystem.h"
+#include <stdexcept>
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "memdbgon.h"
-#include "vulkansystem/ivulkansystem.h"
-
-#include <stdexcept>
 
 class CMaterialSystem : public CTier2AppSystem< IMaterialSystem >
 {
@@ -195,8 +195,8 @@ void CMaterialSystem::Disconnect( ) { BaseClass::Disconnect( ); }
 CreateInterfaceFn	       CMaterialSystem::Init( const char* pShaderAPIDLL, IMaterialProxyFactory* pMaterialProxyFactory, CreateInterfaceFn fileSystemFactory, CreateInterfaceFn cvarFactory ) { throw std::logic_error( "Not implemented" ); }
 void			       CMaterialSystem::SetShaderAPI( const char* pShaderAPIDLL ) { throw std::logic_error( "Not implemented" ); }
 void			       CMaterialSystem::SetAdapter( int nAdapter, int nFlags ) { throw std::logic_error( "Not implemented" ); }
-void			       CMaterialSystem::ModInit( ) { throw std::logic_error( "Not implemented" ); }
-void			       CMaterialSystem::ModShutdown( ) { throw std::logic_error( "Not implemented" ); }
+void			       CMaterialSystem::ModInit( ) {}
+void			       CMaterialSystem::ModShutdown( ) {}
 void			       CMaterialSystem::SetThreadMode( MaterialThreadMode_t mode, int nServiceThread ) { throw std::logic_error( "Not implemented" ); }
 MaterialThreadMode_t	       CMaterialSystem::GetThreadMode( ) { throw std::logic_error( "Not implemented" ); }
 bool			       CMaterialSystem::IsRenderThreadSafe( ) { throw std::logic_error( "Not implemented" ); }
@@ -206,7 +206,7 @@ bool			       CMaterialSystem::UpdateConfig( bool bForceUpdate ) { throw std::lo
 bool			       CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t& config, bool bForceUpdate ) { throw std::logic_error( "Not implemented" ); }
 const MaterialSystem_Config_t& CMaterialSystem::GetCurrentConfigForVideoCard( ) const { throw std::logic_error( "Not implemented" ); }
 bool			       CMaterialSystem::GetRecommendedConfigurationInfo( int nDXLevel, KeyValues* pKeyValues ) { throw std::logic_error( "Not implemented" ); }
-int			       CMaterialSystem::GetDisplayAdapterCount( ) const { throw std::logic_error( "Not implemented" ); }
+int			       CMaterialSystem::GetDisplayAdapterCount( ) const { return m_pVulkanSystem->GetAdapterCount( ); }
 
 int CMaterialSystem::GetCurrentAdapter( ) const { return m_pVulkanSystem->GetCurrentAdapter( ); }
 
@@ -223,9 +223,9 @@ void					  CMaterialSystem::GetDXLevelDefaults( uint& max_dxlevel, uint& recomme
 void					  CMaterialSystem::GetBackBufferDimensions( int& width, int& height ) const { throw std::logic_error( "Not implemented" ); }
 ImageFormat				  CMaterialSystem::GetBackBufferFormat( ) const { throw std::logic_error( "Not implemented" ); }
 bool					  CMaterialSystem::SupportsHDRMode( HDRType_t nHDRModede ) { throw std::logic_error( "Not implemented" ); }
-bool					  CMaterialSystem::AddView( void* hwnd ) { throw std::logic_error( "Not implemented" ); }
-void					  CMaterialSystem::RemoveView( void* hwnd ) { throw std::logic_error( "Not implemented" ); }
-void					  CMaterialSystem::SetView( void* hwnd ) { throw std::logic_error( "Not implemented" ); }
+bool					  CMaterialSystem::AddView( void* hwnd ) { return false; }
+void					  CMaterialSystem::RemoveView( void* hwnd ) {}
+void					  CMaterialSystem::SetView( void* hwnd ) {}
 void					  CMaterialSystem::BeginFrame( float frameTime ) { throw std::logic_error( "Not implemented" ); }
 void					  CMaterialSystem::EndFrame( ) { throw std::logic_error( "Not implemented" ); }
 void					  CMaterialSystem::Flush( bool flushHardware ) { throw std::logic_error( "Not implemented" ); }
@@ -312,7 +312,7 @@ bool		    CMaterialSystem::SupportsFetch4( ) { throw std::logic_error( "Not impl
 IMatRenderContext*  CMaterialSystem::CreateRenderContext( MaterialContextType_t type ) { throw std::logic_error( "Not implemented" ); }
 IMatRenderContext*  CMaterialSystem::SetRenderContext( IMatRenderContext* ) { throw std::logic_error( "Not implemented" ); }
 bool		    CMaterialSystem::SupportsCSAAMode( int nNumSamples, int nQualityLevel ) { throw std::logic_error( "Not implemented" ); }
-void		    CMaterialSystem::RemoveModeChangeCallBack( ModeChangeCallbackFunc_t func ) { throw std::logic_error( "Not implemented" ); }
+void		    CMaterialSystem::RemoveModeChangeCallBack( ModeChangeCallbackFunc_t func ) {}
 IMaterial*	    CMaterialSystem::FindProceduralMaterial( const char* pMaterialName, const char* pTextureGroupName, KeyValues* pVMTKeyValues ) { throw std::logic_error( "Not implemented" ); }
 ImageFormat	    CMaterialSystem::GetNullTextureFormat( ) { throw std::logic_error( "Not implemented" ); }
 void		    CMaterialSystem::AddTextureAlias( const char* pAlias, const char* pRealName ) { throw std::logic_error( "Not implemented" ); }
@@ -327,7 +327,11 @@ bool		    CMaterialSystem::AllowThreading( bool bAllow, int nServiceThread ) { t
 IMaterial*	    CMaterialSystem::FindMaterialEx( const char* pMaterialName, const char* pTextureGroupName, int nContext, bool complain, const char* pComplainPrefix ) { throw std::logic_error( "Not implemented" ); }
 void		    CMaterialSystem::SetRenderTargetFrameBufferSizeOverrides( int nWidth, int nHeight ) { throw std::logic_error( "Not implemented" ); }
 void		    CMaterialSystem::GetRenderTargetFrameBufferDimensions( int& nWidth, int& nHeight ) { throw std::logic_error( "Not implemented" ); }
-char*		    CMaterialSystem::GetDisplayDeviceName( ) const { throw std::logic_error( "Not implemented" ); }
+char*		    CMaterialSystem::GetDisplayDeviceName( ) const
+{
+
+}
+
 ITexture*	    CMaterialSystem::CreateTextureFromBits( int w, int h, int mips, ImageFormat fmt, int srcBufferSize, byte* srcBits ) { throw std::logic_error( "Not implemented" ); }
 void		    CMaterialSystem::OverrideRenderTargetAllocation( bool rtAlloc ) { throw std::logic_error( "Not implemented" ); }
 ITextureCompositor* CMaterialSystem::NewTextureCompositor( int w, int h, const char* pCompositeName, int nTeamNum, uint64 randomSeed, KeyValues* stageDesc, uint32 texCompositeCreateFlags ) { throw std::logic_error( "Not implemented" ); }

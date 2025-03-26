@@ -153,7 +153,7 @@ bool CEngine::FilterTime( float dt )
 {
 	m_flMinFrameTime = 0.0f;
 
-	float fps = 400;
+	float fps = 240.0f;
 	if ( fps > 0.0f ) {
 		// Limit fps to withing tolerable range
 		//		fps = max( MIN_FPS, fps ); // red herring - since we're only checking if dt < 1/fps, clamping against MIN_FPS has no effect
@@ -177,6 +177,7 @@ bool CEngine::FilterTime( float dt )
 //-----------------------------------------------------------------------------
 void CEngine::Frame( void )
 {
+	ZoneScoped;
 	// yield the CPU for a little while when paused, minimized, or not the focus
 	// FIXME:  Move this to main windows message pump?
 	if ( IsPC( ) && !game->IsActiveApp( ) ) {
@@ -228,7 +229,8 @@ void CEngine::Frame( void )
 			// to avoid wasting power and to let other threads/processes run.
 			// Calculate how long we need to wait.
 			int nSleepMS = ( int )( ( m_flMinFrameTime - m_flFrameTime ) * 1000 - fBusyWaitMS );
-			if ( nSleepMS > 0 ) ThreadSleep( nSleepMS );
+			if ( nSleepMS > 0 )
+				ThreadSleep( nSleepMS );
 
 			// Go back to the top of the loop and see if it is time yet.
 		} else {
@@ -253,9 +255,9 @@ void CEngine::Frame( void )
 		if ( bReportingSyncOpens ) pSyncReportConVar->SetValue( reportLevel );
 	}
 
-#ifdef VPROF_ENABLED
-	PreUpdateProfile( m_flFrameTime );
-#endif
+	// #ifdef VPROF_ENABLED
+	// 	PreUpdateProfile( m_flFrameTime );
+	// #endif
 
 	// Reset swallowed time...
 	m_flFilteredTime = 0.0f;
@@ -263,9 +265,9 @@ void CEngine::Frame( void )
 	ClientDLL_FrameStageNotify( FRAME_START );
 	ETWRenderFrameMark( false );
 
-#ifdef VPROF_ENABLED
-	PostUpdateProfile( );
-#endif
+	// #ifdef VPROF_ENABLED
+	// 	PostUpdateProfile( );
+	// #endif
 	TelemetryTick( );
 
 	{				      // profile scope

@@ -20,6 +20,9 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+#include <toolframework/itoolframework.h>
+#include <toolframework/itoolsystem.h>
+
 enum KeyUpTarget_t
 {
 	KEY_UP_ANYTARGET = 0,
@@ -453,8 +456,8 @@ static bool FilterTrappedKey( ButtonCode_t code, bool bDown )
 //-----------------------------------------------------------------------------
 static bool HandleToolKey( const InputEvent_t &event )
 {
-	// IToolSystem *toolsys = toolframework->GetTopmostTool();
-	// return toolsys && toolsys->TrapKey( (ButtonCode_t)event.m_nData, ( event.m_nType != IE_ButtonReleased ) );
+	IToolSystem *toolsys = /*toolframework->GetTopmostTool( );*/ nullptr;
+	return toolsys && toolsys->TrapKey( ( ButtonCode_t )event.m_nData, ( event.m_nType != IE_ButtonReleased ) );
 }
 
 #endif	  // !SWDS
@@ -619,10 +622,10 @@ void Key_Event( const InputEvent_t &event )
 	// EngineVGui()->UpdateButtonState( event );
 
 	// Let tools have a whack at keys
-	if ( FilterKey( event, KEY_UP_TOOLS, HandleToolKey ) ) return;
-
-	// Let vgui have a whack at keys
-	if ( FilterKey( event, KEY_UP_VGUI, HandleVGuiKey ) ) return;
+	// if ( FilterKey( event, KEY_UP_TOOLS, HandleToolKey ) ) return;
+	//
+	// // Let vgui have a whack at keys
+	// if ( FilterKey( event, KEY_UP_VGUI, HandleVGuiKey ) ) return;
 
 	// Let the client have a whack at keys
 	if ( FilterKey( event, KEY_UP_CLIENT, HandleClientKey ) ) return;

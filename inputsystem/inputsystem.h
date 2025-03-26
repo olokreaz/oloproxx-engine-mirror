@@ -93,11 +93,15 @@ public:
 	virtual ButtonCode_t	    VirtualKeyToButtonCode( int nVirtualKey ) const;
 	virtual int		    ButtonCodeToVirtualKey( ButtonCode_t code ) const;
 	virtual ButtonCode_t	    ScanCodeToButtonCode( int lParam ) const;
+	void			    CopyInputState( InputState_t *pDest, const InputState_t &src, bool bCopyEvents );
 	virtual void		    SleepUntilInput( int nMaxSleepTimeMS );
 	virtual int		    GetPollCount( ) const;
 	virtual void		    SetCursorPosition( int x, int y );
 
 	bool	     GetRawMouseAccumulators( int &accumX, int &accumY );
+	void	     UpdateMouseButtonState( int nButtonMask, ButtonCode_t dblClickCode = BUTTON_CODE_INVALID );
+	void	     PostButtonReleasedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode );
+	void	     UpdateMousePositionState( InputState_t &state, short x, short y );
 	virtual bool GetTouchAccumulators( int fingerId, float &dx, float &dy );
 
 	virtual void SetConsoleTextMode( bool bConsoleTextMode );
@@ -115,7 +119,22 @@ public:
 
 	int ComputeSampleTick( );
 
-	LRESULT CInputSystem::ChainWindowMessage( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam );
+	LRESULT ChainWindowMessage( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam );
+
+	void PostEvent( int nType, int nTick, int nData = 0, int nData2 = 0, int nData3 = 0 );
+	void PostButtonPressedEvent( InputEventType_t nType, int nTick, ButtonCode_t scanCode, ButtonCode_t virtualCode );
+
+	int ButtonMaskFromMouseWParam( WPARAM wParam, ButtonCode_t code = BUTTON_CODE_INVALID, bool bDown = false ) const;
+
+	enum
+	{
+		INPUT_STATE_QUEUED = 0,
+		INPUT_STATE_CURRENT,
+
+		INPUT_STATE_COUNT,
+	};
+
+	InputState_t m_InputState[ INPUT_STATE_COUNT ];
 
 	WNDPROC m_ChainedWndProc;
 	HWND	m_hAttachedHWnd;
@@ -148,7 +167,8 @@ public:
 	int    m_nControllerType[ MAX_JOYSTICKS + STEAM_CONTROLLER_MAX_COUNT ];
 	// raw mouse input
 	bool m_bRawInputSupported;
-	int  m_mouseRawAccumX, m_mouseRawAccumY;
+	int  m_mouseRawAccumX;
+	int  m_mouseRawAccumY;
 
 	CSysModule *m_pRawInputDLL;
 };

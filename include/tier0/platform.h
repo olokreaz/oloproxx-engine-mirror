@@ -186,6 +186,14 @@
 #define EVAL_IF	 if consteval
 #define NEVAL_IF if !consteval
 
+#define __CREATE_U64(U) U##ULL
+
+#ifdef  CONF_DEV
+#define MAKE_VERSION( major, minor, patch ) ( ( __CREATE_U64(major) << 48 ) | ( __CREATE_U64(minor) << 32 ) | __CREATE_U64(0) )
+#else
+	#define MAKE_VERSION( major, minor, patch ) ( ( __CREATE_U64( major ) << 48 ) | ( __CREATE_U64( minor ) << 32 ) | __CREATE_U64( patch ) )
+#endif
+
 typedef unsigned char uint8;
 typedef signed char   int8;
 

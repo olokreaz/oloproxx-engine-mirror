@@ -2854,7 +2854,8 @@ EFileCRCStatus CBaseFileSystem::CheckCachedFileHash( const char *pPathID, const 
 
 void CBaseFileSystem::EnableWhitelistFileTracking( bool bEnable, bool bCacheAllVPKHashes, bool bRecalculateAndCheckHashes )
 {
-	if ( IsX360( ) ) {
+	CONST_IF( IsX360( ) )
+	{
 		m_WhitelistFileTrackingEnabled = false;
 		return;
 	}

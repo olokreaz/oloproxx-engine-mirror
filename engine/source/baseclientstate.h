@@ -22,6 +22,8 @@
 #include <stdexcept>
 // #include "cl_bounded_cvars.h"
 
+#include <tracy/Tracy.hpp>
+
 // Only send this many requests before timing out.
 #define CL_CONNECTION_RETRIES 4
 
@@ -255,22 +257,35 @@ inline CBaseClientState::~CBaseClientState( )
 	//
 }
 
-inline bool		    CBaseClientState::ProcessConnectionlessPacket( struct netpacket_s *packet ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::ConnectionStart( ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::ConnectionClosing( const char *reason ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::ConnectionCrashed( const char *reason ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::FileReceived( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::FileRequested( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::FileDenied( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::FileSent( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-inline int		    CBaseClientState::GetDemoProtocolVersion( ) const { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::Clear( ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::FullConnect( netadr_t &adr ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::Connect( const char *adr, const char *pszSourceTag ) { throw std::logic_error( "Not implemented" ); }
-inline bool		    CBaseClientState::SetSignonState( int state, int count ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::Disconnect( const char *pszReason, bool bShowMainMenu ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::SendConnectPacket( int challengeNr, int authProtocol, uint64 unGSSteamID, bool bGSSecure ) { throw std::logic_error( "Not implemented" ); }
-inline void		    CBaseClientState::RunFrame( ) { throw std::logic_error( "Not implemented" ); }
+inline bool CBaseClientState::ProcessConnectionlessPacket( struct netpacket_s *packet ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::ConnectionStart( ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::ConnectionClosing( const char *reason ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::ConnectionCrashed( const char *reason ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::FileReceived( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::FileRequested( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::FileDenied( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::FileSent( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+inline int  CBaseClientState::GetDemoProtocolVersion( ) const { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::Clear( ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::FullConnect( netadr_t &adr ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::Connect( const char *adr, const char *pszSourceTag ) { throw std::logic_error( "Not implemented" ); }
+inline bool CBaseClientState::SetSignonState( int state, int count ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::Disconnect( const char *pszReason, bool bShowMainMenu ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::SendConnectPacket( int challengeNr, int authProtocol, uint64 unGSSteamID, bool bGSSecure ) { throw std::logic_error( "Not implemented" ); }
+inline void CBaseClientState::RunFrame( )
+{
+	ZoneScopedN( "CBaseClientState::RunFrame" );
+	// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s", __FUNCTION__ );
+
+	if ( ( m_nSignonState > SIGNONSTATE_NEW ) /*&& m_NetChannel && g_GameEventManager.HasClientListenersChanged()*/ ) {
+		// assemble a list of all events we listening to and tell the server
+		// CLC_ListenEvents msg;
+		// g_GameEventManager.WriteListenEventList( &msg );
+		// m_NetChannel->SendNetMsg( msg );
+	}
+
+	if ( m_nSignonState == SIGNONSTATE_CHALLENGE ) CheckForResend( );
+}
 inline void		    CBaseClientState::CheckForResend( ) { throw std::logic_error( "Not implemented" ); }
 inline bool		    CBaseClientState::LinkClasses( ) { throw std::logic_error( "Not implemented" ); }
 inline ClientClass	   *CBaseClientState::FindClientClass( const char *pClassName ) { throw std::logic_error( "Not implemented" ); }

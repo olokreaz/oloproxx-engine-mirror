@@ -20,7 +20,7 @@
 
 #include "appframework/IAppSystem.h"
 
-#define VULKAN_SYSTEM_INTERFACE_VERSION "VVulkanSystem001"
+#define VULKAN_SYSTEM_INTERFACE_VERSION "VulkanSystem"
 
 abstract_class IVulkanSystem : public IAppSystem
 {
@@ -33,4 +33,8 @@ public:
 
 	virtual int GetCurrentAdapter( )	= 0;
 	virtual int GetModeCount( int adapter ) = 0;
+	virtual int GetAdapterCount( )		= 0;
+
+	virtual void AttachToWindow( void* hwnd ) = 0;
+	virtual void DetachFromWindow( )	  = 0;
 };

@@ -48,14 +48,19 @@
 #include <steam/steam_api.h>
 #include <vstdlib/iprocessutils.h>
 
+#include "iconfig.h"
+
 #include <engine_launcher_api.h>
 #include <filesystem_init.h>
 
-// memdbgon must be the last include file in a .cpp file!!!
-#include "tier0/memdbgon.h"
 #include "vulkansystem/ivulkansystem.h"
 
 #include <materialsystem/imaterialsystem.h>
+
+#include <tracy/Tracy.hpp>
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include "tier0/memdbgon.h"
 
 static IEngineAPI* g_pEngineAPI;
 
@@ -353,6 +358,12 @@ void TryToLoadSteamOverlayDLL( )
 
 DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, char* lpCmdLine, int nCmdShow )
 {
+	TracyMessageL( "LauncherMain()" );
+
+	CommandLine( )->CreateCmdLine( IsPC( ) ? VCRHook_GetCommandLine( ) : lpCmdLine );
+
+	if ( CommandLine( )->FindParm( "--console" ) ) SetupWin32ConsoleIO( );
+
 	if ( Plat_IsInDebugSession( ) ) Msg( "Laucnhed in debug.\n" );
 
 	SetAppInstance( hInstance );
@@ -361,9 +372,8 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 
 	if ( !Plat_VerifyHardwareKey( ) ) return -1;
 
-	if ( !GrabSourceMutex( ) ) Error( "Another instance of Source is already running. Exiting...\n" );
+	if ( !GrabSourceMutex( ) ) Error( "Another instance of 'oloproxx' is already running. Shutting down..." );
 
-	CommandLine( )->CreateCmdLine( IsPC( ) ? VCRHook_GetCommandLine( ) : lpCmdLine );
 	// Figure out the directory the executable is running from
 	UTIL_ComputeBaseDir( );
 
@@ -382,23 +392,13 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 	CSteamApplication	steamApplication( &sourceSystems );
 	auto			nRetVal = steamApplication.Run( );
 
-	if constexpr ( IsPC( ) ) {
+	CONST_IF( IsPC( ) )
+	{
 		// shutdown winsock
 		int nError = ::WSACleanup( );
-		if ( nError ) Msg( "Warning! Failed to complete WSACleanup = 0x%x.\n", nError );
+		if ( nError ) Warning( "Warning! Failed to complete WSACleanup = 0x%x.\n", nError );
 	}
 	return nRetVal;
-}
-
-extern "C" BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved )
-{
-	switch ( ul_reason_for_call ) {
-		// case DLL_PROCESS_ATTACH: Msg( "DLL_PROCESS_ATTACH\n" ); break;
-		// case DLL_THREAD_ATTACH:	 Msg( "DLL_THREAD_ATTACH\n" ); break;
-		// case DLL_THREAD_DETACH:	 Msg( "DLL_THREAD_DETACH\n" ); break;
-		// case DLL_PROCESS_DETACH: Msg( "DLL_PROCESS_DETACH\n" ); break;
-	}
-	return TRUE;
 }
 
 bool COloproxxAppSystemGroup::Create( )
@@ -410,12 +410,13 @@ bool COloproxxAppSystemGroup::Create( )
 	double st = Plat_FloatTime( );
 
 	AppSystemInfo_t appSystems[] = {
-		{"inputsystem" DLL_EXT_STRING,	INPUTSYSTEM_INTERFACE_VERSION    },
-		{"materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION},
+		{"config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
+		    {"inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
+		     {"materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION},
 		{"vulkansystem" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
-		{"engine" DLL_EXT_STRING,	   VENGINE_LAUNCHER_API_VERSION	},
-		{"",			      ""			       }
-	   };
+		    {"engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
+		     {"",				   ""				      }
+	};
 
 	if ( !AddSystems( appSystems ) ) return false;
 
@@ -461,8 +462,6 @@ bool COloproxxAppSystemGroup::PreInit( )
 	ConnectTier2Libraries( &factory, 1 );
 	ConnectTier3Libraries( &factory, 1 );
 
-	Msg( "PreInit OK\n" );
-
 	if ( !g_pFullFileSystem ) return false;
 
 	CFSSteamSetupInfo steamInfo;
@@ -493,7 +492,8 @@ bool COloproxxAppSystemGroup::PreInit( )
 		FileSystem_AddSearchPath_Platform( g_pFullFileSystem, steamInfo.m_GameInfoPath );
 	}
 
-	if ( IsPC( ) ) {
+	CONST_IF( IsPC( ) )
+	{
 		// This will get called multiple times due to being here, but only the first one will do anything
 		reslistgenerator->Init( GetBaseDirectory( ), CommandLine( )->ParmValue( "-game", "hl2" ) );
 
@@ -511,6 +511,8 @@ bool COloproxxAppSystemGroup::PreInit( )
 
 	g_pEngineAPI->SetStartupInfo( info );
 
+	Msg( "PreInit OK\n" );
+
 	return true;
 }
 
@@ -520,7 +522,7 @@ void COloproxxAppSystemGroup::PostShutdown( )
 {
 	reslistgenerator->Shutdown( );
 
-	// DisconnectTier3Libraries( );
+	DisconnectTier3Libraries( );
 	DisconnectTier2Libraries( );
 	ConVar_Unregister( );
 	DisconnectTier1Libraries( );
@@ -528,9 +530,8 @@ void COloproxxAppSystemGroup::PostShutdown( )
 
 void COloproxxAppSystemGroup::Destroy( )
 {
-	// g_pEngineAPI = NULL;
-	// g_pMaterialSystem = NULL;
-	// g_pHammer = NULL;
+	g_pEngineAPI	  = NULL;
+	g_pMaterialSystem = NULL;
 
 	CoUninitialize( );
 }
@@ -538,3 +539,14 @@ void COloproxxAppSystemGroup::Destroy( )
 const char* COloproxxAppSystemGroup::DetermineDefaultMod( ) { return "LF"; }
 
 const char* COloproxxAppSystemGroup::DetermineDefaultGame( ) { return "LF"; }
+
+extern "C" BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved )
+{
+	switch ( ul_reason_for_call ) {
+		// case DLL_PROCESS_ATTACH: Msg( "DLL_PROCESS_ATTACH\n" ); break;
+		// case DLL_THREAD_ATTACH: Msg( "DLL_THREAD_ATTACH\n" ); break;
+		// case DLL_THREAD_DETACH: Msg( "DLL_THREAD_DETACH\n" ); break;
+		// case DLL_PROCESS_DETACH: Msg( "DLL_PROCESS_DETACH\n" ); break;
+	}
+	return TRUE;
+}

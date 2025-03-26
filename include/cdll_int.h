@@ -85,10 +85,6 @@ typedef struct player_info_s
 	bool fakeplayer;
 	// true if player is the HLTV proxy
 	bool ishltv;
-#if defined( REPLAY_ENABLED )
-	// true if player is the Replay proxy
-	bool isreplay;
-#endif
 	// custom files CRC for this player
 	CRC32_t customFiles[ MAX_CUSTOM_FILES ];
 	// this counter increases each time the server downloaded a new file
@@ -137,7 +133,7 @@ enum ClientFrameStage_t
 
 	// A network packet is being recieved
 	FRAME_NET_UPDATE_START,
-	// Data has been received and we're going to start calling PostDataUpdate
+	// Data has been received and we're going to s  tart calling PostDataUpdate
 	FRAME_NET_UPDATE_POSTDATAUPDATE_START,
 	// Data has been received and we've called PostDataUpdate on all data recipients
 	FRAME_NET_UPDATE_POSTDATAUPDATE_END,
@@ -181,8 +177,7 @@ struct OcclusionParams_t
 #define VENGINE_CLIENT_RANDOM_INTERFACE_VERSION "VEngineRandom001"
 
 // change this when the new version is incompatable with the old
-#define VENGINE_CLIENT_INTERFACE_VERSION    "VEngineClient014"
-#define VENGINE_CLIENT_INTERFACE_VERSION_13 "VEngineClient013"
+#define VENGINE_CLIENT_INTERFACE_VERSION "EngineClient"
 
 //-----------------------------------------------------------------------------
 // Purpose: Interface exposed from the engine to the client .dll
@@ -350,10 +345,9 @@ public:
 	virtual void	    GetChapterName( char *pchBuff, int iMaxLength ) = 0;
 	virtual char const *GetLevelName( void )			    = 0;
 	virtual int	    GetLevelVersion( void )			    = 0;
-#if !defined( NO_VOICE )
+
 	// Obtain access to the voice tweaking API
 	virtual struct IVoiceTweak_s *GetVoiceTweakAPI( void ) = 0;
-#endif
 	// Tell engine stats gathering system that the rendering frame is beginning/ending
 	virtual void EngineStats_BeginFrame( void ) = 0;
 	virtual void EngineStats_EndFrame( void )   = 0;
@@ -418,10 +412,10 @@ public:
 	virtual bool IsPaused( void ) = 0;
 	// Is the game currently taking a screenshot?
 	virtual bool IsTakingScreenshot( void ) = 0;
-	// Is this a HLTV broadcast ?
-	virtual bool IsHLTV( void ) = 0;
+
 	// is this level loaded as just the background to the main menu? (active, but unplayable)
 	virtual bool IsLevelMainMenuBackground( void ) = 0;
+
 	// returns the name of the background level
 	virtual void GetMainMenuBackgroundName( char *dest, int destlen ) = 0;
 
@@ -777,7 +771,7 @@ public:
 	virtual bool IsConnectedUserInfoChangeAllowed( IConVar * pCvar ) = 0;
 };
 
-#define CLIENT_DLL_INTERFACE_VERSION "VClient017"
+#define CLIENT_DLL_INTERFACE_VERSION "Client"
 
 //-----------------------------------------------------------------------------
 // Purpose: Interface exposed from the client .dll back to the engine for specifying shared .dll IAppSystems (e.g., ISoundEmitterSystem)
@@ -790,6 +784,6 @@ public:
 	virtual char const *GetInterfaceName( int idx ) = 0;
 };
 
-#define CLIENT_DLL_SHARED_APPSYSTEMS "VClientDllSharedAppSystems001"
+#define CLIENT_DLL_SHARED_APPSYSTEMS "ClientDllSharedAppSystems"
 
 #endif	  // CDLL_INT_H

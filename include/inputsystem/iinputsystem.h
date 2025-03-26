@@ -19,13 +19,27 @@
 
 #include "steam/isteamcontroller.h"
 
+#include <bitvec.h>
+#include <tier1/utlvector.h>
+
 //-----------------------------------------------------------------------------
 // Main interface for input. This is a low-level interface
 //-----------------------------------------------------------------------------
-#define INPUTSYSTEM_INTERFACE_VERSION "InputSystemVersion001"
+#define INPUTSYSTEM_INTERFACE_VERSION "InputSystemVersion"
 abstract_class IInputSystem : public IAppSystem
 {
 public:
+	struct InputState_t
+	{
+		// Analog states
+		CBitVec< BUTTON_CODE_LAST > m_ButtonState;
+		int			    m_ButtonPressedTick[ BUTTON_CODE_LAST ];
+		int			    m_ButtonReleasedTick[ BUTTON_CODE_LAST ];
+		int			    m_pAnalogDelta[ ANALOG_CODE_LAST ];
+		int			    m_pAnalogValue[ ANALOG_CODE_LAST ];
+		CUtlVector< InputEvent_t >  m_Events;
+		bool			    m_bDirty;
+	};
 	// Attach, detach input system from a particular window
 	// This window should be the root window for the application
 	// Only 1 window should be attached at any given time.

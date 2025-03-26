@@ -101,6 +101,8 @@
 #include "sv_main.h"
 #include "tier0/memdbgon.h"
 
+#include <toolframework/itoolframework.h>
+
 //-----------------------------------------------------------------------------
 // forward declarations
 //-----------------------------------------------------------------------------
@@ -531,10 +533,10 @@ public:
 //-----------------------------------------------------------------------------
 // Singleton
 //-----------------------------------------------------------------------------
-static CEngineClient s_VEngineClient;
-IVEngineClient	    *engineClient = &s_VEngineClient;
-EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient, VENGINE_CLIENT_INTERFACE_VERSION, s_VEngineClient );
-EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient013, VENGINE_CLIENT_INTERFACE_VERSION_13, s_VEngineClient );
+static CEngineClient s_EngineClient;
+IVEngineClient	    *engineClient = &s_EngineClient;
+EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient, VENGINE_CLIENT_INTERFACE_VERSION, s_EngineClient );
+// EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient013, VENGINE_CLIENT_INTERFACE_VERSION_13, s_VEngineClient );
 
 //-----------------------------------------------------------------------------
 // Constructor
@@ -1529,7 +1531,7 @@ void ClientDLL_Init( void )
 		if ( !g_ClientDLL->Init( g_AppSystemFactory, g_AppSystemFactory, &g_ClientGlobalVariables ) ) Sys_Error( "Client.dll Init() in library client failed." );
 
 		if ( g_ClientFactory ) {
-			COM_TimestampedLog( "g_pClientSidePrediction->Init" );
+			// COM_TimestampedLog( "g_pClientSidePrediction->Init" );
 
 			// Load the prediction interface from the client .dll
 			// g_pClientSidePrediction = ( IPrediction * )g_ClientFactory( VCLIENT_PREDICTION_INTERFACE_VERSION, NULL );
@@ -1550,7 +1552,7 @@ void ClientDLL_Init( void )
 			// 	if ( !clientleafsystem ) Sys_Error( "Could not get client leaf system interface from library client" );
 			// 	else g_bClientLeafSystemV1 = true;
 			// }
-			// toolframework->ClientInit( g_ClientFactory );
+			toolframework->ClientInit( g_ClientFactory );
 		}
 
 		// Don't want TF2 running less than DX 8

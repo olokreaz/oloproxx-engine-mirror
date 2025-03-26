@@ -38,16 +38,21 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "cdll_engine_int.h"
 #include "common.h"
+#include "eiface.h"
 #include "etwprof.h"
 #include "iengine.h"
 #include "igame.h"
 #include "ivideomode.h"
+#include "render.h"
 #include "sys_dll.h"
 #include "systeminformation.h"
 #include "tier0/memdbgon.h"
+#include "vcrmode.h"
 
 #include <appframework/IAppSystemGroup.h>
 #include <inputsystem/iinputsystem.h>
+#include <materialsystem/imaterialsystem.h>
+#include <tracy/Tracy.hpp>
 
 ILauncherMgr *g_pLauncherMgr = NULL;
 
@@ -81,6 +86,7 @@ void EXPORT F( IEngineAPI **api )
 }
 
 extern CreateInterfaceFn g_ClientFactory;
+extern CreateInterfaceFn g_ServerFactory;
 
 //-----------------------------------------------------------------------------
 // Purpose: Attempt to initialize appid/steam.inf/minidump information. May only return partial information if called
@@ -91,11 +97,11 @@ extern CreateInterfaceFn g_ClientFactory;
 //          (Currently, SDK mods will generally only have partial information prior to filesystem init)
 //-----------------------------------------------------------------------------
 // steam.inf keys.
-#define VERSION_KEY	   "PatchVersion="
-#define PRODUCT_KEY	   "ProductName="
+#define VERSION_KEY "PatchVersion="
+#define PRODUCT_KEY "ProductName="
 #define SERVER_VERSION_KEY "ServerVersion="
-#define APPID_KEY	   "AppID="
-#define SERVER_APPID_KEY   "ServerAppID="
+#define APPID_KEY "AppID="
+#define SERVER_APPID_KEY "ServerAppID="
 
 static SteamInfVersionInfo_t g_SteamInfIDVersionInfo;
 
@@ -113,6 +119,17 @@ enum eSteamInfoInit
 	eSteamInfo_Partial,
 	eSteamInfo_Initialized
 };
+
+const char *GetModDirFromPath( const char *pszPath )
+{
+	char *pszSlash = Q_strrchr( pszPath, '\\' );
+	if ( pszSlash ) return pszSlash + 1;
+	else if ( ( pszSlash = Q_strrchr( pszPath, '/' ) ) != NULL ) return pszSlash + 1;
+
+	// Must just be a mod directory already.
+	return pszPath;
+}
+
 //
 // static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &VerInfo, const char *pchMod, const char *pchBaseDir, bool bDedicated )
 // {
@@ -552,11 +569,7 @@ public:
 	bool m_bIsDedicatedServer;
 };
 
-#if defined( _X360 )
-static CErrorText< 3500 > errorText;
-#else
 static CErrorText< 95000 > errorText;
-#endif
 
 class CModAppSystemGroup : public CAppSystemGroup
 {
@@ -807,7 +820,7 @@ private:
 	void OnShutdown( );
 
 	// Initialization, shutdown of a mod.
-	bool ModInit( const char *pModName, const char *pGameDir );
+	bool GameInit( const char *pModName, const char *pGameDir );
 	void ModShutdown( );
 
 	// Initializes, shuts down the registry
@@ -861,22 +874,7 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 		if ( steamInfo != eSteamInfo_Initialized ) Warning( "Failed to find steam.inf or equivalent steam info. May not have proper information to connect to Steam.\n" );
 	}
 
-	if ( IsPC( ) ) {
-		KeyValues *modinfo = new KeyValues( "ModInfo" );
-		if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) ) {
-			// Enable file tracking - client always does this in case it connects to a pure server.
-			// server only does this if sv_pure is set
-			// If it's not singleplayer_only
-			if ( V_stricmp( modinfo->GetString( "type", "singleplayer_only" ), "singleplayer_only" ) == 0 ) {
-				DevMsg( "Disabling whitelist file tracking in filesystem...\n" );
-				g_pFileSystem->EnableWhitelistFileTracking( false, false, false );
-			} else {
-				DevMsg( "Enabling whitelist file tracking in filesystem...\n" );
-				g_pFileSystem->EnableWhitelistFileTracking( true, false, false );
-			}
-		}
-		modinfo->deleteThis( );
-	}
+	CONST_IF( IsPC( ) ) { g_pFileSystem->EnableWhitelistFileTracking( false, false, false ); }
 }
 
 //-----------------------------------------------------------------------------
@@ -942,10 +940,15 @@ void CEngineAPI::SetEngineWindow( void *hWnd )
 	//
 }
 
-static void StaticRunListenServer( void *arg ) { *( int * )arg = s_EngineAPI.RunListenServer( ); }
+static void StaticRunListenServer( void *arg )
+{
+	TracyMessageL( "s_EngineAPI.RunListenServer; IsDebugSession()" );
+	*( int * )arg = s_EngineAPI.RunListenServer( );
+}
 
 int CEngineAPI::Run( )
 {
+	TracyMessageL( "EngineAPI::Run" );
 	SetMiniDumpFunction( &WriteSteamMiniDumpWithComment );
 
 	bool noMinidumps = CommandLine( )->FindParm( "-nominidumps" );
@@ -986,9 +989,51 @@ void CEngineAPI::ActivateSimulation( bool bActive )
 	}
 }
 
-void CEngineAPI::SetMap( const char *pMapName ) { throw std::logic_error( "Not implemented" ); }
+void CEngineAPI::SetMap( const char *pMapName )
+{
+	//
+}
 
-bool CEngineAPI::MainLoop( ) { throw std::logic_error( "Not implemented" ); }
+bool CEngineAPI::MainLoop( )
+{
+	bool bIdle	= true;
+	long lIdleCount = 0;
+
+	// Main message pump
+	while ( true ) {
+		// Pump messages unless someone wants to quit
+		if ( eng->GetQuitting( ) != IEngine::QUIT_NOTQUITTING ) {
+			// We have to explicitly stop the profiler since otherwise symbol
+			// resolution doesn't work correctly.
+			// StopGProfiler( );
+			if ( eng->GetQuitting( ) != IEngine::QUIT_TODESKTOP ) return true;
+			return false;
+		}
+
+		// Pump the message loop
+		if ( !InEditMode( ) ) PumpMessages( );
+		else PumpMessagesEditMode( bIdle, lIdleCount );
+
+		// Run engine frame + hammer frame
+		if ( !InEditMode( ) ) {
+			VCRSyncToken( "Frame" );
+
+			// Deactivate edit mode shaders
+			// ActivateEditModeShaders( false );
+
+			eng->Frame( );
+
+			// // Reactivate edit mode shaders (in Edit mode only...)
+			// ActivateEditModeShaders( true );
+		}
+
+		// if (InEditMode()) {
+		// 	g_pHammer->RunFrame();
+		// }
+	}
+
+	return false;
+}
 
 int CEngineAPI::RunListenServer( )
 {
@@ -1001,7 +1046,7 @@ int CEngineAPI::RunListenServer( )
 	int nRunResult = RUN_OK;
 
 	// Happens every time we start up and shut down a mod
-	if ( ModInit( m_StartupInfo.m_pInitialMod, m_StartupInfo.m_pInitialGame ) ) {
+	if ( GameInit( m_StartupInfo.m_pInitialMod, m_StartupInfo.m_pInitialGame ) ) {
 		CModAppSystemGroup modAppSystemGroup( false, m_StartupInfo.m_pParentAppSystemGroup );
 
 		// Store off the app system factory...
@@ -1026,7 +1071,10 @@ int CEngineAPI::RunListenServer( )
 	return nRunResult;
 }
 
-void CEngineAPI::SetRegistryMod( const char *pModName ) { throw std::logic_error( "Not implemented" ); }
+void CEngineAPI::SetRegistryMod( const char *pModName )
+{
+	//
+}
 
 bool CEngineAPI::OnStartup( void *pInstance, const char *pStartupModName )
 {
@@ -1077,11 +1125,47 @@ onStartupError:
 	return false;
 }
 
-void CEngineAPI::OnShutdown( ) { throw std::logic_error( "Not implemented" ); }
+void CEngineAPI::OnShutdown( )
+{
+	if ( videomode ) videomode->Shutdown( );
 
-bool CEngineAPI::ModInit( const char *pModName, const char *pGameDir ) { throw std::logic_error( "Not implemented" ); }
+	// Shut down the game
+	game->Shutdown( );
 
-void CEngineAPI::ModShutdown( ) { throw std::logic_error( "Not implemented" ); }
+	materials->ModShutdown( );
+}
+
+bool CEngineAPI::GameInit( const char *pModName, const char *pGameDir )
+{
+
+	host_parms.mod	= COM_StringCopy( GetModDirFromPath( pModName ) );
+	host_parms.game = COM_StringCopy( pGameDir );
+
+	const auto factory = Sys_GetFactory( "config.dll" );
+	g_pRenderEngine->PreInit( factory );
+
+	bool bWindowed = true;
+
+	int width;
+	int height;
+	int refreshrate;
+	game->GetDesktopInfo( width, height, refreshrate );
+
+	if ( !videomode || !videomode->CreateGameWindow( width / 2, height / 2, bWindowed ) ) return false;
+
+	return true;
+}
+
+void CEngineAPI::ModShutdown( )
+{
+	COM_StringFree( host_parms.mod );
+	COM_StringFree( host_parms.game );
+
+	// Stop accepting input from the window
+	game->InputDetachFromGameWindow( );
+
+	ShutdownRegistry( );
+}
 
 bool CEngineAPI::InitRegistry( const char *pModName )
 {
@@ -1104,8 +1188,6 @@ void CEngineAPI::ShutdownRegistry( )
 	// }
 }
 
-InitReturnVal_t CEngineAPI::HandleSetModeError( ) { throw std::logic_error( "Not implemented" ); }
-
 void CEngineAPI::PumpMessages( )
 {
 	// This message pumping happens in SDL if SDL is enabled.
@@ -1118,21 +1200,24 @@ void CEngineAPI::PumpMessages( )
 	// Get input from attached devices
 	g_pInputSystem->PollInputState( );
 
-	if ( IsX360( ) ) {
+	CONST_IF( IsX360( ) )
+	{
 		// handle Xbox system messages
 		XBX_ProcessEvents( );
 	}
 
 	// NOTE: Under some implementations of Win9x,
 	// dispatching messages can cause the FPU control word to change
-	if ( IsPC( ) ) SetupFPUControlWord( );
+	CONST_IF( IsPC( ) ) SetupFPUControlWord( );
 
 	game->DispatchAllStoredGameMessages( );
 
-	if ( IsPC( ) ) {
+	CONST_IF( IsPC( ) )
+	{
 		static bool s_bFirstRun = true;
 		if ( s_bFirstRun ) {
 			s_bFirstRun = false;
+
 			MoveConsoleWindowToFront( );
 		}
 	}
@@ -1143,6 +1228,30 @@ void CEngineAPI::PumpMessagesEditMode( bool &bIdle, long &lIdleCount ) { throw s
 void CEngineAPI::ActivateEditModeShaders( bool bActive ) { throw std::logic_error( "Not implemented" ); }
 
 uint32 CEngineAPI::GetEngineVersion( ) { return CONF_VERSION_ENGINE; }
+
+InitReturnVal_t CEngineAPI::HandleSetModeError( )
+{
+	// show an error, see if the user wants to restart
+	if ( CommandLine( )->FindParm( "-safe" ) ) {
+		Sys_MessageBox( "Failed to set video mode.\n\nThis game has a minimum requirement of DirectX 7.0 compatible hardware.\n", "Video mode error", false );
+		return INIT_FAILED;
+	}
+
+	if ( CommandLine( )->FindParm( "-autoconfig" ) ) {
+		if ( Sys_MessageBox( "Failed to set video mode - falling back to safe mode settings.\n\nGame will now restart with the new video settings.", "Video - safe mode fallback", true ) ) {
+			CommandLine( )->AppendParm( "-safe", NULL );
+			return ( InitReturnVal_t )INIT_RESTART;
+		}
+		return INIT_FAILED;
+	}
+
+	if ( Sys_MessageBox( "Failed to set video mode - resetting to defaults.\n\nGame will now restart with the new video settings.", "Video mode warning", true ) ) {
+		CommandLine( )->AppendParm( "-autoconfig", NULL );
+		return ( InitReturnVal_t )INIT_RESTART;
+	}
+
+	return INIT_FAILED;
+}
 
 bool CModAppSystemGroup::AddLegacySystems( )
 {
@@ -1182,12 +1291,11 @@ bool CModAppSystemGroup::Create( )
 
 	IClientDLLSharedAppSystems *clientSharedSystems = 0;
 
-#ifndef SWDS
 	if ( !IsServerOnly( ) ) {
 		clientSharedSystems = ( IClientDLLSharedAppSystems * )g_ClientFactory( CLIENT_DLL_SHARED_APPSYSTEMS, NULL );
-		if ( !clientSharedSystems ) return AddLegacySystems( );
+		if ( !clientSharedSystems )
+			return AddLegacySystems( );
 	}
-#endif
 
 	IServerDLLSharedAppSystems *serverSharedSystems = ( IServerDLLSharedAppSystems * )g_ServerFactory( SERVER_DLL_SHARED_APPSYSTEMS, NULL );
 	if ( !serverSharedSystems ) {
@@ -1234,15 +1342,6 @@ bool CModAppSystemGroup::Create( )
 
 	if ( !AddSystems( systems.Base( ) ) ) return false;
 
-#if !defined( DEDICATED )
-	//	if ( CommandLine()->FindParm( "-tools" ) )
-	{
-		AppModule_t toolFrameworkModule = LoadModule( "engine" DLL_EXT_STRING );
-
-		if ( !AddSystem( toolFrameworkModule, VTOOLFRAMEWORK_INTERFACE_VERSION ) ) return false;
-	}
-#endif
-
 	return true;
 }
 
@@ -1273,15 +1372,21 @@ int  CModAppSystemGroup::Main( )
 
 	eng->SetQuitting( IEngine::QUIT_NOTQUITTING );
 
+	TracyMessageL( "eng->Load" );
 	COM_TimestampedLog( "eng->Load" );
+
+	char pRootDir[ MAX_PATH ];
+	V_GetCurrentDirectory( pRootDir, sizeof( pRootDir ) );
+	host_parms.basedir = pRootDir;
 
 	// Start up the game engine
 	static const char engineLoadMessage[] = "Calling CEngine::Load";
-	int64		  nStartTime	      = ETWBegin( engineLoadMessage );
+	// int64		  nStartTime	      = ETWBegin( engineLoadMessage );
+	TracyMessageL( "Calling CEngine::Load" );
 	if ( eng->Load( false, host_parms.basedir ) ) {
 #if !defined( SWDS )
-		ETWEnd( engineLoadMessage, nStartTime );
-		toolframework->ServerInit( g_ServerFactory );
+		// ETWEnd( engineLoadMessage, nStartTime );
+		// toolframework->ServerInit( g_ServerFactory );
 
 		if ( s_EngineAPI.MainLoop( ) ) nRunResult = RUN_RESTART;
 

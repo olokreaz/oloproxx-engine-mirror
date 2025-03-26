@@ -395,51 +395,51 @@ static bool IsClientConnected( )
 
 void CHostState::State_Run( float frameTime )
 {
-	// 	static bool s_bFirstRunFrame = true;
-	//
-	// 	if ( m_flShortFrameTime > 0 ) {
-	// 		if ( IsClientActive( ) ) m_flShortFrameTime = ( m_flShortFrameTime > frameTime ) ? ( m_flShortFrameTime - frameTime ) : 0;
-	// 		// Only clamp time if client is in process of connecting or is already connected.
-	// 		if ( IsClientConnected( ) ) frameTime = min( frameTime, host_state.interval_per_tick );
-	// 	}
-	//
-	// 	// Nice big timeout to play it safe while still ensuring that we don't get stuck in
-	// 	// infinite loops.
-	// 	int nTimerWaitSeconds = 60;
-	// 	if ( s_bFirstRunFrame ) {
-	// 		// The first frame can take a while especially during fork startup.
-	// 		s_bFirstRunFrame = false;
-	// 		nTimerWaitSeconds *= 2;
-	// 	}
-	// 	if ( sv.IsDedicated( ) ) Plat_BeginWatchdogTimer( nTimerWaitSeconds );
-	//
-	// 	Host_RunFrame( frameTime );
-	//
-	// 	if ( sv.IsDedicated( ) ) Plat_EndWatchdogTimer( );
-	//
-	// 	switch ( m_nextState ) {
-	// 		case HS_RUN: break;
-	//
-	// 		case HS_LOAD_GAME:
-	// 		case HS_NEW_GAME:
-	// #if !defined( SWDS )
-	// 			SCR_BeginLoadingPlaque( );
-	// #endif
-	// 			// FALL THROUGH INTENTIONALLY TO SHUTDOWN
-	//
-	// 		case HS_SHUTDOWN:
-	// 		case HS_RESTART:
-	// 			// NOTE: The game must be shutdown before a new game can start,
-	// 			// before a game can load, and before the system can be shutdown.
-	// 			// This is done here instead of pathfinding through a state transition graph.
-	// 			// That would be equivalent as the only way to get from HS_RUN to HS_LOAD_GAME is through HS_GAME_SHUTDOWN.
-	// 		case HS_GAME_SHUTDOWN:	 SetState( HS_GAME_SHUTDOWN, false ); break;
-	//
-	// 		case HS_CHANGE_LEVEL_MP:
-	// 		case HS_CHANGE_LEVEL_SP: SetState( m_nextState, true ); break;
-	//
-	// 		default:		 SetState( HS_RUN, true ); break;
-	// 	}
+	static bool s_bFirstRunFrame = true;
+
+	if ( m_flShortFrameTime > 0 ) {
+		if ( IsClientActive( ) ) m_flShortFrameTime = ( m_flShortFrameTime > frameTime ) ? ( m_flShortFrameTime - frameTime ) : 0;
+		// Only clamp time if client is in process of connecting or is already connected.
+		if ( IsClientConnected( ) ) frameTime = min( frameTime, host_state.interval_per_tick );
+	}
+
+	// Nice big timeout to play it safe while still ensuring that we don't get stuck in
+	// infinite loops.
+	int nTimerWaitSeconds = 60;
+	if ( s_bFirstRunFrame ) {
+		// The first frame can take a while especially during fork startup.
+		s_bFirstRunFrame = false;
+		nTimerWaitSeconds *= 2;
+	}
+	// if ( sv.IsDedicated( ) ) Plat_BeginWatchdogTimer( nTimerWaitSeconds );
+
+	Host_RunFrame( frameTime );
+
+	// if ( sv.IsDedicated( ) ) Plat_EndWatchdogTimer( );
+
+	switch ( m_nextState ) {
+		case HS_RUN:		 break;
+
+		case HS_LOAD_GAME:
+		case HS_NEW_GAME:
+			// #if !defined( SWDS )
+			// 			SCR_BeginLoadingPlaque( );
+			// #endif
+			// FALL THROUGH INTENTIONALLY TO SHUTDOWN
+
+		case HS_SHUTDOWN:
+		case HS_RESTART:
+			// NOTE: The game must be shutdown before a new game can start,
+			// before a game can load, and before the system can be shutdown.
+			// This is done here instead of pathfinding through a state transition graph.
+			// That would be equivalent as the only way to get from HS_RUN to HS_LOAD_GAME is through HS_GAME_SHUTDOWN.
+		case HS_GAME_SHUTDOWN:	 SetState( HS_GAME_SHUTDOWN, false ); break;
+
+		case HS_CHANGE_LEVEL_MP:
+		case HS_CHANGE_LEVEL_SP: SetState( m_nextState, true ); break;
+
+		default:		 SetState( HS_RUN, true ); break;
+	}
 }
 
 void CHostState::State_GameShutdown( )
@@ -496,64 +496,65 @@ void CHostState::State_Restart( void )
 //-----------------------------------------------------------------------------
 void CHostState::FrameUpdate( float time )
 {
-	// 	CCS_Tick( time );
-	//
-	// #if _DEBUG
-	// 	int loopCount = 0;
-	// #endif
-	//
-	// 	if ( setjmp( host_abortserver ) ) {
-	// 		Init( );
-	// 		return;
-	// 	}
-	//
-	// 	g_bAbortServerSet = true;
-	//
-	// 	while ( true ) {
-	// 		int oldState = m_currentState;
-	//
-	// 		// execute the current state (and transition to the next state if not in HS_RUN)
-	// 		switch ( m_currentState ) {
-	// 			case HS_NEW_GAME:
-	// 				g_pMDLCache->BeginMapLoad( );
-	// 				State_NewGame( );
-	// 				break;
-	// 			case HS_LOAD_GAME:
-	// 				g_pMDLCache->BeginMapLoad( );
-	// 				State_LoadGame( );
-	// 				break;
-	// 			case HS_CHANGE_LEVEL_MP:
-	// 				g_pMDLCache->BeginMapLoad( );
-	// 				m_flShortFrameTime = 0.5f;
-	// 				State_ChangeLevelMP( );
-	// 				break;
-	// 			case HS_CHANGE_LEVEL_SP:
-	// 				g_pMDLCache->BeginMapLoad( );
-	// 				m_flShortFrameTime = 1.5f;    // 1.5s of slower frames
-	// 				State_ChangeLevelSP( );
-	// 				break;
-	// 			case HS_RUN:	       State_Run( time ); break;
-	// 			case HS_GAME_SHUTDOWN: State_GameShutdown( ); break;
-	// 			case HS_SHUTDOWN:      State_Shutdown( ); break;
-	// 			case HS_RESTART:
-	// 				g_pMDLCache->BeginMapLoad( );
-	// 				State_Restart( );
-	// 				break;
-	// 		}
-	//
-	// 		// only do a single pass at HS_RUN per frame.  All other states loop until they reach HS_RUN
-	// 		if ( oldState == HS_RUN ) break;
-	//
-	// 		// shutting down
-	// 		if ( oldState == HS_SHUTDOWN || oldState == HS_RESTART ) break;
-	//
-	// 		// Only HS_RUN is allowed to persist across loops!!!
-	// 		// Also, detect circular state graphs (more than 8 cycling changes is probably a loop)
-	// 		// NOTE: In the current graph, there are at most 2.
-	// #if _DEBUG
-	// 		if ( ( m_currentState == oldState ) || ( ++loopCount > 8 ) ) Host_Error( "state crash!\n" );
-	// #endif
-	// 	}
+	ZoneScoped;
+	// CCS_Tick( time );
+
+#if _DEBUG
+	int loopCount = 0;
+#endif
+
+	// if ( setjmp( host_abortserver ) ) {
+	// 	Init( );
+	// 	return;
+	// }
+
+	g_bAbortServerSet = true;
+
+	while ( true ) {
+		int oldState = m_currentState;
+
+		// execute the current state (and transition to the next state if not in HS_RUN)
+		switch ( m_currentState ) {
+			case HS_NEW_GAME:
+				// g_pMDLCache->BeginMapLoad( );
+				State_NewGame( );
+				break;
+			case HS_LOAD_GAME:
+				// g_pMDLCache->BeginMapLoad( );
+				State_LoadGame( );
+				break;
+			case HS_CHANGE_LEVEL_MP:
+				// g_pMDLCache->BeginMapLoad( );
+				m_flShortFrameTime = 0.5f;
+				State_ChangeLevelMP( );
+				break;
+			case HS_CHANGE_LEVEL_SP:
+				// g_pMDLCache->BeginMapLoad( );
+				m_flShortFrameTime = 1.5f;    // 1.5s of slower frames
+				State_ChangeLevelSP( );
+				break;
+			case HS_RUN: State_Run( time ); break;
+			case HS_GAME_SHUTDOWN: State_GameShutdown( ); break;
+			case HS_SHUTDOWN: State_Shutdown( ); break;
+			case HS_RESTART:
+				// g_pMDLCache->BeginMapLoad( );
+				State_Restart( );
+				break;
+		}
+
+		// only do a single pass at HS_RUN per frame.  All other states loop until they reach HS_RUN
+		if ( oldState == HS_RUN ) break;
+
+		// shutting down
+		if ( oldState == HS_SHUTDOWN || oldState == HS_RESTART ) break;
+
+		// Only HS_RUN is allowed to persist across loops!!!
+		// Also, detect circular state graphs (more than 8 cycling changes is probably a loop)
+		// NOTE: In the current graph, there are at most 2.
+#if _DEBUG
+		if ( ( m_currentState == oldState ) || ( ++loopCount > 8 ) ) Host_Error( "state crash!\n" );
+#endif
+	}
 }
 
 bool CHostState::IsGameShuttingDown( void ) { return ( ( m_currentState == HS_GAME_SHUTDOWN ) || ( m_nextState == HS_GAME_SHUTDOWN ) ); }

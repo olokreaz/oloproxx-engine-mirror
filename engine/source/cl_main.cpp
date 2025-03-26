@@ -67,12 +67,14 @@
 #include "igame.h"
 #include "language.h"
 
-// memdbgon must be the last include file in a .cpp file!!!
-#include "client.h"
-#include "tier0/memdbgon.h"
-
 #include <globalvars_base.h>
 #include <stdexcept>
+
+#include "client.h"
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include "tier0/memdbgon.h"
+
 
 extern IVEngineClient *engineClient;
 
@@ -447,7 +449,7 @@ void CL_ReadPackets( bool bFinalTick )
 	// } else if ( !cl_ignorepackets.GetInt( ) ) {
 	// 	tmZoneFiltered( TELEMETRY_LEVEL0, 50, TMZF_NONE, "ProcessSocket" );
 	// 	// process data from net socket
-	// 	NET_ProcessSocket( NS_CLIENT, &cl );
+	// TODO вернуть	NET_ProcessSocket( NS_CLIENT, &cl );
 	// }
 
 	// check timeout, but not if running _DEBUG engine
@@ -2128,8 +2130,9 @@ void CL_SetSteamCrashComment( )
 	// MaterialAdapterInfo_t info;
 	// materials->GetDisplayAdapterInfo( materials->GetCurrentAdapter( ), info );
 
-	const char *dxlevel  = "Unk";
-	int	    nDxLevel = g_pMaterialSystemHardwareConfig->GetDXSupportLevel( );
+	const char *dxlevel = "Unk";
+	int	    nDxLevel;
+	if ( g_pMaterialSystemHardwareConfig ) nDxLevel = g_pMaterialSystemHardwareConfig->GetDXSupportLevel( );
 	if ( g_pMaterialSystemHardwareConfig ) dxlevel = COM_DXLevelToString( nDxLevel );
 
 	// Make a string out of the high part and low parts of driver version
@@ -2543,59 +2546,128 @@ void CL_InstallAndInvokeClientStringTableCallbacks( )
 
 CClientState::CClientState( ) {}
 CClientState::~CClientState( ) {}
-bool		CClientState::ProcessConnectionlessPacket( struct netpacket_s *packet ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::Disconnect( const char *pszReason, bool bShowMainMenu ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FullConnect( netadr_t &adr ) { throw std::logic_error( "Not implemented" ); }
-bool		CClientState::SetSignonState( int state, int count ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::PacketStart( int incoming_sequence, int outgoing_acknowledged ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::PacketEnd( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FileReceived( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FileRequested( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FileDenied( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FileSent( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ConnectionCrashed( const char *reason ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ConnectionClosing( const char *reason ) { throw std::logic_error( "Not implemented" ); }
-const char     *CClientState::GetCDKeyHash( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SetFriendsID( uint friendsID, const char *friendsName ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SendClientInfo( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SendServerCmdKeyValues( KeyValues *pKeyValues ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::InstallStringTableCallback( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
-bool		CClientState::HookClientStringTable( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
-bool		CClientState::InstallEngineStringTableCallback( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::StartUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::CheckUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::CheckFileCRCsWithServer( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::FinishSignonState_New( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ConsistencyCheck( bool bForce ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ReadEnterPVS( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ReadLeavePVS( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ReadDeltaEnt( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ReadPreserveEnt( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ReadDeletions( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+
+bool CClientState::ProcessConnectionlessPacket( struct netpacket_s *packet ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::Disconnect( const char *pszReason, bool bShowMainMenu ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::FullConnect( netadr_t &adr ) { throw std::logic_error( "Not implemented" ); }
+bool CClientState::SetSignonState( int state, int count ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::PacketStart( int incoming_sequence, int outgoing_acknowledged ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::PacketEnd( ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::FileReceived( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::FileRequested( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::FileDenied( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::FileSent( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::ConnectionCrashed( const char *reason ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ConnectionClosing( const char *reason ) { throw std::logic_error( "Not implemented" ); }
+
+const char *CClientState::GetCDKeyHash( ) { throw std::logic_error( "Not implemented" ); }
+void	    CClientState::SetFriendsID( uint friendsID, const char *friendsName ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::SendClientInfo( ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::SendServerCmdKeyValues( KeyValues *pKeyValues ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::InstallStringTableCallback( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
+bool CClientState::HookClientStringTable( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
+
+bool CClientState::InstallEngineStringTableCallback( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::StartUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::CheckUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::CheckFileCRCsWithServer( ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::FinishSignonState_New( ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ConsistencyCheck( bool bChanged ) {}
+
+void CClientState::ReadEnterPVS( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ReadLeavePVS( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ReadDeltaEnt( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ReadPreserveEnt( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::ReadDeletions( CEntityReadInfo &u ) { throw std::logic_error( "Not implemented" ); }
+
 void		CClientState::UpdateAreaBits_BackwardsCompatible( ) { throw std::logic_error( "Not implemented" ); }
 unsigned char **CClientState::GetAreaBits_BackwardCompatibility( ) { throw std::logic_error( "Not implemented" ); }
-bool		CClientState::IsPaused( ) const { throw std::logic_error( "Not implemented" ); }
-float		CClientState::GetClientInterpAmount( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::DumpPrecacheStats( const char *name ) { throw std::logic_error( "Not implemented" ); }
-model_t	       *CClientState::GetModel( int index ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SetModel( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
-int		CClientState::LookupModelIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
-char const     *CClientState::GetGeneric( int index ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SetGeneric( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
-int		CClientState::LookupGenericIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
-CSfxTable      *CClientState::GetSound( int index ) { throw std::logic_error( "Not implemented" ); }
-char const     *CClientState::GetSoundName( int index ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SetSound( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
-int		CClientState::LookupSoundIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::ClearSounds( ) { throw std::logic_error( "Not implemented" ); }
-char const     *CClientState::GetDecalName( int index ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::SetDecal( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::CheckOwnCustomFiles( ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::CheckOthersCustomFile( CRC32_t crc ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::AddCustomFile( int slot, const char *resourceFile ) { throw std::logic_error( "Not implemented" ); }
-void		CClientState::RunFrame( ) { throw std::logic_error( "Not implemented" ); }
-float		CClientState::GetTime( ) const { return 0.0f; }
-float		CClientState::GetFrameTime( ) const { return 0.0f; }
+
+bool CClientState::IsPaused( ) const { return false; }
+
+float CClientState::GetClientInterpAmount( ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::DumpPrecacheStats( const char *name ) { throw std::logic_error( "Not implemented" ); }
+
+model_t *CClientState::GetModel( int index ) { throw std::logic_error( "Not implemented" ); }
+void	 CClientState::SetModel( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
+
+int CClientState::LookupModelIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
+
+char const *CClientState::GetGeneric( int index ) { throw std::logic_error( "Not implemented" ); }
+void	    CClientState::SetGeneric( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
+
+int CClientState::LookupGenericIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
+
+CSfxTable  *CClientState::GetSound( int index ) { throw std::logic_error( "Not implemented" ); }
+char const *CClientState::GetSoundName( int index ) { throw std::logic_error( "Not implemented" ); }
+void	    CClientState::SetSound( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
+
+int CClientState::LookupSoundIndex( char const *name ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::ClearSounds( ) { throw std::logic_error( "Not implemented" ); }
+
+char const *CClientState::GetDecalName( int index ) { throw std::logic_error( "Not implemented" ); }
+void	    CClientState::SetDecal( int tableIndex ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::CheckOwnCustomFiles( ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::CheckOthersCustomFile( CRC32_t crc ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::AddCustomFile( int slot, const char *resourceFile ) { throw std::logic_error( "Not implemented" ); }
+
+void CClientState::RunFrame( )
+{
+	CBaseClientState::RunFrame( );
+
+	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s", __FUNCTION__ );
+
+	// Since cl_rate is a virtualized cvar, make sure to pickup changes in it.
+	// if ( m_NetChannel )
+	// 	m_NetChannel->SetDataRate( cl_rate->GetFloat( ) );
+
+	ConsistencyCheck( false );
+
+	// Check if paged pool is low ( < 8% free )
+	static bool	  s_bLowPagedPoolMemoryWarning = false;
+	PAGED_POOL_INFO_t ppi;
+	if ( ( SYSCALL_SUCCESS == Plat_GetPagedPoolInfo( &ppi ) ) && ( ( ppi.numPagesFree * 12 ) < ( ppi.numPagesUsed + ppi.numPagesFree ) ) ) {
+		// con_nprint_t np;
+		// np.time_to_live = 1.0;
+		// np.index = 1;
+		// np.fixed_width_font = false;
+		// np.color[ 0 ] = 1.0;
+		// np.color[ 1 ] = 0.2;
+		// np.color[ 2 ] = 0.0;
+		// Con_NXPrintf( &np, "WARNING:  OS Paged Pool Memory Low" );
+
+		// Also print a warning to console
+		static float s_flLastWarningTime = 0.0f;
+		if ( !s_bLowPagedPoolMemoryWarning || ( Plat_FloatTime( ) - s_flLastWarningTime > 3.0f ) )    // print a warning no faster than once every 3 sec
+		{
+			s_bLowPagedPoolMemoryWarning = true;
+			s_flLastWarningTime	     = Plat_FloatTime( );
+			Warning( "OS Paged Pool Memory Low!\n" );
+			Warning( "  Currently using %lu pages (%lu Kb) of total %lu pages (%lu Kb total)\n", ppi.numPagesUsed, ppi.numPagesUsed * Plat_GetMemPageSize( ), ( ppi.numPagesFree + ppi.numPagesUsed ),
+				 ( ppi.numPagesFree + ppi.numPagesUsed ) * Plat_GetMemPageSize( ) );
+			Warning( "  Please see http://www.steampowered.com for more information.\n" );
+		}
+	} else if ( s_bLowPagedPoolMemoryWarning ) {
+		s_bLowPagedPoolMemoryWarning = false;
+		Msg( "Info: OS Paged Pool Memory restored - currently %lu pages free (%lu Kb) of total %lu pages (%lu Kb total).\n", ppi.numPagesFree, ppi.numPagesFree * Plat_GetMemPageSize( ), ( ppi.numPagesFree + ppi.numPagesUsed ),
+		     ( ppi.numPagesFree + ppi.numPagesUsed ) * Plat_GetMemPageSize( ) );
+	}
+}
+
+float CClientState::GetTime( ) const { return 0.0f; }
+float CClientState::GetFrameTime( ) const { return 0.0f; }
 
 // Singleton client state
 CClientState cl;
