@@ -926,7 +926,7 @@ void CVideoMode_Common::AdjustWindow( int nWidth, int nHeight, int nBPP, bool bW
 	if ( bWindowed ) {
 		// Give it a frame (pretty much WS_OVERLAPPEDWINDOW except for we do not modify the
 		// flags corresponding to resizing-frame and maximize-box)
-		if ( !CommandLine( )->FindParm( "-noborder" ) && !m_bVROverride ) style |= WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+		if ( !CommandLine( )->FindParm( "-noborder" ) /*&& !m_bVROverride*/ ) style |= WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 		else style &= ~WS_OVERLAPPEDWINDOW;
 
 		// remove topmost flag
@@ -1957,7 +1957,7 @@ void CVideoMode_MaterialSystem::ReadScreenPixels( int x, int y, int w, int h, vo
 
 	pRenderContext->ReadPixelsAndStretch( &rect, &rect, ( unsigned char * )pBuffer, format, w * ImageLoader::SizeInBytes( format ) );
 
-	int nBytes = ImageLoader::GetMemRequired( w, h, 1, format, false );
+	int nBytes = 0; // ImageLoader::GetMemRequired( w, h, 1, format, false );
 	memset( pBuffer, 0, nBytes );
 }
 

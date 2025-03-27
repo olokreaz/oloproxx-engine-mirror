@@ -3389,17 +3389,9 @@ void Host_Init( bool bDedicated )
 	}
 
 	ThreadPoolStartParams_t startParams;
-	if ( IsX360( ) ) {
-		// 360 overrides defaults, 2 computation threads distributed to core 1 and 2
-		startParams.nThreads		= 2;
-		startParams.nStackSize		= 256 * 1024;
-		startParams.fDistribute		= TRS_TRUE;
-		startParams.bUseAffinityTable	= true;
-		startParams.iAffinityTable[ 0 ] = XBOX_PROCESSOR_2;
-		startParams.iAffinityTable[ 1 ] = XBOX_PROCESSOR_4;
-		ThreadSetAffinity( NULL, 1 );
-	}
-	if ( g_pThreadPool ) g_pThreadPool->Start( startParams, "CmpJob" );
+
+	if ( g_pThreadPool )
+		g_pThreadPool->Start( startParams, "CmpJob" );
 
 	// From const.h, the loaded game .dll will give us the correct value which is transmitted to the client
 	host_state.interval_per_tick = DEFAULT_TICK_INTERVAL;
@@ -3426,8 +3418,8 @@ void Host_Init( bool bDedicated )
 
 	// Check for special -dev flag
 	if ( CommandLine( )->FindParm( "-dev" ) || ( CommandLine( )->FindParm( "-allowdebug" ) && !CommandLine( )->FindParm( "-nodev" ) ) ) {
-		//		sv_cheats.SetValue( 1 );
-		//		developer.SetValue( 1 );
+//		sv_cheats.SetValue( 1 );
+		developer.SetValue( 1 );
 	}
 #ifdef _DEBUG
 	developer.SetValue( 1 );

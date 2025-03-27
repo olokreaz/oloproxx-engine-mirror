@@ -44,10 +44,14 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
+#include <eiface.h>
+
 extern bool g_bAbortServerSet;
 #ifndef SWDS
 extern ConVar reload_materials;
 #endif
+
+extern IServerGameDLL *serverGameDLL;
 
 typedef enum
 {
@@ -266,14 +270,14 @@ void CHostState::RunGameInit( )
 {
 	Assert( !m_activeGame );
 
-	// if ( serverGameDLL ) serverGameDLL->GameInit( );
+	if ( serverGameDLL ) serverGameDLL->GameInit( );
 	m_activeGame = true;
 }
 
 void CHostState::GameShutdown( )
 {
 	if ( m_activeGame ) {
-		// serverGameDLL->GameShutdown( );
+		serverGameDLL->GameShutdown( );
 		m_activeGame = false;
 	}
 }
@@ -533,9 +537,9 @@ void CHostState::FrameUpdate( float time )
 				m_flShortFrameTime = 1.5f;    // 1.5s of slower frames
 				State_ChangeLevelSP( );
 				break;
-			case HS_RUN: State_Run( time ); break;
+			case HS_RUN:	       State_Run( time ); break;
 			case HS_GAME_SHUTDOWN: State_GameShutdown( ); break;
-			case HS_SHUTDOWN: State_Shutdown( ); break;
+			case HS_SHUTDOWN:      State_Shutdown( ); break;
 			case HS_RESTART:
 				// g_pMDLCache->BeginMapLoad( );
 				State_Restart( );

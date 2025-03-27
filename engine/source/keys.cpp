@@ -113,29 +113,29 @@ CON_COMMAND_F( unbind, "Unbind a key.", FCVAR_DONTRECORD )
 	Key_SetBinding( b, "" );
 }
 
-CON_COMMAND_F( unbind_mac, "Unbind a key on the Mac only.", FCVAR_DONTRECORD )
-{
-	if ( IsOSX( ) ) {
-		ButtonCode_t b;
-
-		if ( args.ArgC( ) != 2 ) {
-			ConMsg( "unbind <key> : remove commands from a key\n" );
-			return;
-		}
-
-		b = g_pInputSystem->StringToButtonCode( args[ 1 ] );
-		if ( b == BUTTON_CODE_INVALID ) {
-			ConMsg( "\"%s\" isn't a valid key\n", args[ 1 ] );
-			return;
-		}
-		if ( b == KEY_ESCAPE ) {
-			ConMsg( "Can't unbind ESCAPE key\n" );
-			return;
-		}
-
-		Key_SetBinding( b, "" );
-	}
-}
+// CON_COMMAND_F( unbind_mac, "Unbind a key on the Mac only.", FCVAR_DONTRECORD )
+// {
+// 	if ( IsOSX( ) ) {
+// 		ButtonCode_t b;
+//
+// 		if ( args.ArgC( ) != 2 ) {
+// 			ConMsg( "unbind <key> : remove commands from a key\n" );
+// 			return;
+// 		}
+//
+// 		b = g_pInputSystem->StringToButtonCode( args[ 1 ] );
+// 		if ( b == BUTTON_CODE_INVALID ) {
+// 			ConMsg( "\"%s\" isn't a valid key\n", args[ 1 ] );
+// 			return;
+// 		}
+// 		if ( b == KEY_ESCAPE ) {
+// 			ConMsg( "Can't unbind ESCAPE key\n" );
+// 			return;
+// 		}
+//
+// 		Key_SetBinding( b, "" );
+// 	}
+// }
 
 CON_COMMAND_F( unbindall, "Unbind all keys.", FCVAR_DONTRECORD )
 {
@@ -209,29 +209,29 @@ CON_COMMAND_F( bind, "Bind a key.", FCVAR_DONTRECORD )
 	BindKey( args[ 1 ], c == 2, cmd );
 }
 
-CON_COMMAND_F( bind_mac, "Bind this key but only on Mac, not win32", FCVAR_DONTRECORD )
-{
-	if ( IsOSX( ) ) {
-		int  i, c;
-		char cmd[ 1024 ];
-
-		c = args.ArgC( );
-
-		if ( c != 2 && c != 3 ) {
-			ConMsg( "bind <key> [command] : attach a command to a key\n" );
-			return;
-		}
-
-		// copy the rest of the command line
-		cmd[ 0 ] = 0;	 // start out with a null string
-		for ( i = 2; i < c; i++ ) {
-			if ( i > 2 ) Q_strncat( cmd, " ", sizeof( cmd ), COPY_ALL_CHARACTERS );
-			Q_strncat( cmd, args[ i ], sizeof( cmd ), COPY_ALL_CHARACTERS );
-		}
-
-		BindKey( args[ 1 ], c == 2, cmd );
-	}
-}
+// CON_COMMAND_F( bind_mac, "Bind this key but only on Mac, not win32", FCVAR_DONTRECORD )
+// {
+// 	if ( IsOSX( ) ) {
+// 		int  i, c;
+// 		char cmd[ 1024 ];
+//
+// 		c = args.ArgC( );
+//
+// 		if ( c != 2 && c != 3 ) {
+// 			ConMsg( "bind <key> [command] : attach a command to a key\n" );
+// 			return;
+// 		}
+//
+// 		// copy the rest of the command line
+// 		cmd[ 0 ] = 0;	 // start out with a null string
+// 		for ( i = 2; i < c; i++ ) {
+// 			if ( i > 2 ) Q_strncat( cmd, " ", sizeof( cmd ), COPY_ALL_CHARACTERS );
+// 			Q_strncat( cmd, args[ i ], sizeof( cmd ), COPY_ALL_CHARACTERS );
+// 		}
+//
+// 		BindKey( args[ 1 ], c == 2, cmd );
+// 	}
+// }
 
 /*
 ============
@@ -247,7 +247,6 @@ int Key_CountBindings( void )
 
 	for ( i = 0; i < BUTTON_CODE_LAST; i++ ) {
 		if ( !s_pKeyInfo[ i ].m_pKeyBinding || !s_pKeyInfo[ i ].m_pKeyBinding[ 0 ] ) continue;
-
 		c++;
 	}
 
@@ -301,7 +300,6 @@ const char *Key_NameForBinding( const char *pBinding )
 
 	// Xbox 360 controller: Handle the dual bindings for duck and zoom
 	if ( !Q_stricmp( "duck", pBind ) ) return Key_NameForBinding( "toggle_duck" );
-
 	if ( !Q_stricmp( "zoom", pBind ) ) return Key_NameForBinding( "toggle_zoom" );
 
 	return NULL;
@@ -335,6 +333,7 @@ const char *Key_NameForBindingExact( const char *pBinding )
 const char *Key_BindingForKey( ButtonCode_t code )
 {
 	if ( code < 0 || code > BUTTON_CODE_LAST ) return NULL;
+	return s_pKeyInfo[code].m_pKeyBinding;
 
 	if ( !s_pKeyInfo[ code ].m_pKeyBinding ) return NULL;
 
