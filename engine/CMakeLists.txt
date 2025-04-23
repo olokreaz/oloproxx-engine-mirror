@@ -28,18 +28,37 @@ set_src_and_include( SOURCE
                      ivideomode
                      igame
                      iengine
+                     
                      filesystem_engine
                      
                      common
                      randomstream
                      toolframework
+                     enginethreads
                      bugreporter
+                     modelloader
                      
+                     NetworkStringTableItem
+                     networkstringtable
+                     LocalNetworkBackdoor
+                     
+                     # Client sources
                      cl_steamauth
                      cl_main
                      cdll_engine_int
                      client_pch
+                     
+                     # Client Render Sources
                      v_main
+                     
+                     
+                     # Server sources
+                     server_pch
+                     sv_main
+                     cl_rcon
+                     sv_plugin
+                     sv_rcon
+                     sv_client
                      
                      )
 

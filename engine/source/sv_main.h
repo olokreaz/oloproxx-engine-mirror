@@ -73,10 +73,6 @@ void SV_ExecuteClientMessage( CGameClient *cl );
 bool SV_ActivateServer( );
 void SV_InitGameServerSteam( );
 
-#ifdef ENABLE_RPT
-void SV_NotifyRPTOfDisconnect( int nClientSlot );
-#endif	  // ENABLE_RPT
-
 // sv_redirect.cpp
 
 enum redirect_t

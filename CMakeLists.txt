@@ -50,7 +50,6 @@ add_subdirectory( vpklib )
 add_subdirectory( filesystem )
 add_subdirectory( appframework )
 
-add_subdirectory( render )
 add_subdirectory( engine )
 
 add_subdirectory( game/client )

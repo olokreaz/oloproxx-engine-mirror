@@ -156,7 +156,7 @@ void DisplaySystemVersion( char *osversion, int maxlen )
 #ifdef WIN32
 	osversion[ 0 ] = 0;
 	OSVERSIONINFOEX osvi;
-	BOOL		bOsVersionInfoEx;
+	BOOL bOsVersionInfoEx;
 
 	// Try calling GetVersionEx using the OSVERSIONINFOEX structure.
 	//

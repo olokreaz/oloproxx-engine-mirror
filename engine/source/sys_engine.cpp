@@ -263,7 +263,7 @@ void CEngine::Frame( void )
 	m_flFilteredTime = 0.0f;
 
 	ClientDLL_FrameStageNotify( FRAME_START );
-	ETWRenderFrameMark( false );
+
 
 	// #ifdef VPROF_ENABLED
 	// 	PostUpdateProfile( );
