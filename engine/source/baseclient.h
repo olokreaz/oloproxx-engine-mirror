@@ -197,9 +197,7 @@ public:
 	bool	     m_bSendServerInfo;		  // true if we need to send server info packet to start connect
 	CBaseServer *m_Server;			  // pointer to server object
 	bool	     m_bIsHLTV;			  // if this a HLTV proxy ?
-#if defined( REPLAY_ENABLED )
-	bool m_bIsReplay;			  // if this is a Replay proxy ?
-#endif
+
 	int m_clientChallenge;			  // client's challenge he sent us, we use to auth replies
 
 	// Client sends this during connection, so we can see if

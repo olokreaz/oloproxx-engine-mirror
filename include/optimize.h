@@ -12,8 +12,8 @@
 #pragma once
 #endif
 
-#include "studio.h"
 
+#define MAX_NUM_BONES_PER_VERT 128
 
 // NOTE: You can change this without affecting the vtx file format.
 #define MAX_NUM_BONES_PER_TRI ( MAX_NUM_BONES_PER_VERT * 3 )

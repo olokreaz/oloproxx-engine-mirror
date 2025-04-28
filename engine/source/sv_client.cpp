@@ -5,30 +5,22 @@
 //===========================================================================//
 
 #include "server_pch.h"
-#include "framesnapshot.h"
-#include "checksum_engine.h"
+// #include "framesnapshot.h"
+// #include "checksum_engine.h"
 #include "sv_main.h"
 #include "GameEventManager.h"
 #include "networkstringtable.h"
-#include "demo.h"
+// #include "demo.h"
 #include "PlayerState.h"
 #include "tier0/vprof.h"
-#include "sv_packedentities.h"
+// #include "sv_packedentities.h"
 #include "LocalNetworkBackdoor.h"
-#include "testscriptmgr.h"
-#include "hltvserver.h"
-#include "pr_edict.h"
-#include "logofile_shared.h"
-#include "dt_send_eng.h"
+// #include "testscriptmgr.h"
 #include "sv_plugin.h"
 #include "download.h"
 #include "cmodel_engine.h"
 #include "tier1/CommandBuffer.h"
-#include "gl_cvars.h"
-#if defined( REPLAY_ENABLED )
-#include "replayserver.h"
-#include "replay_internal.h"
-#endif
+
 #include "tier2/tier2.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -37,17 +29,16 @@
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;
 
-static ConVar	sv_timeout( "sv_timeout", "65", 0, "After this many seconds without a message from a client, the client is dropped" );
-static ConVar	sv_maxrate( "sv_maxrate", "0", FCVAR_REPLICATED, "Max bandwidth rate allowed on server, 0 == unlimited" );
-static ConVar	sv_minrate( "sv_minrate", "3500", FCVAR_REPLICATED, "Min bandwidth rate allowed on server, 0 == unlimited" );
+static ConVar sv_timeout( "sv_timeout", "65", 0, "After this many seconds without a message from a client, the client is dropped" );
+static ConVar sv_maxrate( "sv_maxrate", "0", FCVAR_REPLICATED, "Max bandwidth rate allowed on server, 0 == unlimited" );
+static ConVar sv_minrate( "sv_minrate", "3500", FCVAR_REPLICATED, "Min bandwidth rate allowed on server, 0 == unlimited" );
        
-       ConVar	sv_maxupdaterate( "sv_maxupdaterate", "100", FCVAR_REPLICATED, "Maximum updates per second that the server will allow" );
-	   ConVar	sv_minupdaterate( "sv_minupdaterate", "20", FCVAR_REPLICATED, "Minimum updates per second that the server will allow" );
-
-	   ConVar	sv_stressbots("sv_stressbots", "0", FCVAR_DEVELOPMENTONLY, "If set to 1, the server calculates data and fills packets to bots. Used for perf testing.");
-static ConVar	sv_allowdownload ("sv_allowdownload", "1", 0, "Allow clients to download files");
-static ConVar	sv_allowupload ("sv_allowupload", "1", 0, "Allow clients to upload customizations files");
-	   ConVar	sv_sendtables ( "sv_sendtables", "0", FCVAR_DEVELOPMENTONLY, "Force full sendtable sending path." );
+ ConVar	sv_maxupdaterate( "sv_maxupdaterate", "100", FCVAR_REPLICATED, "Maximum updates per second that the server will allow" );
+ ConVar	sv_minupdaterate( "sv_minupdaterate", "20", FCVAR_REPLICATED, "Minimum updates per second that the server will allow" );
+ ConVar	sv_stressbots("sv_stressbots", "0", FCVAR_DEVELOPMENTONLY, "If set to 1, the server calculates data and fills packets to bots. Used for perf testing.");
+static ConVar sv_allowdownload ("sv_allowdownload", "1", 0, "Allow clients to download files");
+static ConVar sv_allowupload ("sv_allowupload", "1", 0, "Allow clients to upload customizations files");
+ConVar sv_sendtables ( "sv_sendtables", "0", FCVAR_DEVELOPMENTONLY, "Force full sendtable sending path." );
 	   
 
 extern ConVar sv_maxreplay;
@@ -67,13 +58,11 @@ static const char * s_clcommands[] =
 	"ping",
 	"rpt_server_enable",
 	"rpt_client_enable",
-#ifndef SWDS 
 	"rpt",
 	"rpt_connect",
 	"rpt_password",
 	"rpt_screenshot",
 	"rpt_download_log",
-#endif
 	NULL,
 };
 
@@ -127,17 +116,6 @@ bool CGameClient::ProcessClientInfo( CLC_ClientInfo *msg )
 		Disconnect( "ProcessClientInfo: SourceTV can not connect to game directly.\n" );
 		return false;
 	}
-
-#if defined( REPLAY_ENABLED )
-	if ( m_bIsReplay )
-	{
-		// Likely spoofing, or misconfiguration. Don't let Disconnect pathway believe this is an hltv bot, it will
-		// asplode.
-		m_bIsReplay = false;
-		Disconnect( "ProcessClientInfo: Replay can not connect to game directly.\n" );
-		return false;
-	}
-#endif
 
 	if ( sv_allowupload.GetBool() )
 	{
