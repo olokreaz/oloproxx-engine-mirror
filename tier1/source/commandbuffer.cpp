@@ -195,7 +195,7 @@ void CCommandBuffer::GetNextCommandLength( const char *pText, int nMaxLen, int *
 		}
 
 		// FIXME: This is legacy behavior; should we not break if a \n is inside a quoted string?
-		if ( c == '\n' )
+		if (!bIsQuoted && c == '\n' )
 			break;
 	}
 

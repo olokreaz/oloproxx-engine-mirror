@@ -117,32 +117,30 @@ public:
 	T & operator [] ( int k ) const				{ return CPlainAutoPtr < T >::Get()[ k ]; }
 };
 
-
 // Smart pointers can be used to automatically free an object when nobody points
 // at it anymore. Things contained in smart pointers must implement AddRef and Release
 // functions. If those functions are private, then the class must make
 // CRefCountAccessor a friend.
-template<class T, class RefCountAccessor=CRefCountAccessor>
-class CSmartPtr
+template< class T, class RefCountAccessor = CRefCountAccessor > class CSmartPtr
 {
 public:
-					CSmartPtr();
-					CSmartPtr( T *pObj );
-					CSmartPtr( const CSmartPtr<T,RefCountAccessor> &other );
-					~CSmartPtr();
+	CSmartPtr( );
+	CSmartPtr( T *pObj );
+	CSmartPtr( const CSmartPtr< T, RefCountAccessor > &other );
+	~CSmartPtr( );
 
-	T*				operator=( T *pObj );
-	void			operator=( const CSmartPtr<T,RefCountAccessor> &other );
-	const T*		operator->() const;
-	T*				operator->();
-	bool			operator!() const;
-	bool			operator==( const T *pOther ) const;
-	bool			IsValid() const; // Tells if the pointer is valid.
-	T*				GetObject() const; // Get temporary object pointer, don't store it for later reuse!
-	void			MarkDeleted();
+	T	*operator=( T *pObj );
+	void	 operator=( const CSmartPtr< T, RefCountAccessor > &other );
+	const T *operator->( ) const;
+	T	*operator->( );
+	bool	 operator!( ) const;
+	bool	 operator==( const T *pOther ) const;
+	bool	 IsValid( ) const; // Tells if the pointer is valid.
+	T	*GetObject( ) const; // Get temporary object pointer, don't store it for later reuse!
+	void	 MarkDeleted( );
 
 private:
-	T				*m_pObj;
+	T *m_pObj;
 };
 
 

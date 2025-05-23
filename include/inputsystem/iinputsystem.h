@@ -111,7 +111,7 @@ public:
 	virtual ButtonCode_t StringToButtonCode( const char *pString ) const = 0;
 	virtual AnalogCode_t StringToAnalogCode( const char *pString ) const = 0;
 
-	// Sleeps until input happens. Pass a negative number to sleep infinitely
+	// sleeps until input happens. pass a negative number to sleep infinitely
 	virtual void SleepUntilInput( int nMaxSleepTimeMS = -1 ) = 0;
 
 	// Convert back + forth between virtual codes + button codes

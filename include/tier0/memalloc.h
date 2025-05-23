@@ -167,7 +167,7 @@ inline void *MemAlloc_AllocAligned( size_t size, size_t align )
 
 	if ( ( pAlloc = ( unsigned char * )g_pMemAlloc->Alloc( sizeof( void * ) + align + size ) ) == ( unsigned char * )NULL ) return NULL;
 
-	pResult					  = ( unsigned char * )( ( size_t )( pAlloc + sizeof( void * ) + align ) & ~align );
+	pResult	= ( unsigned char * )( ( size_t )( pAlloc + sizeof( void * ) + align ) & ~align );
 	( ( unsigned char ** )( pResult ) )[ -1 ] = pAlloc;
 
 	return ( void * )pResult;

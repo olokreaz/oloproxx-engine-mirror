@@ -18,7 +18,7 @@
 // #include "LoadScreenUpdate.h"
 #include "cdll_int.h"
 // #include "datacache/idatacache.h"
-// #include "eiface.h"
+ #include "eiface.h"
 // #include "enginethreads.h"
 // #include "gl_cvars.h"
 // #include "host_jmp.h"
@@ -26,7 +26,7 @@
 #include "ivideomode.h"
 #include "keys.h"
 // #include "master.h"
-// #include "screen.h"
+ #include "screen.h"
 // #include "server.h"
 // #include "shadowmgr.h"
 #include "steam/steam_api.h"
@@ -115,7 +115,7 @@
 // #include "sv_plugin.h"
 // #include "sv_remoteaccess.h"	// NotifyDedicatedServerUI()
 #include "sv_steamauth.h"
-// #include "toolframework/itoolframework.h"
+#include "toolframework/itoolframework.h"
 // #include "vgui_askconnectpanel.h"
 #if defined( _X360 )
 	#include "audio_pch.h"
@@ -130,6 +130,9 @@
 #endif
 
 #include "common.h"
+
+#include <eiface.h>
+#include <toolframework/itoolframework.h>
 // #include "ixboxsystem.h"
 // extern IXboxSystem *g_pXboxSystem;
 
@@ -137,6 +140,8 @@ extern ConVar cl_cloud_settings;
 extern ConVar cl_logofile;
 
 #include "client.h"
+
+extern IServerGameDLL *serverGameDLL;
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -168,26 +173,20 @@ int host_currentframetick = 0;
 static const char g_pModuleExtension[] = DLL_EXT_STRING;
 
 // Engine player info, no game related infos here
-BEGIN_BYTESWAP_DATADESC( player_info_s )
-DEFINE_ARRAY( name, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ), DEFINE_FIELD( userID, FIELD_INTEGER ), DEFINE_ARRAY( guid, FIELD_CHARACTER, SIGNED_GUID_LEN + 1 ), DEFINE_FIELD( friendsID, FIELD_INTEGER ),
-		DEFINE_ARRAY( friendsName, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ), DEFINE_FIELD( fakeplayer, FIELD_BOOLEAN ), DEFINE_FIELD( ishltv, FIELD_BOOLEAN ),
-#if defined( REPLAY_ENABLED )
-		DEFINE_FIELD( isreplay, FIELD_BOOLEAN ),
-#endif
-		DEFINE_ARRAY( customFiles, FIELD_INTEGER, MAX_CUSTOM_FILES ), DEFINE_FIELD( filesDownloaded, FIELD_INTEGER ),
-		END_BYTESWAP_DATADESC( )
 
-		//------------------------------------------
-		enum { FRAME_SEGMENT_INPUT = 0,
-		       FRAME_SEGMENT_CLIENT,
-		       FRAME_SEGMENT_SERVER,
-		       FRAME_SEGMENT_RENDER,
-		       FRAME_SEGMENT_SOUND,
-		       FRAME_SEGMENT_CLDLL,
-		       FRAME_SEGMENT_CMD_EXECUTE,
 
-		       NUM_FRAME_SEGMENTS,
-		};
+//------------------------------------------
+enum {
+	FRAME_SEGMENT_INPUT = 0,
+	FRAME_SEGMENT_CLIENT,
+	FRAME_SEGMENT_SERVER,
+	FRAME_SEGMENT_RENDER,
+	FRAME_SEGMENT_SOUND,
+	FRAME_SEGMENT_CLDLL,
+	FRAME_SEGMENT_CMD_EXECUTE,
+
+NUM_FRAME_SEGMENTS,
+};
 
 class CFrameTimer
 {
@@ -254,8 +253,8 @@ static ConVar violence_agibs( "violence_agibs", "1", 0, "Show alien gib entities
 ConVar	      closecaption( "closecaption", "0", FCVAR_ARCHIVE | FCVAR_ARCHIVE_XBOX | FCVAR_USERINFO, "Enable close captioning." );
 extern ConVar sv_unlockedchapters;
 
-// void Snd_Restart_f( )
-// {
+void Snd_Restart_f( )
+{
 // #ifndef SWDS
 // 	extern bool snd_firsttime;
 //
@@ -289,7 +288,7 @@ extern ConVar sv_unlockedchapters;
 // 		pCommand->Dispatch( cmd );
 // 	}
 // #endif
-// }
+}
 
 // static ConCommand snd_restart( "snd_restart", Snd_Restart_f, "Restart sound system." );
 
@@ -2136,17 +2135,17 @@ void	     Host_CheckDumpMemoryStats( void )
 void _Host_SetGlobalTime( )
 {
 	// Server
-	// g_ServerGlobalVariables.realtime	  = realtime;
-	// g_ServerGlobalVariables.framecount	  = host_framecount;
-	// g_ServerGlobalVariables.absoluteframetime = host_frametime;
-	// g_ServerGlobalVariables.interval_per_tick = host_state.interval_per_tick;
-	// g_ServerGlobalVariables.serverCount	  = Host_GetServerCount( );
+	g_ServerGlobalVariables.realtime	  = realtime;
+	g_ServerGlobalVariables.framecount	  = host_framecount;
+	g_ServerGlobalVariables.absoluteframetime = host_frametime;
+	g_ServerGlobalVariables.interval_per_tick = host_state.interval_per_tick;
+	g_ServerGlobalVariables.serverCount	  = Host_GetServerCount( );
 	// #ifndef SWDS
 	// 	// Client
-	// 	g_ClientGlobalVariables.realtime	  = realtime;
-	// 	g_ClientGlobalVariables.framecount	  = host_framecount;
-	// 	g_ClientGlobalVariables.absoluteframetime = host_frametime;
-	// 	g_ClientGlobalVariables.interval_per_tick = host_state.interval_per_tick;
+	g_ClientGlobalVariables.realtime	  = realtime;
+	g_ClientGlobalVariables.framecount	  = host_framecount;
+	g_ClientGlobalVariables.absoluteframetime = host_frametime;
+	g_ClientGlobalVariables.interval_per_tick = host_state.interval_per_tick;
 	// #endif
 }
 
@@ -2160,12 +2159,13 @@ Runs all active servers
 
 void _Host_RunFrame_Input( float accumulated_extra_samples, bool bFinalTick )
 {
+	ZoneScoped;
 	VPROF_BUDGET( "_Host_RunFrame_Input", _T("Input") );
 
 	// Run a test script?
 	static bool bFirstFrame = true;
 	if ( bFirstFrame ) {
-		bFirstFrame		    = false;
+		bFirstFrame = false;
 		const char *pScriptFilename = CommandLine( )->ParmValue( "-testscript" );
 		if ( pScriptFilename ) {
 			if ( !true /*GetTestScriptMgr()->S truetartTestScript( pScriptFilename )*/ ) Error( "StartTestScript( %s ) failed.", pScriptFilename );
@@ -2193,15 +2193,14 @@ void _Host_RunFrame_Input( float accumulated_extra_samples, bool bFinalTick )
 	g_HostTimes.EndFrameSegment( FRAME_SEGMENT_INPUT );
 }
 
+
+
 void _Host_RunFrame_Server( bool finaltick )
 {
-	VPROF_BUDGET( "_Host_RunFrame_Server", VPROF_BUDGETGROUP_GAME );
-	VPROF_INCREMENT_COUNTER( "ticks", 1 );
-	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s", __FUNCTION__ );
 
 	// Run the Server frame ( read, run physics, respond )
 	g_HostTimes.StartFrameSegment( FRAME_SEGMENT_SERVER );
-	// SV_Frame( finaltick );
+	SV_Frame( finaltick );
 	g_HostTimes.EndFrameSegment( FRAME_SEGMENT_SERVER );
 
 	// Look for connectionless rcon packets on dedicated servers
@@ -2210,11 +2209,11 @@ void _Host_RunFrame_Server( bool finaltick )
 
 void _Host_RunFrame_Server_Async( int numticks )
 {
-	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s %d", __FUNCTION__, numticks );
+	ZoneScoped;
 
 	for ( int tick = 0; tick < numticks; tick++ ) {
-		// g_ServerGlobalVariables.tickcount	  = sv.m_nTickCount;
-		// g_ServerGlobalVariables.simTicksThisFrame = numticks - tick;
+		g_ServerGlobalVariables.tickcount	  = 0; // sv.m_nTickCount;
+		g_ServerGlobalVariables.simTicksThisFrame = numticks - tick;
 		bool bFinalTick = ( tick == ( numticks - 1 ) );
 		_Host_RunFrame_Server( bFinalTick );
 	}
@@ -2223,30 +2222,19 @@ void _Host_RunFrame_Server_Async( int numticks )
 void _Host_RunFrame_Client( bool framefinished )
 {
 #ifndef SWDS
-	VPROF( "_Host_RunFrame_Client" );
-	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s %d", __FUNCTION__, framefinished );
+	ZoneScoped;
+	ZoneTextF( "%d", framefinished );
 
 	g_HostTimes.StartFrameSegment( FRAME_SEGMENT_CLIENT );
 
 	// Get any current state update from server, etc.
 	CL_ReadPackets( framefinished );
 
-	#if defined( VOICE_OVER_IP )
-	// Send any enqueued voice data to the server
-	CL_ProcessVoiceData( );
-	#endif	  // VOICE_OVER_IP
-
-	// cl.CheckUpdatingSteamResources( );
-	// cl.CheckFileCRCsWithServer( );
+	cl.CheckUpdatingSteamResources( );
+	cl.CheckFileCRCsWithServer( );
 
 	// Resend connection request if needed.
 	cl.RunFrame( );
-
-	if ( CL_IsHL2Demo( ) || CL_IsPortalDemo( ) )	// don't need sv.IsDedicated() because ded servers don't run this
-	{
-		void CL_DemoCheckGameUIRevealTime( );
-		CL_DemoCheckGameUIRevealTime( );
-	}
 
 	Steam3Client( ).RunFrame( );
 
@@ -2284,6 +2272,11 @@ void CheckSpecialCheatVars( )
 	// HandleServerAllowColorCorrection( );
 }
 
+void CL_DecayLights()
+{
+	// TODO
+}
+
 void _Host_RunFrame_Render( )
 {
 #ifndef SWDS
@@ -2312,16 +2305,14 @@ void _Host_RunFrame_Render( )
 	{
 		VPROF( "_Host_RunFrame_Render - CL_DecayLights" );
 		tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "_Host_RunFrame_Render - CL_DecayLights" );
-		// CL_DecayLights( );
+		CL_DecayLights( );
 	}
 
 	g_HostTimes.EndFrameSegment( FRAME_SEGMENT_RENDER );
 
 	// saverestore->OnFrameRendered( );
 
-	#ifdef USE_SDL
-	if ( g_pLauncherMgr ) g_pLauncherMgr->OnFrameRendered( );
-	#endif
+
 
 	// mat_norendering.SetValue( nOrgNoRendering );
 #endif
@@ -2582,7 +2573,7 @@ void _Host_RunFrame( float time )
 		if ( prevremainder < 0 ) prevremainder = 0;
 
 		// #if !defined( SWDS )
-		// 		if ( !demoplayer->IsPlaybackPaused( ) )
+		// 	if ( !demoplayer->IsPlaybackPaused( ) )
 		// #endif
 		{
 			host_remainder += host_frametime;
@@ -2625,10 +2616,10 @@ void _Host_RunFrame( float time )
 
 		g_HostTimes.EndFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
-		// Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, remainder, host_frametime, host_time );
-		// g_ServerGlobalVariables.interpolation_amount = 0.0f;
+		//  Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, remainder, host_frametime, host_time );
+		g_ServerGlobalVariables.interpolation_amount = 0.0f;
 #ifndef SWDS
-		// g_ClientGlobalVariables.interpolation_amount = 0.0f;
+		g_ClientGlobalVariables.interpolation_amount = 0.0f;
 
 		cl.insimulation = true;
 #endif
@@ -2655,7 +2646,7 @@ void _Host_RunFrame( float time )
 			g_ClientGlobalVariables.simTicksThisFrame = 1;
 #endif
 			cl.m_tickRemainder = host_remainder;
-			// g_ServerGlobalVariables.simTicksThisFrame = 1;
+			g_ServerGlobalVariables.simTicksThisFrame = 1;
 			cl.SetFrameTime( host_frametime );
 			for ( int tick = 0; tick < numticks; tick++ ) {
 				// Emit an ETW event every simulation frame.
@@ -2712,9 +2703,8 @@ void _Host_RunFrame( float time )
 				//
 				//-------------------
 				// #ifndef SWDS
-				// 				if ( !sv.IsDedicated( ) ) _Host_RunFrame_Client( bFinalTick );
-				//
-				// 				toolframework->Think( bFinalTick );
+				_Host_RunFrame_Client( bFinalTick );
+				toolframework->Think( bFinalTick );
 				// #endif
 
 				host_idealtime += host_state.interval_per_tick;
@@ -2798,9 +2788,9 @@ void _Host_RunFrame( float time )
 		last_frame_time = host_frametime;
 
 		serverticks = numticks;
-		// g_ClientGlobalVariables.simTicksThisFrame = clientticks;
-		// g_ServerGlobalVariables.simTicksThisFrame = serverticks;
-		// g_ServerGlobalVariables.tickcount	  = /*sv.m_nTickCount*/ 0;
+		g_ClientGlobalVariables.simTicksThisFrame = clientticks;
+		g_ServerGlobalVariables.simTicksThisFrame = serverticks;
+		g_ServerGlobalVariables.tickcount	  = /*sv.m_nTickCount*/ 0;
 
 		// THREADED: Run Client
 		// -------------------
@@ -3218,18 +3208,17 @@ int Host_GetServerCount( void )
 	// // return the same count that demo will use
 	return /*gHostSpawnCount*/ 0;
 }
-
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
 void Host_PostInit( )
 {
-	// 	if ( serverGameDLL ) serverGameDLL->PostInit( );
+		if ( serverGameDLL ) serverGameDLL->PostInit( );
 	//
 	// #if !defined( SWDS )
-	// 	if ( g_ClientDLL ) g_ClientDLL->PostInit( );
+		if ( g_ClientDLL ) g_ClientDLL->PostInit( );
 	//
-	// 	toolframework->PostInit( );
+		toolframework->PostInit( );
 	//
 	// 	if ( !sv.IsDedicated( ) ) {
 	// 		// vgui needs other systems to finalize
@@ -3845,29 +3834,30 @@ SERVER TRANSITIONS
 */
 bool Host_NewGame( char *mapName, bool loadGame, bool bBackgroundLevel, const char *pszOldMap, const char *pszLandmark, bool bOldSave )
 {
+	ZoneScoped;
 	// 	VPROF( "Host_NewGame" );
 	// 	COM_TimestampedLog( "Host_NewGame" );
 	//
-	// 	char previousMapName[ MAX_PATH ] = { 0 };
-	// 	Q_strncpy( previousMapName, host_map.GetString( ), sizeof( previousMapName ) );
+	char previousMapName[ MAX_PATH ] = { 0 };
+	Q_strncpy( previousMapName, host_map.GetString( ), sizeof( previousMapName ) );
 	//
 	// // #ifndef SWDS
 	// // 	SCR_BeginLoadingPlaque( );
 	// // #endif
 	//
 	// 	// The qualified name of the map, excluding path/extension
-	// 	char szMapName[ MAX_PATH ] = { 0 };
+		char szMapName[ MAX_PATH ] = { 0 };
 	// 	// The file to load the map from.
-	// 	char szMapFile[ MAX_PATH ] = { 0 };
-	// 	Q_strncpy( szMapName, mapName, sizeof( szMapName ) );
-	// 	Host_DefaultMapFileName( szMapName, szMapFile, sizeof( szMapFile ) );
+		char szMapFile[ MAX_PATH ] = { 0 };
+		Q_strncpy( szMapName, mapName, sizeof( szMapName ) );
+		Host_DefaultMapFileName( szMapName, szMapFile, sizeof( szMapFile ) );
 	//
 	// 	// Steam may not have been started yet, ensure it is available to the game DLL before we ask it to prepare level
 	// 	// resources
-	// 	SV_InitGameServerSteam( );
+		SV_InitGameServerSteam( );
 	//
 	// 	// Ask serverDLL to prepare this load
-	// 	// if ( g_iServerGameDLLVersion >= 10 ) serverGameDLL->PrepareLevelResources( szMapName, sizeof( szMapName ), szMapFile, sizeof( szMapFile ) );
+		serverGameDLL->PrepareLevelResources( szMapName, sizeof( szMapName ), szMapFile, sizeof( szMapFile ) );
 	//
 	// 	if ( !modelloader->Map_IsValid( szMapFile ) ) {
 	// #ifndef SWDS
@@ -4112,3 +4102,5 @@ void Host_Shutdown( void )
 // Centralize access to enabling QMS.
 //-----------------------------------------------------------------------------
 bool Host_AllowQueuedMaterialSystem( bool bAllow ) { return false; }
+
+CGlobalVars g_ServerGlobalVariables(true);

@@ -129,7 +129,7 @@ public:
 //-----------------------------------------------------------------------------
 // Used only by aplpications to hook in the element framework
 //-----------------------------------------------------------------------------
-#define VDMELEMENTFRAMEWORK_VERSION	"VDmElementFrameworkVersion001"
+#define VDMELEMENTFRAMEWORK_VERSION	"VDmElementFrameworkVersion"
 
 
 //-----------------------------------------------------------------------------

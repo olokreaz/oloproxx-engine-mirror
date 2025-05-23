@@ -183,7 +183,7 @@
 // Here's an illustration (where C2M=CORNER_TO_MIDPOINT and M2C=MIDPOINT_TO_CORNER
 //
 //
-//				 C2M			  M2C
+//		C2M		  M2C
 //
 //       1 --------------> x --------------> 2
 //
@@ -205,7 +205,7 @@
 // 
 //       0 --------------> x --------------> 3
 //
-//               C2M			  M2C
+//		C2M		  M2C
 //
 //
 // The CHILDNODE_ defines can be used to refer to a node's child nodes (this is for when you're
@@ -430,11 +430,11 @@ typedef int GameLumpId_t;
 struct dgamelump_t
 {
 	DECLARE_BYTESWAP_DATADESC();
-	GameLumpId_t	id;
-	unsigned short	flags;
-	unsigned short	version;
-	int				fileofs;
-	int				filelen;
+	GameLumpId_t id;
+	unsigned short flags;
+	unsigned short version;
+	int fileofs;
+	int filelen;
 };
 
 extern int g_MapRevision;
@@ -477,7 +477,7 @@ struct dplane_t
 	DECLARE_BYTESWAP_DATADESC();
 	Vector	normal;
 	float	dist;
-	int		type;		// PLANE_X - PLANE_ANYZ ?remove? trivial to regenerate
+	int	type;		// PLANE_X - PLANE_ANYZ ?remove? trivial to regenerate
 };
 
 #ifndef BSPFLAGS_H
@@ -819,7 +819,7 @@ struct dleaf_version_0_t
 
 	unsigned short	firstleafbrush;
 	unsigned short	numleafbrushes;
-	short			leafWaterDataID; // -1 for not in water
+	short		leafWaterDataID; // -1 for not in water
 
 	// Precaculated light info for entities.
 	CompressedLightCube m_AmbientLighting;
