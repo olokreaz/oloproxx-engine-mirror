@@ -74,6 +74,9 @@
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "client.h"
+#include "eiface.h"
+#include "net.h"
+#include "server.h"
 #include "tier0/memdbgon.h"
 
 #define STEAM_PREFIX "STEAM_"
@@ -111,7 +114,8 @@ static void voiceconvar_file_changed_f( IConVar *pConVar, const char *pOldValue,
 {
 #ifndef SWDS
 	ConVarRef var( pConVar );
-	if ( var.GetInt( ) == 0 ) {
+	if ( var.GetInt( ) == 0 )
+	{
 		// Force voice recording to stop if they turn off voice_inputfromfile or if sv_allow_voice_from_file is set to 0.
 		// Prevents an exploit where clients turn it on, start voice sending a long file, and then turn it off immediately.
 		Host_VoiceRecordStop_f( );
@@ -136,10 +140,13 @@ public:
 	{
 		size_t len = strlen( m_szLine );
 
-		if ( m_curPosition > len ) {
+		if ( m_curPosition > len )
+		{
 			for ( size_t i = len; i < m_curPosition; i++ ) m_szLine[ i ] = ' ';
 			m_szLine[ m_curPosition ] = '\0';
-		} else if ( len != 0 ) {
+		}
+		else if ( len != 0 )
+		{
 			// There is always at least one space between columns.
 			m_szLine[ len ]	    = ' ';
 			m_szLine[ len + 1 ] = '\0';
@@ -163,19 +170,21 @@ uint GetSteamAppID( )
 	static uint sunAppID		     = 0;
 	static bool bHaveValidSteamInterface = false;
 
-	if ( !bHaveValidSteamInterface ) {
-		// #ifndef SWDS
-		// 		if ( Steam3Client( ).SteamUtils( ) ) {
-		// 			bHaveValidSteamInterface = true;
-		// 			sunAppID		 = Steam3Client( ).SteamUtils( )->GetAppID( );
-		// 		}
-		// #endif
-		// 		if ( Steam3Server( ).SteamGameServerUtils( ) ) {
-		// 			bHaveValidSteamInterface = true;
-		// 			sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
-		// 		}
+	if ( !bHaveValidSteamInterface )
+	{
+		if ( Steam3Client( ).SteamUtils( ) )
+		{
+			bHaveValidSteamInterface = true;
+			sunAppID		 = Steam3Client( ).SteamUtils( )->GetAppID( );
+		}
+		if ( Steam3Server( ).SteamGameServerUtils( ) )
+		{
+			bHaveValidSteamInterface = true;
+			sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
+		}
 
-		if ( !sunAppID ) sunAppID = 215;    // defaults to Source SDK Base (215) if no steam.inf can be found.
+		if ( !sunAppID )
+			sunAppID = 215;	   // defaults to Source SDK Base (215) if no steam.inf can be found.
 	}
 
 	return sunAppID;
@@ -183,10 +192,10 @@ uint GetSteamAppID( )
 
 EUniverse GetSteamUniverse( )
 {
-	// #ifndef SWDS
-	// 	if ( Steam3Client( ).SteamUtils( ) ) return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
-	// #endif
-	// 	if ( Steam3Server( ).SteamGameServerUtils( ) ) return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
+	if ( Steam3Client( ).SteamUtils( ) )
+		return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
+	if ( Steam3Server( ).SteamGameServerUtils( ) )
+		return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
 
 	return k_EUniverseInvalid;
 }
@@ -197,54 +206,6 @@ int gHostSpawnCount = 0;
 // If any quit handlers balk, then aborts quit sequence
 bool EngineTool_CheckQuitHandlers( );
 
-#if defined( _X360 )
-CON_COMMAND( quit_x360, "" )
-{
-	int launchFlags = LF_EXITFROMGAME;
-
-	// allocate the full payload
-	int   nPayloadSize = XboxLaunch( )->MaxPayloadSize( );
-	byte *pPayload	   = ( byte * )stackalloc( nPayloadSize );
-	V_memset( pPayload, 0, sizeof( nPayloadSize ) );
-
-	// payload is at least the command line
-	// any user data needed must be placed AFTER the command line
-	const char *pCmdLine	   = CommandLine( )->GetCmdLine( );
-	int	    nCmdLineLength = ( int )strlen( pCmdLine ) + 1;
-	V_memcpy( pPayload, pCmdLine, min( nPayloadSize, nCmdLineLength ) );
-
-	// add any other data here to payload, after the command line
-	// ...
-
-	// storage device may have changed since previous launch
-	XboxLaunch( )->SetStorageID( XBX_GetStorageDeviceId( ) );
-
-	// Close the storage devices
-	g_pXboxSystem->CloseContainers( );
-	// persist the user id
-	bool  bInviteRestart = args.FindArg( "invite" );
-	DWORD nUserID	     = ( bInviteRestart ) ? XBX_GetInvitedUserId( ) : XBX_GetPrimaryUserId( );
-	XboxLaunch( )->SetUserID( nUserID );
-
-	if ( args.FindArg( "restart" ) ) launchFlags |= LF_GAMERESTART;
-
-	// If we're relaunching due to invite
-	if ( bInviteRestart ) {
-		launchFlags |= LF_INVITERESTART;
-		XNKID nSessionID = XBX_GetInviteSessionId( );
-		XboxLaunch( )->SetInviteSessionID( &nSessionID );
-	}
-
-	bool bLaunch = XboxLaunch( )->SetLaunchData( pPayload, nPayloadSize, launchFlags );
-	if ( bLaunch ) {
-		COM_TimestampedLog( "Launching: \"%s\" Flags: 0x%8.8x", pCmdLine, XboxLaunch( )->GetLaunchFlags( ) );
-		g_pMaterialSystem->PersistDisplay( );
-		XBX_DisconnectConsoleMonitor( );
-		XboxLaunch( )->Launch( );
-	}
-}
-#endif
-
 /*
 ==================
 Host_Quit_f
@@ -254,7 +215,8 @@ void Host_Quit_f( const CCommand &args )
 {
 #if !defined( SWDS )
 
-	if ( args.FindArg( "prompt" ) ) {
+	if ( args.FindArg( "prompt" ) )
+	{
 		// confirm they want to quit
 		// EngineVGui()->ConfirmQuit();
 		return;
@@ -324,9 +286,12 @@ void Host_Status_PrintClient( IClient *client, bool bShowAddress, void ( *print 
 	// INetChannelInfo *nci = client->GetNetChannel( );
 
 	const char *state = "challenging";
-	if ( client->IsActive( ) ) state = "active";
-	else if ( client->IsSpawned( ) ) state = "spawning";
-	else if ( client->IsConnected( ) ) state = "connecting";
+	if ( client->IsActive( ) )
+		state = "active";
+	else if ( client->IsSpawned( ) )
+		state = "spawning";
+	else if ( client->IsConnected( ) )
+		state = "connecting";
 
 	CStatusLineBuilder builder;
 	builder.AddColumnText( "#", STATUS_COLUMN_LENGTH_LINEPREFIX );
@@ -359,16 +324,19 @@ void Host_Client_Printf( const char *fmt, ... )
 	Q_vsnprintf( string, sizeof( string ), fmt, argptr );
 	va_end( argptr );
 
-	// host_client->ClientPrintf( "%s", string );
+	host_client->ClientPrintf( "%s", string );
 }
 
 #define LIMIT_PER_CLIENT_COMMAND_EXECUTION_ONCE_PER_INTERVAL( seconds )                                                                                                                                                                                  \
 	{                                                                                                                                                                                                                                                \
 		static float g_flLastTime__Limit[ ABSOLUTE_PLAYER_LIMIT ] = { 0.0f }; /* we don't have access to any of the three MAX_PLAYERS #define's here unfortunately */                                                                            \
 		int	     playerindex				  = cmd_clientslot;                                                                                                                                                              \
-		if ( playerindex >= 0 && playerindex < ( ARRAYSIZE( g_flLastTime__Limit ) ) && realtime - g_flLastTime__Limit[ playerindex ] > ( seconds ) ) {                                                                                           \
+		if ( playerindex >= 0 && playerindex < ( ARRAYSIZE( g_flLastTime__Limit ) ) && realtime - g_flLastTime__Limit[ playerindex ] > ( seconds ) )                                                                                             \
+		{                                                                                                                                                                                                                                        \
 			g_flLastTime__Limit[ playerindex ] = realtime;                                                                                                                                                                                   \
-		} else {                                                                                                                                                                                                                                 \
+		}                                                                                                                                                                                                                                        \
+		else                                                                                                                                                                                                                                     \
+		{                                                                                                                                                                                                                                        \
 			return;                                                                                                                                                                                                                          \
 		}                                                                                                                                                                                                                                        \
 	}
@@ -382,66 +350,22 @@ CON_COMMAND( status, "Display map and connection status." )
 	int	 j;
 	void ( *print )( const char *fmt, ... );
 
-#if defined( _X360 )
-	Vector	    org;
-	QAngle	    ang;
-	const char *pName;
-
-	if ( cl.IsActive( ) ) {
-		pName = cl.m_szLevelNameShort;
-		org   = MainViewOrigin( );
-		VectorAngles( MainViewForward( ), ang );
-		IClientEntity *localPlayer = entitylist->GetClientEntity( cl.m_nPlayerSlot + 1 );
-		if ( localPlayer ) org = localPlayer->GetAbsOrigin( );
-	} else {
-		pName = "";
-		org.Init( );
-		ang.Init( );
+	if ( cmd_source == src_command )
+	{
+		if ( !sv.IsActive( ) )
+		{
+			Cmd_ForwardToServer( args );
+			return;
+		}
+		print = ConMsg;
 	}
+	else
+	{
+		print = Host_Client_Printf;
 
-	// send to vxconsole
-	xMapInfo_t mapInfo;
-	mapInfo.position[ 0 ] = org[ 0 ];
-	mapInfo.position[ 1 ] = org[ 1 ];
-	mapInfo.position[ 2 ] = org[ 2 ];
-	mapInfo.angle[ 0 ]    = ang[ 0 ];
-	mapInfo.angle[ 1 ]    = ang[ 1 ];
-	mapInfo.angle[ 2 ]    = ang[ 2 ];
-	mapInfo.build	      = build_number( );
-	mapInfo.skill	      = skill.GetInt( );
-
-	// generate the qualified path where .sav files are expected to be written
-	char savePath[ MAX_PATH ];
-	V_snprintf( savePath, sizeof( savePath ), "%s", saverestore->GetSaveDir( ) );
-	V_StripTrailingSlash( savePath );
-	g_pFileSystem->RelativePathToFullPath( savePath, "MOD", mapInfo.savePath, sizeof( mapInfo.savePath ) );
-	V_FixSlashes( mapInfo.savePath );
-
-	if ( pName[ 0 ] ) {
-		// generate the qualified path from where the map was loaded
-		char mapPath[ MAX_PATH ];
-		Q_snprintf( mapPath, sizeof( mapPath ), "maps/%s.360.bsp", pName );
-		g_pFileSystem->GetLocalPath( mapPath, mapInfo.mapPath, sizeof( mapInfo.mapPath ) );
-		Q_FixSlashes( mapInfo.mapPath );
-	} else {
-		mapInfo.mapPath[ 0 ] = '\0';
+		// limit this to once per 5 seconds
+		LIMIT_PER_CLIENT_COMMAND_EXECUTION_ONCE_PER_INTERVAL( 5.0 );
 	}
-
-	XBX_rMapInfo( &mapInfo );
-#endif
-
-	// if ( cmd_source == src_command ) {
-	// 	if ( !sv.IsActive( ) ) {
-	// 		Cmd_ForwardToServer( args );
-	// 		return;
-	// 	}
-	// 	print = ConMsg;
-	// } else {
-	// 	print = Host_Client_Printf;
-	//
-	// 	// limit this to once per 5 seconds
-	// 	LIMIT_PER_CLIENT_COMMAND_EXECUTION_ONCE_PER_INTERVAL( 5.0 );
-	// }
 
 	// ============================================================
 	// Server status information.
@@ -449,14 +373,17 @@ CON_COMMAND( status, "Display map and connection status." )
 
 	const char *pchSecureReasonString = "";
 	const char *pchUniverse		  = "";
-	bool	    bGSSecure		  = /* Steam3Server( ).BSecure( );*/ false;
-	// if ( !bGSSecure && Steam3Server( ).BWantsSecure( ) ) {
-	// if ( Steam3Server( ).BLoggedOn( ) ) pchSecureReasonString = " (secure mode enabled, connected to Steam3)";
-	// else
-	pchSecureReasonString = " (secure mode enabled, disconnected from Steam3)";
-	// }
+	bool	    bGSSecure		  = Steam3Server( ).BSecure( );
+	if ( !bGSSecure && Steam3Server( ).BWantsSecure( ) )
+	{
+		if ( Steam3Server( ).BLoggedOn( ) )
+			pchSecureReasonString = " (secure mode enabled, connected to Steam3)";
+		else
+			pchSecureReasonString = " (secure mode enabled, disconnected from Steam3)";
+	}
 
-	switch ( GetSteamUniverse( ) ) {
+	switch ( GetSteamUniverse( ) )
+	{
 		case k_EUniversePublic:	  pchUniverse = ""; break;
 		case k_EUniverseBeta:	  pchUniverse = " (beta)"; break;
 		case k_EUniverseInternal: pchUniverse = " (internal)"; break;
@@ -466,85 +393,95 @@ CON_COMMAND( status, "Display map and connection status." )
 
 	print( "version : %s/%d %d %s%s%s\n", GetSteamInfIDVersionInfo( ).szVersionString, PROTOCOL_VERSION, build_number( ), bGSSecure ? "secure" : "insecure", pchSecureReasonString, pchUniverse );
 
-	// if ( NET_IsMultiplayer( ) ) {
-	// 	CUtlString sPublicIPInfo;
-	// 	if ( !Steam3Server( ).BLanOnly( ) ) {
-	// 		uint32 unPublicIP = Steam3Server( ).GetPublicIP( );
-	// 		if ( unPublicIP != 0 ) {
-	// 			netadr_t addr;
-	// 			addr.SetIP( unPublicIP );
-	// 			sPublicIPInfo.Format( "  (public ip: %s)", addr.ToString( true ) );
-	// 		}
-	// 	}
-	// 	print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
-	//
-	// 	if ( !Steam3Server( ).BLanOnly( ) ) {
-	// 		if ( Steam3Server( ).BLoggedOn( ) ) print( "steamid : %s (%llu)\n", Steam3Server( ).SteamGameServer( )->GetSteamID( ).Render( ), Steam3Server( ).SteamGameServer( )->GetSteamID( ).ConvertToUint64( ) );
-	// 		else print( "steamid : not logged in\n" );
-	// 	}
-	// }
+	if constexpr ( true )
+	{
+		CUtlString sPublicIPInfo;
+		if ( !Steam3Server( ).BLanOnly( ) )
+		{
+			uint32 unPublicIP = Steam3Server( ).GetPublicIP( );
+			if ( unPublicIP != 0 )
+			{
+				netadr_t addr;
+				addr.SetIP( unPublicIP );
+				sPublicIPInfo.Format( "  (public ip: %s)", addr.ToString( true ) );
+			}
+		}
+		print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
+
+		if ( !Steam3Server( ).BLanOnly( ) )
+		{
+			if ( Steam3Server( ).BLoggedOn( ) )
+				print( "steamid : %s (%llu)\n", Steam3Server( ).SteamGameServer( )->GetSteamID( ).Render( ), Steam3Server( ).SteamGameServer( )->GetSteamID( ).ConvertToUint64( ) );
+			else
+				print( "steamid : not logged in\n" );
+		}
+	}
 	//
 	// 	// Check if this game uses server registration, then output status
-	// 	ConVarRef sv_registration_successful( "sv_registration_successful", true );
-	// 	if ( sv_registration_successful.IsValid( ) ) {
-	// 		CUtlString sExtraInfo;
-	// 		ConVarRef  sv_registration_message( "sv_registration_message", true );
-	// 		if ( sv_registration_message.IsValid( ) ) {
-	// 			const char *msg = sv_registration_message.GetString( );
-	// 			if ( msg && *msg ) sExtraInfo.Format( "  (%s)", msg );
-	// 		}
+	ConVarRef sv_registration_successful( "sv_registration_successful", true );
+	if ( sv_registration_successful.IsValid( ) )
+	{
+		CUtlString sExtraInfo;
+		ConVarRef  sv_registration_message( "sv_registration_message", true );
+		if ( sv_registration_message.IsValid( ) )
+		{
+			const char *msg = sv_registration_message.GetString( );
+			if ( msg && *msg )
+				sExtraInfo.Format( "  (%s)", msg );
+		}
+
+		if ( sv_registration_successful.GetBool( ) )
+			print( "account : logged in%s\n", sExtraInfo.String( ) );
+		else
+			print( "account : not logged in%s\n", sExtraInfo.String( ) );
+	}
 	//
-	// 		if ( sv_registration_successful.GetBool( ) ) print( "account : logged in%s\n", sExtraInfo.String( ) );
-	// 		else print( "account : not logged in%s\n", sExtraInfo.String( ) );
-	// 	}
+	// print( "map     : %s at: %d x, %d y, %d z\n", sv.GetMapName( ), ( int )MainViewOrigin( )[ 0 ], ( int )MainViewOrigin( )[ 1 ], ( int )MainViewOrigin( )[ 2 ] );
+	static ConVarRef sv_tags( "sv_tags" );
+	print( "tags    : %s\n", sv_tags.GetString( ) );
+	int players = sv.GetNumClients( );
+	int nBots   = sv.GetNumFakeClients( );
+	int nHumans = players - nBots;
 	//
-	// 	print( "map     : %s at: %d x, %d y, %d z\n", sv.GetMapName( ), ( int )MainViewOrigin( )[ 0 ], ( int )MainViewOrigin( )[ 1 ], ( int )MainViewOrigin( )[ 2 ] );
-	// 	static ConVarRef sv_tags( "sv_tags" );
-	// 	print( "tags    : %s\n", sv_tags.GetString( ) );
-	//
-	// 	if ( hltv && hltv->IsActive( ) ) print( "sourcetv:  port %i, delay %.1fs\n", hltv->GetUDPPort( ), hltv->GetDirector( )->GetDelay( ) );
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 	if ( replay && replay->IsActive( ) ) print( "replay  :  %s\n", replay->IsRecording( ) ? "recording" : "not recording" );
-	// #endif
-	//
-	// 	int players = sv.GetNumClients( );
-	// 	int nBots   = sv.GetNumFakeClients( );
-	// 	int nHumans = players - nBots;
-	//
-	// 	print( "players : %i humans, %i bots (%i max)\n", nHumans, nBots, sv.GetMaxClients( ) );
+	print( "players : %i humans, %i bots (%i max)\n", nHumans, nBots, sv.GetMaxClients( ) );
 	// 	// ============================================================
 	//
 	// 	print( "edicts  : %d used of %d max\n", sv.num_edicts - sv.free_edicts, sv.max_edicts );
 	//
-	// 	if ( ( g_iServerGameDLLVersion >= 10 ) && serverGameDLL ) serverGameDLL->Status( print );
+	if ( ( g_iServerGameDLLVersion >= 10 ) && serverGameDLL )
+		serverGameDLL->Status( print );
 	//
 	// 	// Early exit for this server.
-	// 	if ( args.ArgC( ) == 2 ) {
-	// 		if ( !Q_stricmp( args[ 1 ], "short" ) ) {
-	// 			for ( j = 0; j < sv.GetClientCount( ); j++ ) {
-	// 				client = sv.GetClient( j );
-	//
-	// 				if ( !client->IsActive( ) ) continue;
-	//
-	// 				print( "#%i - %s\n", j + 1, client->GetClientName( ) );
-	// 			}
-	// 			return;
-	// 		}
-	// 	}
+	if ( args.ArgC( ) == 2 )
+	{
+		if ( !Q_stricmp( args[ 1 ], "short" ) )
+		{
+			for ( j = 0; j < sv.GetClientCount( ); j++ )
+			{
+				client = sv.GetClient( j );
+
+				if ( !client->IsActive( ) )
+					continue;
+
+				print( "#%i - %s\n", j + 1, client->GetClientName( ) );
+			}
+			return;
+		}
+	}
 	//
 	// 	// the header for the status rows
-	// 	// print( "# userid %-19s %-19s connected ping loss state%s\n", "name", "uniqueid", cmd_source == src_command ? "  adr" : "" );
-	// 	CStatusLineBuilder header;
-	// 	header.AddColumnText( "#", STATUS_COLUMN_LENGTH_LINEPREFIX );
-	// 	header.AddColumnText( "userid", STATUS_COLUMN_LENGTH_USERID );
-	// 	header.AddColumnText( "name", STATUS_COLUMN_LENGTH_NAME );
-	// 	header.AddColumnText( "uniqueid", STATUS_COLUMN_LENGTH_STEAMID );
-	// 	header.AddColumnText( "connected", STATUS_COLUMN_LENGTH_TIME );
-	// 	header.AddColumnText( "ping", STATUS_COLUMN_LENGTH_PING );
-	// 	header.AddColumnText( "loss", STATUS_COLUMN_LENGTH_LOSS );
-	// 	header.AddColumnText( "state", STATUS_COLUMN_LENGTH_STATE );
-	// 	if ( cmd_source == src_command ) header.AddColumnText( "adr", STATUS_COLUMN_LENGTH_ADDR );
+	print( "# userid %-19s %-19s connected ping loss state%s\n", "name", "uniqueid", cmd_source == src_command ? "  adr" : "" );
+	CStatusLineBuilder header;
+	header.AddColumnText( "#", STATUS_COLUMN_LENGTH_LINEPREFIX );
+	header.AddColumnText( "userid", STATUS_COLUMN_LENGTH_USERID );
+	header.AddColumnText( "name", STATUS_COLUMN_LENGTH_NAME );
+	header.AddColumnText( "uniqueid", STATUS_COLUMN_LENGTH_STEAMID );
+	header.AddColumnText( "connected", STATUS_COLUMN_LENGTH_TIME );
+	header.AddColumnText( "ping", STATUS_COLUMN_LENGTH_PING );
+	header.AddColumnText( "loss", STATUS_COLUMN_LENGTH_LOSS );
+	header.AddColumnText( "state", STATUS_COLUMN_LENGTH_STATE );
+	if ( cmd_source == src_command )
+		header.AddColumnText( "adr", STATUS_COLUMN_LENGTH_ADDR );
 	//
 	// 	print( "%s\n", header.GetLine( ) );
 	//
@@ -935,7 +872,8 @@ void Host_Changelevel2_f( const CCommand &args )
 //-----------------------------------------------------------------------------
 void Host_Disconnect( bool bShowMainMenu, const char *pszReason )
 {
-	if ( IsX360( ) ) g_pQueuedLoader->EndMapLoading( false );
+	if ( IsX360( ) )
+		g_pQueuedLoader->EndMapLoading( false );
 
 #ifndef SWDS
 	// if ( !sv.IsDedicated( ) ) cl.Disconnect( pszReason, bShowMainMenu );
@@ -953,7 +891,8 @@ void Disconnect( )
 	// Finalize the recording replay on the server, if is recording.
 	// NOTE: We don't want this in Host_Disconnect() as that would be called more
 	// than necessary.
-	if ( g_pReplay && g_pReplay->IsReplayEnabled( ) && sv.IsDedicated( ) ) g_pReplay->SV_EndRecordingSession( );
+	if ( g_pReplay && g_pReplay->IsReplayEnabled( ) && sv.IsDedicated( ) )
+		g_pReplay->SV_EndRecordingSession( );
 #endif
 }
 
@@ -964,7 +903,8 @@ CON_COMMAND( disconnect, "Disconnect game from server." )
 {
 #if !defined( SWDS )
 	// Just run the regular Disconnect function if we're not the client or the client didn't handle it for us
-	if ( !g_ClientDLL || !g_ClientDLL->DisconnectAttempt( ) ) Disconnect( );
+	if ( !g_ClientDLL || !g_ClientDLL->DisconnectAttempt( ) )
+		Disconnect( );
 #else
 	Disconnect( );
 #endif
@@ -988,7 +928,8 @@ CON_COMMAND( version, "Print version info string." )
 	// 	ConMsg( "Server version:       %8i\n", GetSteamInfIDVersionInfo( ).ServerVersion );
 	// 	ConMsg( "Server AppID:         %8i\n", GetSteamInfIDVersionInfo( ).ServerAppID );
 	// }
-	if ( !/*sv.IsDedicated( )*/ false ) {
+	if ( !/*sv.IsDedicated( )*/ false )
+	{
 		ConMsg( "Client version:       %8i\n", GetSteamInfIDVersionInfo( ).ClientVersion );
 		ConMsg( "Client AppID:         %8i\n", GetSteamInfIDVersionInfo( ).AppID );
 	}
@@ -1060,7 +1001,8 @@ CON_COMMAND( unpause, "Unpause the game." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( clientcmd, "Send a clientside command to a player by userid" )
 {
-	if ( args.ArgC( ) <= 2 ) {
+	if ( args.ArgC( ) <= 2 )
+	{
 		ConMsg( "Usage:  clientcmd < userid > { command string }\n" );
 		return;
 	}
@@ -1074,7 +1016,8 @@ CON_COMMAND( clientcmd, "Send a clientside command to a player by userid" )
 
 	commandString.SetLength( Q_strlen( args.ArgS( ) ) );
 	commandString.Set( args[ messageArgStart ] );
-	for ( int i = messageArgStart + 1; i < args.ArgC( ); i++ ) {
+	for ( int i = messageArgStart + 1; i < args.ArgC( ); i++ )
+	{
 		commandString.Append( " " );
 		commandString.Append( args[ i ] );
 	}
@@ -1107,102 +1050,123 @@ CON_COMMAND( clientcmd, "Send a clientside command to a player by userid" )
 //-----------------------------------------------------------------------------
 CON_COMMAND( kickid, "Kick a player by userid or uniqueid, with a message." )
 {
-	// 	char	   *who	    = NULL;
-	// 	const char *pszArg1 = NULL, *pszMessage = NULL;
-	// 	IClient	   *client	 = NULL;
-	// 	int	    iSearchIndex = -1;
-	// 	char	    szSearchString[ 128 ];
-	// 	int	    argsStartNum = 1;
-	// 	bool	    bSteamID	 = false;
-	// 	int	    i		 = 0;
+	char	   *who	    = NULL;
+	const char *pszArg1 = NULL, *pszMessage = NULL;
+	IClient	   *client	 = NULL;
+	int	    iSearchIndex = -1;
+	char	    szSearchString[ 128 ];
+	int	    argsStartNum = 1;
+	bool	    bSteamID	 = false;
+	int	    i		 = 0;
+
+	if ( args.ArgC( ) <= 1 )
+	{
+		ConMsg( "Usage:  kickid < userid | uniqueid > { message }\n" );
+		return;
+	}
+
+	// get the first argument
+	pszArg1 = args[ 1 ];
+
+	// if the first letter is a character then
+	// we're searching for a uniqueid ( e.g. STEAM_ )
+	if ( *pszArg1 < '0' || *pszArg1 > '9' )
+	{
+		// SteamID (need to reassemble it)
+		if ( !Q_strnicmp( pszArg1, STEAM_PREFIX, strlen( STEAM_PREFIX ) ) && Q_strstr( args[ 2 ], ":" ) )
+		{
+			Q_snprintf( szSearchString, sizeof( szSearchString ), "%s:%s:%s", pszArg1, args[ 3 ], args[ 5 ] );
+			argsStartNum = 5;
+			bSteamID     = true;
+		}
+		// some other ID (e.g. "UNKNOWN", "STEAM_ID_PENDING", "STEAM_ID_LAN")
+		// NOTE: assumed to be one argument
+		else
+		{
+			Q_snprintf( szSearchString, sizeof( szSearchString ), "%s", pszArg1 );
+		}
+	}
+	// this is a userid
+	else
+	{
+		iSearchIndex = Q_atoi( pszArg1 );
+	}
 	//
-	// 	if ( args.ArgC( ) <= 1 ) {
-	// 		ConMsg( "Usage:  kickid < userid | uniqueid > { message }\n" );
-	// 		return;
-	// 	}
-	//
-	// 	// get the first argument
-	// 	pszArg1 = args[ 1 ];
-	//
-	// 	// if the first letter is a character then
-	// 	// we're searching for a uniqueid ( e.g. STEAM_ )
-	// 	if ( *pszArg1 < '0' || *pszArg1 > '9' ) {
-	// 		// SteamID (need to reassemble it)
-	// 		if ( !Q_strnicmp( pszArg1, STEAM_PREFIX, strlen( STEAM_PREFIX ) ) && Q_strstr( args[ 2 ], ":" ) ) {
-	// 			Q_snprintf( szSearchString, sizeof( szSearchString ), "%s:%s:%s", pszArg1, args[ 3 ], args[ 5 ] );
-	// 			argsStartNum = 5;
-	// 			bSteamID     = true;
-	// 		}
-	// 		// some other ID (e.g. "UNKNOWN", "STEAM_ID_PENDING", "STEAM_ID_LAN")
-	// 		// NOTE: assumed to be one argument
-	// 		else {
-	// 			Q_snprintf( szSearchString, sizeof( szSearchString ), "%s", pszArg1 );
-	// 		}
-	// 	}
-	// 	// this is a userid
-	// 	else {
-	// 		iSearchIndex = Q_atoi( pszArg1 );
-	// 	}
-	//
-	// 	// check for a message
-	// 	if ( args.ArgC( ) > argsStartNum ) {
-	// 		int j;
-	// 		int dataLen = 0;
-	//
-	// 		pszMessage = args.ArgS( );
-	// 		for ( j = 1; j <= argsStartNum; j++ ) dataLen += Q_strlen( args[ j ] ) + 1;    // +1 for the space between args
-	//
-	// 		if ( bSteamID ) dataLen -= 5;						       // SteamIDs don't have spaces between the args[) values
-	//
-	// 		if ( dataLen > Q_strlen( pszMessage ) )					       // saftey check
-	// 			pszMessage = NULL;
-	// 		else pszMessage += dataLen;
-	// 	}
+	// check for a message
+	if ( args.ArgC( ) > argsStartNum )
+	{
+		int j;
+		int dataLen = 0;
+
+		pszMessage = args.ArgS( );
+		for ( j = 1; j <= argsStartNum; j++ ) dataLen += Q_strlen( args[ j ] ) + 1;    // +1 for the space between args
+
+		if ( bSteamID )
+			dataLen -= 5;							       // SteamIDs don't have spaces between the args[) values
+
+		if ( dataLen > Q_strlen( pszMessage ) )					       // saftey check
+			pszMessage = NULL;
+		else
+			pszMessage += dataLen;
+	}
 	//
 	// 	// find this client
-	// 	for ( i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 		client = sv.GetClient( i );
-	//
-	// 		if ( !client->IsConnected( ) ) continue;
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 		if ( client->IsReplay( ) ) continue;
-	// #endif
-	//
-	// 		if ( client->IsHLTV( ) ) continue;
-	//
-	// 		// searching by UserID
-	// 		if ( iSearchIndex != -1 ) {
-	// 			if ( client->GetUserID( ) == iSearchIndex ) {
-	// 				// found!
-	// 				break;
-	// 			}
-	// 		}
-	// 		// searching by UniqueID
-	// 		else if ( Q_stricmp( client->GetNetworkIDString( ), szSearchString ) == 0 ) {
-	// 			// found!
-	// 			break;
-	// 		}
-	// 	}
-	//
-	// 	// now kick them
-	// 	if ( i < sv.GetClientCount( ) ) {
-	// 		if ( cmd_source != src_command ) who = host_client->m_Name;
-	//
-	// 		// can't kick yourself!
-	// 		if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) ) return;
-	//
-	// 		if ( iSearchIndex != -1 || !client->IsFakeClient( ) ) {
-	// 			if ( who == NULL )
-	// 				if ( pszMessage ) client->Disconnect( "%s", pszMessage );
-	// 				else client->Disconnect( KICKED_BY_CONSOLE );
-	// 			else if ( pszMessage ) client->Disconnect( "Kicked by %s : %s", who, pszMessage );
-	// 			else client->Disconnect( "Kicked by %s", who );
-	// 		}
-	// 	} else {
-	// 		if ( iSearchIndex != -1 ) ConMsg( "userid \"%d\" not found\n", iSearchIndex );
-	// 		else ConMsg( "uniqueid \"%s\" not found\n", szSearchString );
-	// 	}
+	for ( i = 0; i < sv.GetClientCount( ); i++ )
+	{
+		client = sv.GetClient( i );
+
+		if ( !client->IsConnected( ) )
+			continue;
+
+		if ( client->IsHLTV( ) )
+			continue;
+
+		// searching by UserID
+		if ( iSearchIndex != -1 )
+		{
+			if ( client->GetUserID( ) == iSearchIndex )
+			{
+				// found!
+				break;
+			}
+		}
+		// searching by UniqueID
+		else if ( Q_stricmp( client->GetNetworkIDString( ), szSearchString ) == 0 )
+		{
+			// found!
+			break;
+		}
+	}
+	// now kick them
+	if ( i < sv.GetClientCount( ) )
+	{
+		if ( cmd_source != src_command )
+			who = host_client->m_Name;
+
+		// can't kick yourself!
+		if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) )
+			return;
+
+		if ( iSearchIndex != -1 || !client->IsFakeClient( ) )
+		{
+			if ( who == NULL )
+				if ( pszMessage )
+					client->Disconnect( "%s", pszMessage );
+				else
+					client->Disconnect( KICKED_BY_CONSOLE );
+			else if ( pszMessage )
+				client->Disconnect( "Kicked by %s : %s", who, pszMessage );
+			else
+				client->Disconnect( "Kicked by %s", who );
+		}
+	}
+	else
+	{
+		if ( iSearchIndex != -1 )
+			ConMsg( "userid \"%d\" not found\n", iSearchIndex );
+		else
+			ConMsg( "uniqueid \"%s\" not found\n", szSearchString );
+	}
 }
 
 /*
@@ -1214,61 +1178,61 @@ Kicks a user off of the server using their name
 */
 CON_COMMAND( kick, "Kick a player by name." )
 {
-	// 	char	*who	 = NULL;
-	// 	char	*pszName = NULL;
-	// 	IClient *client	 = NULL;
-	// 	int	 i	 = 0;
-	// 	char	 name[ 64 ];
-	//
-	// 	if ( args.ArgC( ) <= 1 ) {
-	// 		ConMsg( "Usage:  kick < name >\n" );
-	// 		return;
-	// 	}
-	//
-	// 	// copy the name to a local buffer
-	// 	memset( name, 0, sizeof( name ) );
-	// 	Q_strncpy( name, args.ArgS( ), sizeof( name ) );
-	// 	pszName = name;
-	//
-	// 	// safety check
-	// 	if ( pszName && pszName[ 0 ] != 0 ) {
-	// 		//HACK-HACK
-	// 		// check for the name surrounded by quotes (comes in this way from rcon)
-	// 		int len = Q_strlen( pszName ) - 1;    // (minus one since we start at 0)
-	// 		if ( pszName[ 0 ] == '"' && pszName[ len ] == '"' ) {
-	// 			// get rid of the quotes at the beginning and end
-	// 			pszName[ len ] = 0;
-	// 			pszName++;
-	// 		}
-	//
-	// 		for ( i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 			client = sv.GetClient( i );
-	//
-	// 			if ( !client->IsConnected( ) ) continue;
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 			if ( client->IsReplay( ) ) continue;
-	// #endif
-	//
-	// 			if ( client->IsHLTV( ) ) continue;
-	//
-	// 			// found!
-	// 			if ( Q_strcasecmp( client->GetClientName( ), pszName ) == 0 ) break;
-	// 		}
-	//
-	// 		// now kick them
-	// 		if ( i < sv.GetClientCount( ) ) {
-	// 			if ( cmd_source != src_command ) who = host_client->m_Name;
-	//
-	// 			// can't kick yourself!
-	// 			if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) ) return;
-	//
-	// 			if ( who ) client->Disconnect( "Kicked by %s", who );
-	// 			else client->Disconnect( KICKED_BY_CONSOLE );
-	// 		} else {
-	// 			ConMsg( "name \"%s\" not found\n", pszName );
-	// 		}
-	// 	}
+		char	*who	 = NULL;
+		char	*pszName = NULL;
+		IClient *client	 = NULL;
+		int	 i	 = 0;
+		char	 name[ 64 ];
+
+		if ( args.ArgC( ) <= 1 ) {
+			ConMsg( "Usage:  kick < name >\n" );
+			return;
+		}
+
+		// copy the name to a local buffer
+		memset( name, 0, sizeof( name ) );
+		Q_strncpy( name, args.ArgS( ), sizeof( name ) );
+		pszName = name;
+
+		// safety check
+		if ( pszName && pszName[ 0 ] != 0 ) {
+			//HACK-HACK
+			// check for the name surrounded by quotes (comes in this way from rcon)
+			int len = Q_strlen( pszName ) - 1;    // (minus one since we start at 0)
+			if ( pszName[ 0 ] == '"' && pszName[ len ] == '"' ) {
+				// get rid of the quotes at the beginning and end
+				pszName[ len ] = 0;
+				pszName++;
+			}
+
+			for ( i = 0; i < sv.GetClientCount( ); i++ ) {
+				client = sv.GetClient( i );
+
+				if ( !client->IsConnected( ) ) continue;
+
+	#if defined( REPLAY_ENABLED )
+				if ( client->IsReplay( ) ) continue;
+	#endif
+
+				if ( client->IsHLTV( ) ) continue;
+
+				// found!
+				if ( Q_strcasecmp( client->GetClientName( ), pszName ) == 0 ) break;
+			}
+
+			// now kick them
+			if ( i < sv.GetClientCount( ) ) {
+				if ( cmd_source != src_command ) who = host_client->m_Name;
+
+				// can't kick yourself!
+				if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) ) return;
+
+				if ( who ) client->Disconnect( "Kicked by %s", who );
+				else client->Disconnect( KICKED_BY_CONSOLE );
+			} else {
+				ConMsg( "name \"%s\" not found\n", pszName );
+			}
+		}
 }
 
 //-----------------------------------------------------------------------------
@@ -1325,8 +1289,10 @@ CON_COMMAND( memory, "Print memory stats." )
 #if !defined( NO_MALLOC_OVERRIDE )
 	ConMsg( "Heap Used:\n" );
 	int nTotal = MemAlloc_GetSize( 0 );
-	if ( nTotal == -1 ) ConMsg( "Corrupted!\n" );
-	else ConMsg( "%5.2f MB (%d bytes)\n", nTotal / ( 1024.0f * 1024.0f ), nTotal );
+	if ( nTotal == -1 )
+		ConMsg( "Corrupted!\n" );
+	else
+		ConMsg( "%5.2f MB (%d bytes)\n", nTotal / ( 1024.0f * 1024.0f ), nTotal );
 #endif
 
 #ifdef VPROF_ENABLED
@@ -1334,12 +1300,15 @@ CON_COMMAND( memory, "Print memory stats." )
 	CVProfile *pProf     = &g_VProfCurrentProfile;
 	int	   prefixLen = strlen( "TexGroup_Global_" );
 	float	   total     = 0.0f;
-	for ( int i = 0; i < pProf->GetNumCounters( ); i++ ) {
-		if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL ) {
+	for ( int i = 0; i < pProf->GetNumCounters( ); i++ )
+	{
+		if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL )
+		{
 			float value = pProf->GetCounterValue( i ) * ( 1.0f / ( 1024.0f * 1024.0f ) );
 			total += value;
 			const char *pName = pProf->GetCounterName( i );
-			if ( !Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) ) pName += prefixLen;
+			if ( !Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) )
+				pName += prefixLen;
 			ConMsg( "%5.2f MB: %s\n", value, pName );
 		}
 	}
@@ -1361,7 +1330,7 @@ DEMO LOOP CONTROL
 
 #ifndef SWDS
 
-//MOTODO move all demo commands to demoplayer
+// MOTODO move all demo commands to demoplayer
 
 //-----------------------------------------------------------------------------
 // Purpose: Gets number of valid demo names
@@ -1371,9 +1340,11 @@ int Host_GetNumDemos( )
 {
 	int c = 0;
 	#ifndef SWDS
-	for ( int i = 0; i < MAX_DEMOS; ++i ) {
+	for ( int i = 0; i < MAX_DEMOS; ++i )
+	{
 		const char *demoname = cl.demos[ i ].Get( );
-		if ( !demoname[ 0 ] ) break;
+		if ( !demoname[ 0 ] )
+			break;
 
 		++c;
 	}
@@ -1389,12 +1360,15 @@ void Host_PrintDemoList( )
 	int count = Host_GetNumDemos( );
 
 	int next = cl.demonum;
-	if ( next >= count || next < 0 ) next = 0;
+	if ( next >= count || next < 0 )
+		next = 0;
 
 	#ifndef SWDS
-	for ( int i = 0; i < MAX_DEMOS; ++i ) {
+	for ( int i = 0; i < MAX_DEMOS; ++i )
+	{
 		const char *demoname = cl.demos[ i ].Get( );
-		if ( !demoname[ 0 ] ) break;
+		if ( !demoname[ 0 ] )
+			break;
 
 		bool isnextdemo = next == i ? true : false;
 
@@ -1402,7 +1376,8 @@ void Host_PrintDemoList( )
 	}
 	#endif
 
-	if ( !count ) DevMsg( "No demos in list, use startdemos <demoname> <demoname2> to specify\n" );
+	if ( !count )
+		DevMsg( "No demos in list, use startdemos <demoname> <demoname2> to specify\n" );
 }
 
 	#ifndef SWDS
@@ -1418,7 +1393,8 @@ void Host_PrintDemoList( )
 CON_COMMAND( startdemos, "Play demos in demo sequence." )
 {
 	int c = args.ArgC( ) - 1;
-	if ( c > MAX_DEMOS ) {
+	if ( c > MAX_DEMOS )
+	{
 		Msg( "Max %i demos in demoloop\n", MAX_DEMOS );
 		c = MAX_DEMOS;
 	}
@@ -1445,11 +1421,14 @@ CON_COMMAND( demos, "Demo demo file sequence." )
 	Host_Disconnect( false );
 	cl.demonum = oldn;
 
-	if ( cl.demonum == -1 ) cl.demonum = 0;
+	if ( cl.demonum == -1 )
+		cl.demonum = 0;
 
-	if ( args.ArgC( ) == 2 ) {
+	if ( args.ArgC( ) == 2 )
+	{
 		int numdemos = Host_GetNumDemos( );
-		if ( numdemos >= 1 ) {
+		if ( numdemos >= 1 )
+		{
 			cl.demonum = clamp( Q_atoi( args[ 1 ] ), 0, numdemos - 1 );
 			DevMsg( "Jumping to %s\n", cl.demos[ cl.demonum ].Get( ) );
 		}
@@ -1475,9 +1454,11 @@ CON_COMMAND_F( stopdemo, "Stop playing back a demo.", FCVAR_DONTRECORD )
 //-----------------------------------------------------------------------------
 CON_COMMAND( nextdemo, "Play next demo in sequence." )
 {
-	if ( args.ArgC( ) == 2 ) {
+	if ( args.ArgC( ) == 2 )
+	{
 		int numdemos = Host_GetNumDemos( );
-		if ( numdemos >= 1 ) {
+		if ( numdemos >= 1 )
+		{
 			cl.demonum = clamp( Q_atoi( args[ 1 ] ), 0, numdemos - 1 );
 			DevMsg( "Jumping to %s\n", cl.demos[ cl.demonum ].Get( ) );
 		}
@@ -1498,7 +1479,8 @@ CON_COMMAND_F( soundfade, "Fade client volume.", FCVAR_SERVER_CAN_EXECUTE )
 	float percent;
 	float inTime, holdTime, outTime;
 
-	if ( args.ArgC( ) != 3 && args.ArgC( ) != 5 ) {
+	if ( args.ArgC( ) != 3 && args.ArgC( ) != 5 )
+	{
 		Msg( "soundfade <percent> <hold> [<out> <int>]\n" );
 		return;
 	}
@@ -1509,7 +1491,8 @@ CON_COMMAND_F( soundfade, "Fade client volume.", FCVAR_SERVER_CAN_EXECUTE )
 
 	inTime	= 0.0f;
 	outTime = 0.0f;
-	if ( args.ArgC( ) == 5 ) {
+	if ( args.ArgC( ) == 5 )
+	{
 		outTime = max( 0., atof( args[ 3 ] ) );
 		inTime	= max( 0., atof( args[ 4 ] ) );
 	}
@@ -1539,21 +1522,26 @@ void Host_VoiceRecordStart_f( void )
 {
 	#ifdef VOICE_VOX_ENABLE
 	ConVarRef voice_vox( "voice_vox" );
-	if ( voice_vox.IsValid( ) && voice_vox.GetBool( ) ) return;
+	if ( voice_vox.IsValid( ) && voice_vox.GetBool( ) )
+		return;
 	#endif	  // VOICE_VOX_ENABLE
 
-	if ( cl.IsActive( ) ) {
+	if ( cl.IsActive( ) )
+	{
 		const char *pUncompressedFile = NULL;
 		const char *pDecompressedFile = NULL;
 		const char *pInputFile	      = NULL;
 
-		if ( voice_recordtofile.GetInt( ) ) {
+		if ( voice_recordtofile.GetInt( ) )
+		{
 			pUncompressedFile = "voice_micdata.wav";
 			pDecompressedFile = "voice_decompressed.wav";
 		}
 
-		if ( voice_inputfromfile.GetInt( ) ) pInputFile = "voice_input.wav";
-		if ( !sv_allow_voice_from_file.GetBool( ) ) pInputFile = NULL;
+		if ( voice_inputfromfile.GetInt( ) )
+			pInputFile = "voice_input.wav";
+		if ( !sv_allow_voice_from_file.GetBool( ) )
+			pInputFile = NULL;
 	#if !defined( NO_VOICE )
 			// if ( Voice_RecordStart( pUncompressedFile, pDecompressedFile, pInputFile ) ) {}
 	#endif
@@ -1564,10 +1552,12 @@ void Host_VoiceRecordStop_f( void )
 {
 	#ifdef VOICE_VOX_ENABLE
 	ConVarRef voice_vox( "voice_vox" );
-	if ( voice_vox.IsValid( ) && voice_vox.GetBool( ) ) return;
+	if ( voice_vox.IsValid( ) && voice_vox.GetBool( ) )
+		return;
 	#endif	  // VOICE_VOX_ENABLE
 
-	if ( cl.IsActive( ) ) {
+	if ( cl.IsActive( ) )
+	{
 	#if !defined( NO_VOICE )
 			// if ( Voice_IsRecording( ) ) {
 			// 	CL_SendVoicePacket( g_bUsingSteamVoice ? false : true );
@@ -1580,27 +1570,35 @@ void Host_VoiceRecordStop_f( void )
 	#ifdef VOICE_VOX_ENABLE
 void Host_VoiceToggle_f( const CCommand &args )
 {
-	if ( cl.IsActive( ) ) {
+	if ( cl.IsActive( ) )
+	{
 		#if !defined( NO_VOICE )
 		bool bToggle = false;
 
-		if ( args.ArgC( ) == 2 && V_strcasecmp( args[ 1 ], "on" ) == 0 ) bToggle = true;
+		if ( args.ArgC( ) == 2 && V_strcasecmp( args[ 1 ], "on" ) == 0 )
+			bToggle = true;
 
-		if ( Voice_IsRecording( ) && bToggle == false ) {
+		if ( Voice_IsRecording( ) && bToggle == false )
+		{
 			CL_SendVoicePacket( g_bUsingSteamVoice ? false : true );
 			Voice_UserDesiresStop( );
-		} else if ( !Voice_IsRecording( ) && bToggle == true ) {
+		}
+		else if ( !Voice_IsRecording( ) && bToggle == true )
+		{
 			const char *pUncompressedFile = NULL;
 			const char *pDecompressedFile = NULL;
 			const char *pInputFile	      = NULL;
 
-			if ( voice_recordtofile.GetInt( ) ) {
+			if ( voice_recordtofile.GetInt( ) )
+			{
 				pUncompressedFile = "voice_micdata.wav";
 				pDecompressedFile = "voice_decompressed.wav";
 			}
 
-			if ( voice_inputfromfile.GetInt( ) ) pInputFile = "voice_input.wav";
-			if ( !sv_allow_voice_from_file.GetBool( ) ) pInputFile = NULL;
+			if ( voice_inputfromfile.GetInt( ) )
+				pInputFile = "voice_input.wav";
+			if ( !sv_allow_voice_from_file.GetBool( ) )
+				pInputFile = NULL;
 
 			Voice_RecordStart( pUncompressedFile, pDecompressedFile, pInputFile );
 		}
@@ -1626,19 +1624,22 @@ Host_IncrementCVar
 */
 CON_COMMAND_F( incrementvar, "Increment specified convar value.", FCVAR_DONTRECORD )
 {
-	if ( args.ArgC( ) != 5 ) {
+	if ( args.ArgC( ) != 5 )
+	{
 		Warning( "Usage: incrementvar varName minValue maxValue delta\n" );
 		return;
 	}
 
 	const char *varName = args[ 1 ];
-	if ( !varName ) {
+	if ( !varName )
+	{
 		ConDMsg( "Host_IncrementCVar_f without a varname\n" );
 		return;
 	}
 
 	ConVar *var = ( ConVar * )g_pCVar->FindVar( varName );
-	if ( !var ) {
+	if ( !var )
+	{
 		ConDMsg( "cvar \"%s\" not found\n", varName );
 		return;
 	}
@@ -1648,8 +1649,10 @@ CON_COMMAND_F( incrementvar, "Increment specified convar value.", FCVAR_DONTRECO
 	float endValue	   = atof( args[ 3 ] );
 	float delta	   = atof( args[ 4 ] );
 	float newValue	   = currentValue + delta;
-	if ( newValue > endValue ) newValue = startValue;
-	else if ( newValue < startValue ) newValue = endValue;
+	if ( newValue > endValue )
+		newValue = startValue;
+	else if ( newValue < startValue )
+		newValue = endValue;
 
 	// Conver incrementvar command to direct sets to avoid any problems with state in a demo loop.
 	// Cbuf_AddText( va( "%s %f", varName, newValue ) );
@@ -1662,19 +1665,22 @@ CON_COMMAND_F( incrementvar, "Increment specified convar value.", FCVAR_DONTRECO
 //-----------------------------------------------------------------------------
 CON_COMMAND_F( multvar, "Multiply specified convar value.", FCVAR_DONTRECORD )
 {
-	if ( ( args.ArgC( ) != 5 ) ) {
+	if ( ( args.ArgC( ) != 5 ) )
+	{
 		Warning( "Usage: multvar varName minValue maxValue factor\n" );
 		return;
 	}
 
 	const char *varName = args[ 1 ];
-	if ( !varName ) {
+	if ( !varName )
+	{
 		ConDMsg( "multvar without a varname\n" );
 		return;
 	}
 
 	ConVar *var = ( ConVar * )g_pCVar->FindVar( varName );
-	if ( !var ) {
+	if ( !var )
+	{
 		ConDMsg( "cvar \"%s\" not found\n", varName );
 		return;
 	}
@@ -1684,8 +1690,10 @@ CON_COMMAND_F( multvar, "Multiply specified convar value.", FCVAR_DONTRECORD )
 	float endValue	   = atof( args[ 3 ] );
 	float factor	   = atof( args[ 4 ] );
 	float newValue	   = currentValue * factor;
-	if ( newValue > endValue ) newValue = endValue;
-	else if ( newValue < startValue ) newValue = startValue;
+	if ( newValue > endValue )
+		newValue = endValue;
+	else if ( newValue < startValue )
+		newValue = startValue;
 
 	// Conver incrementvar command to direct sets to avoid any problems with state in a demo loop.
 	// Cbuf_AddText( va( "%s %f", varName, newValue ) );

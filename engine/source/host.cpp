@@ -173,26 +173,20 @@ int host_currentframetick = 0;
 static const char g_pModuleExtension[] = DLL_EXT_STRING;
 
 // Engine player info, no game related infos here
-BEGIN_BYTESWAP_DATADESC( player_info_s )
-DEFINE_ARRAY( name, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ), DEFINE_FIELD( userID, FIELD_INTEGER ), DEFINE_ARRAY( guid, FIELD_CHARACTER, SIGNED_GUID_LEN + 1 ), DEFINE_FIELD( friendsID, FIELD_INTEGER ),
-		DEFINE_ARRAY( friendsName, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ), DEFINE_FIELD( fakeplayer, FIELD_BOOLEAN ), DEFINE_FIELD( ishltv, FIELD_BOOLEAN ),
-#if defined( REPLAY_ENABLED )
-		DEFINE_FIELD( isreplay, FIELD_BOOLEAN ),
-#endif
-		DEFINE_ARRAY( customFiles, FIELD_INTEGER, MAX_CUSTOM_FILES ), DEFINE_FIELD( filesDownloaded, FIELD_INTEGER ),
-		END_BYTESWAP_DATADESC( )
 
-		//------------------------------------------
-		enum { FRAME_SEGMENT_INPUT = 0,
-		       FRAME_SEGMENT_CLIENT,
-		       FRAME_SEGMENT_SERVER,
-		       FRAME_SEGMENT_RENDER,
-		       FRAME_SEGMENT_SOUND,
-		       FRAME_SEGMENT_CLDLL,
-		       FRAME_SEGMENT_CMD_EXECUTE,
 
-		       NUM_FRAME_SEGMENTS,
-		};
+//------------------------------------------
+enum {
+	FRAME_SEGMENT_INPUT = 0,
+	FRAME_SEGMENT_CLIENT,
+	FRAME_SEGMENT_SERVER,
+	FRAME_SEGMENT_RENDER,
+	FRAME_SEGMENT_SOUND,
+	FRAME_SEGMENT_CLDLL,
+	FRAME_SEGMENT_CMD_EXECUTE,
+
+NUM_FRAME_SEGMENTS,
+};
 
 class CFrameTimer
 {
@@ -259,8 +253,8 @@ static ConVar violence_agibs( "violence_agibs", "1", 0, "Show alien gib entities
 ConVar	      closecaption( "closecaption", "0", FCVAR_ARCHIVE | FCVAR_ARCHIVE_XBOX | FCVAR_USERINFO, "Enable close captioning." );
 extern ConVar sv_unlockedchapters;
 
-// void Snd_Restart_f( )
-// {
+void Snd_Restart_f( )
+{
 // #ifndef SWDS
 // 	extern bool snd_firsttime;
 //
@@ -294,7 +288,7 @@ extern ConVar sv_unlockedchapters;
 // 		pCommand->Dispatch( cmd );
 // 	}
 // #endif
-// }
+}
 
 // static ConCommand snd_restart( "snd_restart", Snd_Restart_f, "Restart sound system." );
 

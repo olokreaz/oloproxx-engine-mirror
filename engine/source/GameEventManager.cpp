@@ -23,8 +23,6 @@
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
-#include <alpaca/alpaca.h>
-
 static CGameEventManager s_GameEventManager;
 CGameEventManager	&g_GameEventManager = s_GameEventManager;
 
@@ -547,7 +545,7 @@ void CGameEventManager::RemoveListener( IGameEventListener2 *listener )
 
 int CGameEventManager::LoadEventsFromFile( const char *filename )
 {
-	if ( UTL_INVAL_SYMBOL == m_EventFiles.Find( filename ) )
+	if ( UTL_INVAL_SYMBOL == ( UtlSymId_t )m_EventFiles.Find( filename ) )
 	{
 		CUtlSymbol id = m_EventFiles.AddString( filename );
 		m_EventFileNames.AddToTail( id );
@@ -724,7 +722,8 @@ CGameEventDescriptor *CGameEventManager::GetEventDescriptor( IGameEvent *event )
 {
 	CGameEvent *gameevent = dynamic_cast< CGameEvent * >( event );
 
-	if ( !gameevent ) return NULL;
+	if ( !gameevent )
+		return NULL;
 
 	return gameevent->m_pDescriptor;
 }
@@ -737,7 +736,8 @@ CGameEventDescriptor *CGameEventManager::GetEventDescriptor( int eventid )    //
 	{
 		CGameEventDescriptor *descriptor = &m_GameEvents[ i ];
 
-		if ( descriptor->eventid == eventid ) return descriptor;
+		if ( descriptor->eventid == eventid )
+			return descriptor;
 	}
 
 	return NULL;
@@ -745,20 +745,23 @@ CGameEventDescriptor *CGameEventManager::GetEventDescriptor( int eventid )    //
 
 void CGameEventManager::FreeEvent( IGameEvent *event )
 {
-	if ( !event ) return;
+	if ( !event )
+		return;
 
 	delete event;
 }
 
 CGameEventDescriptor *CGameEventManager::GetEventDescriptor( const char *name )
 {
-	if ( !name || !name[ 0 ] ) return NULL;
+	if ( !name || !name[ 0 ] )
+		return NULL;
 
 	for ( int i = 0; i < m_GameEvents.Count( ); i++ )
 	{
 		CGameEventDescriptor *descriptor = &m_GameEvents[ i ];
 
-		if ( Q_strcmp( descriptor->name, name ) == 0 ) return descriptor;
+		if ( Q_strcmp( descriptor->name, name ) == 0 )
+			return descriptor;
 	}
 
 	return NULL;
@@ -766,7 +769,8 @@ CGameEventDescriptor *CGameEventManager::GetEventDescriptor( const char *name )
 
 bool CGameEventManager::AddListenerAll( void *listener, int nListenerType )
 {
-	if ( !listener ) return false;
+	if ( !listener )
+		return false;
 
 	for ( int i = 0; i < m_GameEvents.Count( ); i++ )
 	{
@@ -800,7 +804,8 @@ void CGameEventManager::RemoveListenerOld( void *listener )
 	// and from global list
 	m_Listeners.FindAndRemove( pCallback );
 
-	if ( pCallback->m_nListenerType == CLIENTSIDE_OLD ) m_bClientListenersChanged = true;
+	if ( pCallback->m_nListenerType == CLIENTSIDE_OLD )
+		m_bClientListenersChanged = true;
 
 	delete pCallback;
 }

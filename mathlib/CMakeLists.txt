@@ -1,6 +1,8 @@
 cmake_minimum_required( VERSION 3.22 )
 project( mathlib )
 
+find_package( glm CONFIG REQUIRED )
+
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/mathlib
@@ -30,6 +32,7 @@ set_src_and_include( SOURCE
                      ssenoise
                      vector
                      vmatrix
+                     glm_pch
                      )
 
 create_target( TARGET_NAME mathlib
@@ -39,5 +42,7 @@ create_target( TARGET_NAME mathlib
                SOURCE ${SOURCE}
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/mathlib ${PUBLIC_DIR}/tier0
+               DEFINES PUBLIC
                LIBS tier0 tier1
+               PUBLIC glm::glm-header-only
                )

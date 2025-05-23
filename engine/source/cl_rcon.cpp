@@ -23,7 +23,7 @@
 #include <tier0/dbg.h>
 #include "utlbuffer.h"
 #include "cl_rcon.h"
-#include "vprof_engine.h"
+// #include "vprof_engine.h"
 #include "proto_oob.h" // PORT_RCON define
 #include "cmd.h"
 #include "tier2/fileutils.h"
@@ -35,6 +35,7 @@
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "networkstringtabledefs.h"
 #include "tier0/memdbgon.h"
 
 static CRConClient g_RCONClient;

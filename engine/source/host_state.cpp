@@ -4,7 +4,7 @@
 //
 // $NoKeywords: $
 //=============================================================================//
-
+#include <tracy/Tracy.hpp>
 #include "host_state.h"
 #include "client.h"
 #include "eiface.h"
@@ -581,17 +581,16 @@ void CHostState::OnClientConnected( )
 
 	if ( m_bRememberLocation ) {
 		m_bRememberLocation = false;
-		// Cbuf_AddText( va( "setpos_exact %f %f %f\n", m_vecLocation.x, m_vecLocation.y, m_vecLocation.z ) );
-		// Cbuf_AddText( va( "setang_exact %f %f %f\n", m_angLocation.x, m_angLocation.y, m_angLocation.z ) );
-		va(  )
+		Cbuf_AddText( va( "setpos_exact %f %f %f\n", m_vecLocation.x, m_vecLocation.y, m_vecLocation.z ) );
+		Cbuf_AddText( va( "setang_exact %f %f %f\n", m_angLocation.x, m_angLocation.y, m_angLocation.z ) );
 	}
 
 #if !defined( SWDS )
-	// if ( reload_materials.GetBool( ) ) {
-	// 	// building cubemaps requires the materials to reload after map
-	// 	reload_materials.SetValue( 0 );
-	// 	// Cbuf_AddText( "mat_reloadallmaterials\n" );
-	// }
+	if ( reload_materials.GetBool( ) ) {
+		// building cubemaps requires the materials to reload after map
+		reload_materials.SetValue( 0 );
+		Cbuf_AddText( "mat_reloadallmaterials\n" );
+	}
 
 	// Spew global texture memory usage if asked to
 	if ( CommandLine( )->CheckParm( "-dumpvidmemstats" ) ) {
@@ -600,32 +599,32 @@ void CHostState::OnClientConnected( )
 
 		g_pFileSystem->FPrintf( fp, "%s:\n", g_HostState.m_levelName );
 
-	#ifdef VPROF_ENABLED
-		CVProfile *pProf = &g_VProfCurrentProfile;
-
-		int   prefixLen = strlen( "TexGroup_Global_" );
-		float total	= 0.0f;
-		for ( int i = 0; i < pProf->GetNumCounters( ); i++ ) {
-			if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL ) {
-				// The counters are in bytes and the panel is all in kilobytes.
-				float value = pProf->GetCounterValue( i ) * ( 1.0f / ( 1024.0f * 1024.0f ) );
-				total += value;
-				const char *pName = pProf->GetCounterName( i );
-				if ( Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) == 0 ) pName += prefixLen;
-				g_pFileSystem->FPrintf( fp, "%s: %0.3fMB\n", pName, value );
-			}
-		}
-		g_pFileSystem->FPrintf( fp, "vidmem total: %0.3fMB\n", total );
-	#endif
-
-	#if 0
-		g_pFileSystem->FPrintf( fp, "hunk total: %0.3fMB\n", Cache_TotalUsed() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-		g_pFileSystem->FPrintf( fp, "hunk sound: %0.3fMB\n", Cache_TotalUsed_Sound() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-		g_pFileSystem->FPrintf( fp, "hunk models: %0.3fMB\n", Cache_TotalUsed_Models() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-	#endif
+	// #ifdef VPROF_ENABLED
+	// 	CVProfile *pProf = &g_VProfCurrentProfile;
+	//
+	// 	int   prefixLen = strlen( "TexGroup_Global_" );
+	// 	float total	= 0.0f;
+	// 	for ( int i = 0; i < pProf->GetNumCounters( ); i++ ) {
+	// 		if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL ) {
+	// 			// The counters are in bytes and the panel is all in kilobytes.
+	// 			float value = pProf->GetCounterValue( i ) * ( 1.0f / ( 1024.0f * 1024.0f ) );
+	// 			total += value;
+	// 			const char *pName = pProf->GetCounterName( i );
+	// 			if ( Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) == 0 ) pName += prefixLen;
+	// 			g_pFileSystem->FPrintf( fp, "%s: %0.3fMB\n", pName, value );
+	// 		}
+	// 	}
+	// 	g_pFileSystem->FPrintf( fp, "vidmem total: %0.3fMB\n", total );
+	// #endif
+	//
+	// #if 0
+	// 	g_pFileSystem->FPrintf( fp, "hunk total: %0.3fMB\n", Cache_TotalUsed() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// 	g_pFileSystem->FPrintf( fp, "hunk sound: %0.3fMB\n", Cache_TotalUsed_Sound() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// 	g_pFileSystem->FPrintf( fp, "hunk models: %0.3fMB\n", Cache_TotalUsed_Models() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// #endif
 		g_pFileSystem->FPrintf( fp, "---------------------------------\n" );
 		g_pFileSystem->Close( fp );
-		// Cbuf_AddText( "quit\n" );
+		Cbuf_AddText( "quit\n" );
 	}
 #endif
 }

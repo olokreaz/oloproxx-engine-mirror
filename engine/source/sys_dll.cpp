@@ -1589,10 +1589,10 @@ void UnloadEntityDLLs( void )
 
 	// Unlink the cvars associated with game DLL
 	FileSystem_UnloadModule( g_GameDLL );
-	g_GameDLL     = NULL;
+	g_GameDLL = NULL;
 	serverGameDLL = NULL;
-	// serverGameEnts	     = NULL;
-	// serverGameClients    = NULL;
+	// serverGameEnts = NULL;
+	// erverGameClients = NULL;
 }
 
 CON_COMMAND( star_memory, "Dump memory stats" )
@@ -1648,6 +1648,7 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 	/*
 	// Uncomment this code if you are testing max minidump comment length issues
 	// It allows you to asked for a dummy comment of a certain length
+	*/
 	int nCommentLength = CommandLine()->ParmValue( "-commentlen", 0 );
 	if ( nCommentLength > 0 )
 	{
@@ -1662,7 +1663,6 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 		delete[] cbuf;
 		return;
 	}
-	*/
 	errorText.BuildComment( pchSysErrorText, bRealCrash );
 #endif
 }
@@ -1670,7 +1670,6 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 void ServerDLL_Unload( ) {}
 bool ServerDLL_Load( bool )
 {
-
 	LoadEntityDLLs( GetBaseDirectory( ), false );
 	return true;
 }

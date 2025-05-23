@@ -133,10 +133,10 @@ extern float host_time;
 
 class NET_SetConVar;
 
-void		Host_BuildConVarUpdateMessage( NET_SetConVar *cvarMsg, int flags, bool nonDefault );
+void  Host_BuildConVarUpdateMessage( NET_SetConVar *cvarMsg, int flags, bool nonDefault );
 char const *Host_CleanupConVarStringValue( char const *invalue );
-void		Host_SetAudioState( const AudioState_t &audioState );
-void		Host_DefaultMapFileName( const char *pFullMapName, /* out */ char *pDiskName, unsigned int nDiskNameSize );
+void Host_SetAudioState( const AudioState_t &audioState );
+void Host_DefaultMapFileName( const char *pFullMapName, /* out */ char *pDiskName, unsigned int nDiskNameSize );
 
 bool CheckVarRange_Generic( ConVar *pVar, int minVal, int maxVal );
 

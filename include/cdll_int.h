@@ -83,8 +83,6 @@ typedef struct player_info_s
 	char friendsName[ MAX_PLAYER_NAME_LENGTH ];
 	// true, if player is a bot controlled by game.dll
 	bool fakeplayer;
-	// true if player is the HLTV proxy
-	bool ishltv;
 	// custom files CRC for this player
 	CRC32_t customFiles[ MAX_CUSTOM_FILES ];
 	// this counter increases each time the server downloaded a new file

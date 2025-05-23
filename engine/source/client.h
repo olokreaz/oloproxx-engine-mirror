@@ -106,26 +106,27 @@ public:					     // CBaseClientState overrides:
 	// Used to be pAreaBits.
 	unsigned char **GetAreaBits_BackwardCompatibility( );
 
-public:					 // IServerMessageHandlers
-					 // PROCESS_NET_MESSAGE( Tick );
-					 //
-					 // PROCESS_NET_MESSAGE( StringCmd );
-					 // PROCESS_SVC_MESSAGE( ServerInfo );
-					 // PROCESS_SVC_MESSAGE( ClassInfo );
-					 // PROCESS_SVC_MESSAGE( SetPause );
-					 // PROCESS_SVC_MESSAGE( VoiceInit );
-					 // PROCESS_SVC_MESSAGE( VoiceData );
-					 // PROCESS_SVC_MESSAGE( Sounds );
-					 // PROCESS_SVC_MESSAGE( FixAngle );
-					 // PROCESS_SVC_MESSAGE( CrosshairAngle );
-					 // PROCESS_SVC_MESSAGE( BSPDecal );
-					 // PROCESS_SVC_MESSAGE( GameEvent );
-					 // PROCESS_SVC_MESSAGE( UserMessage );
-					 // PROCESS_SVC_MESSAGE( EntityMessage );
-					 // PROCESS_SVC_MESSAGE( PacketEntities );
-					 // PROCESS_SVC_MESSAGE( TempEntities );
-					 // PROCESS_SVC_MESSAGE( Prefetch );
-					 // PROCESS_SVC_MESSAGE( SetPauseTimed );
+public:	   // IServerMessageHandlers
+	PROCESS_NET_MESSAGE( Tick );
+
+	PROCESS_NET_MESSAGE( StringCmd );
+	PROCESS_SVC_MESSAGE( ServerInfo );
+	PROCESS_SVC_MESSAGE( ClassInfo );
+	PROCESS_SVC_MESSAGE( SetPause );
+	PROCESS_SVC_MESSAGE( VoiceInit );
+	PROCESS_SVC_MESSAGE( VoiceData );
+	PROCESS_SVC_MESSAGE( Sounds );
+	PROCESS_SVC_MESSAGE( FixAngle );
+	PROCESS_SVC_MESSAGE( CrosshairAngle );
+	PROCESS_SVC_MESSAGE( BSPDecal );
+	PROCESS_SVC_MESSAGE( GameEvent );
+	PROCESS_SVC_MESSAGE( UserMessage );
+	PROCESS_SVC_MESSAGE( EntityMessage );
+	PROCESS_SVC_MESSAGE( PacketEntities );
+	PROCESS_SVC_MESSAGE( TempEntities );
+	PROCESS_SVC_MESSAGE( Prefetch );
+	PROCESS_SVC_MESSAGE( SetPauseTimed );
+
 public:
 	float m_flLastServerTickTime;	 // the timestamp of last message
 	bool  insimulation;

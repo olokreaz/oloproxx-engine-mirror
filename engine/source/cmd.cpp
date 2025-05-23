@@ -12,7 +12,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #endif
-#include <cryptopp/dll.h>
 
 #include "quakedef.h"						 
 #include "tier0/vcrmode.h"
@@ -793,8 +792,8 @@ CON_COMMAND( alias, "Alias a command." )
 =============================================================================
 */
 
-cmd_source_t	cmd_source;
-int				cmd_clientslot = -1;
+cmd_source_t cmd_source;
+int cmd_clientslot = -1;
 
 
 //-----------------------------------------------------------------------------
@@ -806,7 +805,7 @@ CON_COMMAND( cmd, "Forward command to server." )
 	Cmd_ForwardToServer( args );
 }
 
-CON_COMMAND_AUTOCOMPLETEFILE( exec, Cmd_Exec_f, "Execute script file.", "cfg", cfg );
+// CON_COMMAND_AUTOCOMPLETEFILE( exec, Cmd_Exec_f, "Execute script file.", "cfg", cfg );
 
 
 

@@ -99,7 +99,7 @@ void CLocalNetworkBackdoor::EndEntityStateUpdate()
 	int i;
 	for ( i=0; i < m_nEntsCreated; i++ )
 	{
-		MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+		// MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 		int iEdict = m_EntsCreatedIndices[i];
 		CCachedEntState *pCached = &m_CachedEntState[iEdict];
@@ -113,7 +113,7 @@ void CLocalNetworkBackdoor::EndEntityStateUpdate()
 	// Handle entities changed.
 	for ( i=0; i < m_nEntsChanged; i++ )
 	{
-		MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+		// MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 		int iEdict = m_EntsChangedIndices[i];
 		m_CachedEntState[iEdict].m_pNetworkable->PostDataUpdate( DATA_UPDATE_DATATABLE_CHANGED );
@@ -331,7 +331,7 @@ void CLocalNetworkBackdoor::EntState(
 	else		
 	{
 		updateType = DATA_UPDATE_CREATED;
-		pNet = pClientClass->m_pCreateFn( iEnt, iSerialNum );
+		// TODO pNet = pClientClass->m_pCreateFn( iEnt, iSerialNum );
 		bCreated = true;
 		m_EntsCreatedIndices[m_nEntsCreated++] = iEnt;
 

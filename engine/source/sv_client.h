@@ -14,14 +14,14 @@
 #include "const.h"
 #include "bitbuf.h"
 #include "net.h"
-#include "checksum_engine.h"
-#include "event_system.h"
+// #include "checksum_engine.h"
+// #include "event_system.h"
 #include "utlvector.h"
 #include "bitvec.h"
 #include "protocol.h"
 #include <inetmsghandler.h>
 #include "baseclient.h"
-#include "clientframe.h"
+// #include "clientframe.h"
 #include <soundinfo.h>
 
 
@@ -89,9 +89,6 @@ public: // IClientMessageHandlers
 	PROCESS_CLC_MESSAGE( RespondCvarValue );
 	PROCESS_CLC_MESSAGE( FileCRCCheck );
 	PROCESS_CLC_MESSAGE( FileMD5Check );
-#if defined( REPLAY_ENABLED )
-	PROCESS_CLC_MESSAGE( SaveReplay );
-#endif
 	PROCESS_CLC_MESSAGE( CmdKeyValues );
 	
 public:
@@ -118,8 +115,8 @@ public:
 	void SendSound( SoundInfo_t &sound, bool isReliable );
 	void GetReplayData( int& ticks, int& entity);
 	bool IgnoreTempEntity( CEventInfo *event );
-	const CCheckTransmitInfo* GetPrevPackInfo();
-			
+	// const CCheckTransmitInfo* GetPrevPackInfo();
+
 
 private:
 	bool IsEngineClientCommand( const CCommand &args ) const;
@@ -137,21 +134,18 @@ public:
 
 	// Identity information.
 	edict_t *edict; // EDICT_NUM(clientnum+1)
-	CUtlVector<SoundInfo_t>	m_Sounds;			// game sounds
+	CUtlVector<SoundInfo_t>	m_Sounds; // game sounds
 		
-	const edict_t *m_pViewEntity;		// View Entity (camera or the client itself)
+	const edict_t *m_pViewEntity; // View Entity (camera or the client itself)
 
-	CClientFrame *m_pCurrentFrame;	// last added frame
+	CClientFrame *m_pCurrentFrame; // last added frame
 
-	CCheckTransmitInfo m_PackInfo;
+	// CCheckTransmitInfo m_PackInfo;
 
 	bool	m_bIsInReplayMode;
-	CCheckTransmitInfo m_PrevPackInfo;		// Used to speed up CheckTransmit.
+	// CCheckTransmitInfo m_PrevPackInfo; // Used to speed up CheckTransmit.
 	CBitVec<MAX_EDICTS> m_PrevTransmitEdict;
 
-#if defined( REPLAY_ENABLED )
-	float m_flLastSaveReplayTime;
-#endif
 };
 
 #endif // SV_CLIENT_H

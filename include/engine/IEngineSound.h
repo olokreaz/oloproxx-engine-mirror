@@ -16,7 +16,7 @@
 #include "basetypes.h"
 #include "interface.h"
 #include "soundflags.h"
-#include "irecipientfilter.h"
+// #include "irecipientfilter.h"
 #include "utlvector.h"
 #include "engine/SndInfo.h"
 
@@ -50,8 +50,8 @@ class Vector;
 //-----------------------------------------------------------------------------
 // Client-server neutral effects interface
 //-----------------------------------------------------------------------------
-#define IENGINESOUND_CLIENT_INTERFACE_VERSION "IEngineSoundClient003"
-#define IENGINESOUND_SERVER_INTERFACE_VERSION "IEngineSoundServer003"
+#define IENGINESOUND_CLIENT_INTERFACE_VERSION "IEngineSoundClient"
+#define IENGINESOUND_SERVER_INTERFACE_VERSION "IEngineSoundServer"
 
 abstract_class IEngineSound {
 public:
@@ -71,15 +71,15 @@ public:
 
   // NOTE: setting iEntIndex to -1 will cause the sound to be emitted from the local
   // player (client-side only)
-  virtual void EmitSound(IRecipientFilter & filter, int iEntIndex, int iChannel, const char *pSample,
+  virtual void EmitSound(/*IRecipientFilter & filter,*/ int iEntIndex, int iChannel, const char *pSample,
 			 float flVolume, float flAttenuation, int iFlags = 0, int iPitch = PITCH_NORM, int iSpecialDSP = 0,
 			 const Vector *pOrigin = NULL, const Vector *pDirection = NULL, CUtlVector<Vector> *pUtlVecOrigins = NULL, bool bUpdatePositions = true, float soundtime = 0.0f, int speakerentity = -1) = 0;
 
-  virtual void EmitSound(IRecipientFilter & filter, int iEntIndex, int iChannel, const char *pSample,
+  virtual void EmitSound(/*IRecipientFilter & filter,*/ int iEntIndex, int iChannel, const char *pSample,
 			 float flVolume, soundlevel_t iSoundlevel, int iFlags = 0, int iPitch = PITCH_NORM, int iSpecialDSP = 0,
 			 const Vector *pOrigin = NULL, const Vector *pDirection = NULL, CUtlVector<Vector> *pUtlVecOrigins = NULL, bool bUpdatePositions = true, float soundtime = 0.0f, int speakerentity = -1) = 0;
 
-  virtual void EmitSentenceByIndex(IRecipientFilter & filter, int iEntIndex, int iChannel, int iSentenceIndex,
+  virtual void EmitSentenceByIndex(/*IRecipientFilter & filter,*/ int iEntIndex, int iChannel, int iSentenceIndex,
 				   float flVolume, soundlevel_t iSoundlevel, int iFlags = 0, int iPitch = PITCH_NORM, int iSpecialDSP = 0,
 				   const Vector *pOrigin = NULL, const Vector *pDirection = NULL, CUtlVector<Vector> *pUtlVecOrigins = NULL, bool bUpdatePositions = true, float soundtime = 0.0f, int speakerentity = -1) = 0;
 
@@ -89,10 +89,10 @@ public:
   virtual void StopAllSounds(bool bClearBuffers) = 0;
 
   // Set the room type for a player (client only)
-  virtual void SetRoomType(IRecipientFilter & filter, int roomType) = 0;
+  virtual void SetRoomType(/*IRecipientFilter & filter,*/ int roomType) = 0;
 
   // Set the dsp preset for a player (client only)
-  virtual void SetPlayerDSP(IRecipientFilter & filter, int dspType, bool fastReset) = 0;
+  virtual void SetPlayerDSP(/*IRecipientFilter & filter,*/ int dspType, bool fastReset) = 0;
 
   // emit an "ambient" sound that isn't spatialized
   // only available on the client, assert on server

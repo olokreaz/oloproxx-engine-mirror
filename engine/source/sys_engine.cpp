@@ -25,9 +25,10 @@
 #include <filesystem.h>
 
 #include "host.h"
+#include "host_state.h"
+#include <tracy/Tracy.hpp>
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "host_state.h"
 #include "tier0/memdbgon.h"
 
 //-----------------------------------------------------------------------------

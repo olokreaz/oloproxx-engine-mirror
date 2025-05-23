@@ -13,6 +13,7 @@
 // #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "SourceAppInfo.h"
 // #include "cbenchmark.h"
+#include "soundinfo.h"
 #include "cdll_engine_int.h"
 // #include "checksum_engine.h"
 // #include "cl_demo.h"
@@ -72,10 +73,12 @@
 
 #include "client.h"
 
+#include "modelloader.h"
+#include <materialsystem/imaterialsystem.h>
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#include <materialsystem/imaterialsystem.h>
 
 extern IVEngineClient *engineClient;
 

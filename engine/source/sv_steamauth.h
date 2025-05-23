@@ -60,7 +60,8 @@ S_API ISteamClient *g_pSteamClientGameServer;
 // This function must be inlined so the module using steam_api.dll gets the version names they want.
 inline bool CSteamGameServerAPIContext::Init( )
 {
-	if ( !g_pSteamClientGameServer ) return false;
+	if ( !g_pSteamClientGameServer )
+		return false;
 
 	HSteamUser hSteamUser = SteamGameServer_GetHSteamUser( );
 	HSteamPipe hSteamPipe = SteamGameServer_GetHSteamPipe( );
@@ -110,8 +111,6 @@ public:
 	enum EServerType
 	{
 		eServerTypeNormal,
-		// Don't register a game port, use hltv system's port as query port
-		eServerTypeTVRelay
 	};
 	void Activate( EServerType serverType );
 	void NotifyOfLevelChange( );

@@ -184,7 +184,7 @@ extern IServerGameEnts *serverGameEnts;
 extern IServerGameClients *serverGameClients;
 extern int g_iServerGameClientsVersion;	// This matches the number at the end of the interface name (so for "ServerGameClients004", this would be 4).
 
-extern IHLTVDirector *serverGameDirector;
+// extern IHLTVDirector *serverGameDirector;
 
 extern IServerGameTags *serverGameTags;
 

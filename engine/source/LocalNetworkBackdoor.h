@@ -10,22 +10,21 @@
 #pragma once
 #endif
 
-#include "quakedef.h"
-#include "cl_localnetworkbackdoor.h"
-#include "icliententitylist.h"
 #include "LocalNetworkBackdoor.h"
-#include "iclientnetworkable.h"
 #include "basehandle.h"
-#include "client_class.h"
-#include "dt_localtransfer.h"
-#include "client.h"
 #include "cdll_engine_int.h"
-#include "datacache/imdlcache.h"
+#include "cl_localnetworkbackdoor.h"
+#include "client.h"
+#include "client_class.h"
+// #include "datacache/imdlcache.h"
+#include "dt_localtransfer.h"
+#include "edict.h"
+#include "icliententitylist.h"
+#include "iclientnetworkable.h"
+#include "quakedef.h"
+#include "server.h"
 #include "sys_dll.h"
 #include "utllinkedlist.h"
-#include "edict.h"
-#include "server.h"
-
 
 class SendTable;
 
