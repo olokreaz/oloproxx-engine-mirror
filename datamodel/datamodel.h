@@ -213,26 +213,25 @@ public:
 	virtual const char			*GetAttributeNameForType( DmAttributeType_t attType ) const;
 	virtual DmAttributeType_t	GetAttributeTypeForName( const char *name ) const;
 
-	virtual void				AddSerializer( IDmSerializer *pSerializer );
-	virtual void				AddLegacyUpdater( IDmLegacyUpdater *pUpdater );
-	virtual void				AddFormatUpdater( IDmFormatUpdater *pUpdater );
-	virtual const char*			GetFormatExtension( const char *pFormatName );
-	virtual const char*			GetFormatDescription( const char *pFormatName );
-	virtual int					GetFormatCount() const;
-	virtual const char *		GetFormatName( int i ) const;
-	virtual const char *		GetDefaultEncoding( const char *pFormatName );
-	virtual int					GetEncodingCount() const;
-	virtual const char *		GetEncodingName( int i ) const;
-	virtual bool				IsEncodingBinary( const char *pEncodingName ) const;
-	virtual bool				DoesEncodingStoreVersionInFile( const char *pEncodingName ) const;
+	virtual void AddSerializer( IDmSerializer *pSerializer );
+	virtual void AddLegacyUpdater( IDmLegacyUpdater *pUpdater );
+	virtual void AddFormatUpdater( IDmFormatUpdater *pUpdater );
+	virtual const char* GetFormatExtension( const char *pFormatName );
+	virtual const char* GetFormatDescription( const char *pFormatName );
+	virtual int GetFormatCount() const;
+	virtual const char * GetFormatName( int i ) const;
+	virtual const char * GetDefaultEncoding( const char *pFormatName );
+	virtual int GetEncodingCount() const;
+	virtual const char * GetEncodingName( int i ) const;
+	virtual bool IsEncodingBinary( const char *pEncodingName ) const;
+	virtual bool DoesEncodingStoreVersionInFile( const char *pEncodingName ) const;
 
-	virtual void				SetSerializationDelimiter( CUtlCharConversion *pConv );
-	virtual void				SetSerializationArrayDelimiter( const char *pDelimiter );
-	virtual bool				IsUnserializing();
-	virtual bool				Serialize( CUtlBuffer &outBuf, const char *pEncodingName, const char *pFormatName, DmElementHandle_t hRoot );
-	virtual bool				Unserialize( CUtlBuffer &buf, const char *pEncodingName, const char *pSourceFormatName, const char *pFormatHint,
-											 const char *pFileName, DmConflictResolution_t idConflictResolution, DmElementHandle_t &hRoot );
-	virtual bool				UpdateUnserializedElements( const char *pSourceFormatName, int nSourceFormatVersion,
+	virtual void SetSerializationDelimiter( CUtlCharConversion *pConv );
+	virtual void SetSerializationArrayDelimiter( const char *pDelimiter );
+	virtual bool IsUnserializing();
+	virtual bool Serialize( CUtlBuffer &outBuf, const char *pEncodingName, const char *pFormatName, DmElementHandle_t hRoot );
+	virtual bool Unserialize( CUtlBuffer &buf, const char *pEncodingName, const char *pSourceFormatName, const char *pFormatHint, const char *pFileName, DmConflictResolution_t idConflictResolution, DmElementHandle_t &hRoot );
+	virtual bool UpdateUnserializedElements( const char *pSourceFormatName, int nSourceFormatVersion,
 															DmFileId_t fileid, DmConflictResolution_t idConflictResolution, CDmElement **ppRoot );
 	virtual IDmSerializer*		FindSerializer( const char *pEncodingName ) const;
 	virtual IDmLegacyUpdater*	FindLegacyUpdater( const char *pLegacyFormatName ) const;

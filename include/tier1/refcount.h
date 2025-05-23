@@ -162,27 +162,46 @@ protected:
 
 //---------------------------------------------------------
 
-template <class T>
-class CRefPtr : public CBaseAutoPtr<T>
+template< class T > class CRefPtr : public CBaseAutoPtr< T >
 {
-	typedef CBaseAutoPtr<T> BaseClass;
+	typedef CBaseAutoPtr< T > BaseClass;
+
 public:
-	CRefPtr() = default;
-	CRefPtr( T *pInit )										: BaseClass( pInit ) {}
-	CRefPtr( const CRefPtr<T> &from )						: BaseClass( from ) {}
-	~CRefPtr()												{ if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release(); }
+	CRefPtr( ) = default;
+	CRefPtr( T *pInit ) : BaseClass( pInit ) {}
+	CRefPtr( const CRefPtr< T > &from ) : BaseClass( from ) {}
+	~CRefPtr( )
+	{
+		if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release( );
+	}
 
-	void operator=( const CRefPtr<T> &from )				{ BaseClass::operator=( from ); }
+	void operator=( const CRefPtr< T > &from ) { BaseClass::operator=( from ); }
 
-	int operator=( int i )									{ return BaseClass::operator=( i ); }
-	T *operator=( T *p )									{ return BaseClass::operator=( p ); }
+	int operator=( int i ) { return BaseClass::operator=( i ); }
+	T  *operator=( T *p ) { return BaseClass::operator=( p ); }
 
-	operator bool() const									{ return !BaseClass::operator!(); }
-	operator bool()											{ return !BaseClass::operator!(); }
+	operator bool( ) const { return !BaseClass::operator!( ); }
+	operator bool( ) { return !BaseClass::operator!( ); }
 
-	void SafeRelease()										{ if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release(); BaseClass::m_pObject = 0; }
-	void AssignAddRef( T *pFrom )							{ SafeRelease(); if (pFrom) pFrom->AddRef(); BaseClass::m_pObject = pFrom; }
-	void AddRefAssignTo( T *&pTo )							{ ::SafeRelease( pTo ); if ( BaseClass::m_pObject ) BaseClass::m_pObject->AddRef(); pTo = BaseClass::m_pObject; }
+	void SafeRelease( )
+	{
+		if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release( );
+		BaseClass::m_pObject = 0;
+	}
+
+	void AssignAddRef( T *pFrom )
+	{
+		SafeRelease( );
+		if ( pFrom ) pFrom->AddRef( );
+		BaseClass::m_pObject = pFrom;
+	}
+
+	void AddRefAssignTo( T *&pTo )
+	{
+		::SafeRelease( pTo );
+		if ( BaseClass::m_pObject ) BaseClass::m_pObject->AddRef( );
+		pTo = BaseClass::m_pObject;
+	}
 };
 
 
@@ -321,25 +340,23 @@ public:
 //-------------------------------------
 
 template < class BASE1, class REFCOUNT_SERVICE = CRefCountService > 
-class NO_VTABLE CRefCounted1 : public BASE1,
-							   public REFCOUNT_SERVICE
+class NO_VTABLE CRefCounted1 : public BASE1, public REFCOUNT_SERVICE
 {
 public:
 	virtual ~CRefCounted1()	{}
-	int AddRef() 			{ return REFCOUNT_SERVICE::DoAddRef(); }
-	int Release()			{ return REFCOUNT_SERVICE::DoRelease(); }
+	int AddRef() { return REFCOUNT_SERVICE::DoAddRef(); }
+	int Release() { return REFCOUNT_SERVICE::DoRelease(); }
 };
 
 //-------------------------------------
 
 template < class BASE1, class BASE2, class REFCOUNT_SERVICE = CRefCountService > 
-class NO_VTABLE CRefCounted2 : public BASE1, public BASE2,
-							   public REFCOUNT_SERVICE
+class NO_VTABLE CRefCounted2 : public BASE1, public BASE2, public REFCOUNT_SERVICE
 {
 public:
 	virtual ~CRefCounted2()	{}
-	int AddRef() 			{ return REFCOUNT_SERVICE::DoAddRef(); }
-	int Release()			{ return REFCOUNT_SERVICE::DoRelease(); }
+	int AddRef() { return REFCOUNT_SERVICE::DoAddRef(); }
+	int Release() { return REFCOUNT_SERVICE::DoRelease(); }
 };
 
 //-------------------------------------
@@ -349,15 +366,14 @@ class NO_VTABLE CRefCounted3 : public BASE1, public BASE2, public BASE3,
 							   public REFCOUNT_SERVICE
 {
 	virtual ~CRefCounted3()	{}
-	int AddRef() 			{ return REFCOUNT_SERVICE::DoAddRef(); }
-	int Release()			{ return REFCOUNT_SERVICE::DoRelease(); }
+	int AddRef() { return REFCOUNT_SERVICE::DoAddRef(); }
+	int Release() { return REFCOUNT_SERVICE::DoRelease(); }
 };
 
 //-------------------------------------
 
 template < class BASE1, class BASE2, class BASE3, class BASE4, class REFCOUNT_SERVICE = CRefCountService > 
-class NO_VTABLE CRefCounted4 : public BASE1, public BASE2, public BASE3, public BASE4,
-							   public REFCOUNT_SERVICE
+class NO_VTABLE CRefCounted4 : public BASE1, public BASE2, public BASE3, public BASE4, public REFCOUNT_SERVICE
 {
 public:
 	virtual ~CRefCounted4()	{}

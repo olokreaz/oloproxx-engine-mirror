@@ -12,20 +12,18 @@
 #include "server.h"
 #include "host.h"
 #include "networkstringtable.h"
-#include "framesnapshot.h"
+// #include "framesnapshot.h"
 #include "GameEventManager.h"
 #include "LocalNetworkBackdoor.h"
-#include "dt_send_eng.h"
-#ifndef SWDS
-#include "vgui_baseui_interface.h"
-#endif
+// #include "dt_send_eng.h"
+
 #include "sv_remoteaccess.h" // NotifyDedicatedServerUI()
-#include "MapReslistGenerator.h"
+// #include "MapReslistGenerator.h"
 #include "sv_steamauth.h"
-#include "matchmaking.h"
+// #include "matchmaking.h"
 #include "iregistry.h"
 #include "sv_main.h"
-#include "hltvserver.h"
+// #include "hltvserver.h"
 #include <ctype.h>
 #if defined( REPLAY_ENABLED )
 #include "replay_internal.h"
@@ -104,10 +102,8 @@ bool CBaseClient::FillUserInfo( player_info_s &userInfo )
 	Q_strncpy( userInfo.friendsName, m_FriendsName, sizeof(m_FriendsName) );
 	userInfo.userID = GetUserID();
 	userInfo.fakeplayer = IsFakeClient();
-	userInfo.ishltv = IsHLTV();
-#if defined( REPLAY_ENABLED )
-	userInfo.isreplay = IsReplay();
-#endif
+	// userInfo.ishltv = IsHLTV();
+
 
 	for( int i=0; i< MAX_CUSTOM_FILES; i++ )
 		userInfo.customFiles[i] = m_nCustomFiles[i].crc;

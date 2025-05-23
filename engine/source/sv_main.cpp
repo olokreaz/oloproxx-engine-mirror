@@ -1,26 +1,17 @@
 
-//
+//===========================================================================//
 // Purpose:
 //
 // $Workfile:     $
 // $NoKeywords: $
 //===========================================================================//
 
+
 #include "server_pch.h"
-#include "decal.h"
 #include "host_cmd.h"
 #include "cmodel_engine.h"
-#include "sv_log.h"
-#include "zone.h"
-#include "sound.h"
-#include "vox.h"
-#include "EngineSoundInternal.h"
-#include "checksum_engine.h"
 #include "host.h"
 #include "keys.h"
-#include "vengineserver_impl.h"
-#include "sv_filter.h"
-#include "pr_edict.h"
 #include "screen.h"
 #include "sys_dll.h"
 #include "world.h"
@@ -31,52 +22,35 @@
 #include "string_t.h"
 #include "vstdlib/random.h"
 #include "networkstringtable.h"
-#include "dt_send_eng.h"
-#include "sv_packedentities.h"
-#include "testscriptmgr.h"
 #include "PlayerState.h"
 #include "saverestoretypes.h"
 #include "tier0/vprof.h"
 #include "proto_oob.h"
-#include "staticpropmgr.h"
 #include "checksum_crc.h"
 #include "console.h"
 #include "tier0/icommandline.h"
-#include "gl_matsysiface.h"
 #include "GameEventManager.h"
-#ifndef SWDS
-#include "vgui_baseui_interface.h"
-#endif
-#include "cbenchmark.h"
 #include "client.h"
-#include "hltvserver.h"
-#include "replay_internal.h"
-#include "replayserver.h"
 #include "KeyValues.h"
-#include "sv_logofile.h"
 #include "cl_steamauth.h"
 #include "sv_steamauth.h"
-#include "sv_plugin.h"
-#include "DownloadListGenerator.h"
 #include "sv_steamauth.h"
 #include "LocalNetworkBackdoor.h"
 #include "cvar.h"
 #include "enginethreads.h"
 #include "tier1/functors.h"
 #include "vstdlib/jobthread.h"
-#include "pure_server.h"
-#include "datacache/idatacache.h"
 #include "filesystem/IQueuedLoader.h"
 #include "vstdlib/jobthread.h"
 #include "SourceAppInfo.h"
 #include "cl_rcon.h"
 #include "host_state.h"
-#include "voice.h"
-#include "cbenchmark.h"
+#include "sv_plugin.h"
+
+#include "tier0/memalloc.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
-#include "tier0/memalloc.h"
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;
 extern CNetworkStringTableContainer *networkStringTableContainerClient;
@@ -95,9 +69,9 @@ extern ConVar sv_sendtables;
 // Server default maxplayers value
 #define DEFAULT_SERVER_CLIENTS	6
 // This many players on a Lan with same key, is ok.
-#define MAX_IDENTICAL_CDKEYS	5
+// #define MAX_IDENTICAL_CDKEYS	5
 
-CGameServer	sv;
+CGameServer sv;
 
 CGlobalVars g_ServerGlobalVariables( false );
 
@@ -2826,36 +2800,17 @@ void SV_Think( bool bIsSimulating )
 			HostState_Shutdown();
 		}
 	}
-//	if ( sv.IsDedicated() )
-//	{
-//		sv.UpdateReservedState();
-//		if ( sv.IsHibernating() )
-//		{
-//			// if we're hibernating, just sleep for a while and do not call server.dll to run a frame
-//			int nMilliseconds = sv_hibernate_ms.GetInt();
-//#ifndef DEDICATED // Non-Linux
-//			if ( g_bIsVGuiBasedDedicatedServer )
-//			{
-//				// Keep VGUi happy
-//				nMilliseconds = sv_hibernate_ms_vgui.GetInt();
-//			}
-//#endif
-//			g_pNetworkSystem->SleepUntilMessages( NS_SERVER, nMilliseconds );
-//			return;
-//		}
-//	}
 
-	g_ServerGlobalVariables.tickcount   = sv.m_nTickCount;
-	g_ServerGlobalVariables.curtime		= sv.GetTime();
-	g_ServerGlobalVariables.frametime	= bIsSimulating ? host_state.interval_per_tick : 0;
+	g_ServerGlobalVariables.tickcount = sv.m_nTickCount;
+	g_ServerGlobalVariables.curtime = sv.GetTime();
+	g_ServerGlobalVariables.frametime = bIsSimulating ? host_state.interval_per_tick : 0;
 
 	// in singleplayer only run think/simulation if localplayer is connected
 	bIsSimulating =  bIsSimulating && ( sv.IsMultiplayer() || cl.IsActive() );
 
 	g_pServerPluginHandler->GameFrame( bIsSimulating );
 
-	if( bIsSimulating )
-		GetBenchResultsMgr()->Frame();
+
 }
 
 //-----------------------------------------------------------------------------
@@ -2911,17 +2866,14 @@ void SV_SendClientUpdates( bool bIsSimulating, bool bSendDuringPause )
 
 void SV_Frame( bool finalTick )
 {
+	ZoneScoped;
 	VPROF( "SV_Frame" );
 
 	if ( serverGameDLL && finalTick )
-	{
 		serverGameDLL->Think( finalTick );
-	}
 
 	if ( !sv.IsActive() || !Host_ShouldRun() )
-	{
 		return;
-	}
 
 	g_ServerGlobalVariables.frametime = host_state.interval_per_tick;
 

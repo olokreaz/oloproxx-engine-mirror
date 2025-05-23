@@ -936,24 +936,6 @@ public:
 	virtual void ClearBuffers( bool bClearColor, bool bClearDepth, bool bClearStencil = false ) = 0;
 
 	// -----------------------------------------------------------
-	// X360 specifics
-	// -----------------------------------------------------------
-
-#if defined( _X360 )
-	virtual void	 ListUsedMaterials( void )										    = 0;
-	virtual HXUIFONT OpenTrueTypeFont( const char *pFontname, int tall, int style )						    = 0;
-	virtual void	 CloseTrueTypeFont( HXUIFONT hFont )									    = 0;
-	virtual bool	 GetTrueTypeFontMetrics( HXUIFONT hFont, XUIFontMetrics * pFontMetrics, XUICharMetrics charMetrics[ 256 ] ) = 0;
-	// Render a sequence of characters and extract the data into a buffer
-	// For each character, provide the width+height of the font texture subrect,
-	// an offset to apply when rendering the glyph, and an offset into a buffer to receive the RGBA data
-	virtual bool  GetTrueTypeGlyphs( HXUIFONT hFont, int numChars, wchar_t *pWch, int *pOffsetX, int *pOffsetY, int *pWidth, int *pHeight, unsigned char *pRGBA, int *pRGBAOffset ) = 0;
-	virtual void  PersistDisplay( )																			= 0;
-	virtual void *GetD3DDevice( )																			= 0;
-	virtual bool  OwnGPUResources( bool bEnable )																	= 0;
-#endif
-
-	// -----------------------------------------------------------
 	// Access the render contexts
 	// -----------------------------------------------------------
 	virtual IMatRenderContext *GetRenderContext( ) = 0;
@@ -1106,28 +1088,28 @@ public:
 	//
 
 	// matrix api
-	virtual void MatrixMode( MaterialMatrixMode_t matrixMode )					      = 0;
-	virtual void PushMatrix( void )									      = 0;
-	virtual void PopMatrix( void )									      = 0;
-	virtual void LoadMatrix( VMatrix const &matrix )						      = 0;
-	virtual void LoadMatrix( matrix3x4_t const &matrix )						      = 0;
-	virtual void MultMatrix( VMatrix const &matrix )						      = 0;
-	virtual void MultMatrix( matrix3x4_t const &matrix )						      = 0;
-	virtual void MultMatrixLocal( VMatrix const &matrix )						      = 0;
-	virtual void MultMatrixLocal( matrix3x4_t const &matrix )					      = 0;
-	virtual void GetMatrix( MaterialMatrixMode_t matrixMode, VMatrix * matrix )			      = 0;
-	virtual void GetMatrix( MaterialMatrixMode_t matrixMode, matrix3x4_t * matrix )			      = 0;
-	virtual void LoadIdentity( void )								      = 0;
+	virtual void MatrixMode( MaterialMatrixMode_t matrixMode ) = 0;
+	virtual void PushMatrix( void ) = 0;
+	virtual void PopMatrix( void ) = 0;
+	virtual void LoadMatrix( VMatrix const &matrix ) = 0;
+	virtual void LoadMatrix( matrix3x4_t const &matrix ) = 0;
+	virtual void MultMatrix( VMatrix const &matrix ) = 0;
+	virtual void MultMatrix( matrix3x4_t const &matrix ) = 0;
+	virtual void MultMatrixLocal( VMatrix const &matrix ) = 0;
+	virtual void MultMatrixLocal( matrix3x4_t const &matrix ) = 0;
+	virtual void GetMatrix( MaterialMatrixMode_t matrixMode, VMatrix * matrix ) = 0;
+	virtual void GetMatrix( MaterialMatrixMode_t matrixMode, matrix3x4_t * matrix ) = 0;
+	virtual void LoadIdentity( void ) = 0;
 	virtual void Ortho( double left, double top, double right, double bottom, double zNear, double zFar ) = 0;
-	virtual void PerspectiveX( double fovx, double aspect, double zNear, double zFar )		      = 0;
-	virtual void PickMatrix( int x, int y, int width, int height )					      = 0;
-	virtual void Rotate( float angle, float x, float y, float z )					      = 0;
-	virtual void Translate( float x, float y, float z )						      = 0;
-	virtual void Scale( float x, float y, float z )							      = 0;
+	virtual void PerspectiveX( double fovx, double aspect, double zNear, double zFar ) = 0;
+	virtual void PickMatrix( int x, int y, int width, int height ) = 0;
+	virtual void Rotate( float angle, float x, float y, float z ) = 0;
+	virtual void Translate( float x, float y, float z ) = 0;
+	virtual void Scale( float x, float y, float z ) = 0;
 	// end matrix api
 
 	// Sets/gets the viewport
-	virtual void Viewport( int x, int y, int width, int height )		  = 0;
+	virtual void Viewport( int x, int y, int width, int height ) = 0;
 	virtual void GetViewport( int &x, int &y, int &width, int &height ) const = 0;
 
 	// The cull mode
@@ -1266,8 +1248,6 @@ public:
 	// Used to make the handle think it's never had a successful query before
 	virtual void ResetOcclusionQueryObject( OcclusionQueryObjectHandle_t ) = 0;
 
-	// FIXME: Remove
-	virtual void Unused3( ) {}
 
 	// Creates/destroys morph data associated w/ a particular material
 	virtual IMorph *CreateMorph( MorphFormat_t format, const char *pDebugName ) = 0;
@@ -1278,13 +1258,6 @@ public:
 
 	// Sets flexweights for rendering
 	virtual void SetFlexWeights( int nFirstWeight, int nCount, const MorphWeight_t *pWeights ) = 0;
-
-	// FIXME: Remove
-	virtual void Unused4( ) {};
-	virtual void Unused5( ) {};
-	virtual void Unused6( ) {};
-	virtual void Unused7( ) {};
-	virtual void Unused8( ) {};
 
 	// Read w/ stretch to a host-memory buffer
 	virtual void ReadPixelsAndStretch( Rect_t * pSrcRect, Rect_t * pDstRect, unsigned char *pBuffer, ImageFormat dstFormat, int nDstStride ) = 0;
