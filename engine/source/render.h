@@ -32,17 +32,15 @@
 abstract_class IRender
 {
 public:
-	virtual void PreInit(CreateInterfaceFn pfnConfigFactory) = 0;
-	virtual void PostInit() = 0;
+	virtual void PreInit( CreateInterfaceFn pfnConfigFactory ) = 0;
+	virtual void PostInit( )				   = 0;
 
-
-public:
 	virtual void FrameBegin( void ) = 0;
 	virtual void FrameEnd( void )	= 0;
 
 	virtual void ViewSetupVis( bool novis, int numorigins, const Vector origin[] ) = 0;
 
-	//	virtual void	ViewDrawFade( byte *color, IMaterial* pFadeMaterial ) = 0;
+	// virtual void	ViewDrawFade( byte *color, IMaterial* pFadeMaterial ) = 0;
 
 	virtual void DrawSceneBegin( void ) = 0;
 	virtual void DrawSceneEnd( void )   = 0;
@@ -81,10 +79,10 @@ public:
 	// Returns true if the point is behind the camera
 	virtual bool ScreenTransform( Vector const& point, Vector* pScreen ) = 0;
 
-	//	virtual void Push3DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes ) = 0;
-	//	virtual void Push3DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes, ITexture* pDepthTexture ) = 0;
-	//	virtual void Push2DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes ) = 0;
-	//	virtual void PopView( Frustum frustumPlanes ) = 0;
+	// virtual void Push3DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes ) = 0;
+	// virtual void Push3DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes, ITexture* pDepthTexture ) = 0;
+	// virtual void Push2DView( const CViewSetup &view, int nFlags, ITexture* pRenderTarget, Frustum frustumPlanes ) = 0;
+	// virtual void PopView( Frustum frustumPlanes ) = 0;
 	virtual void SetMainView( const Vector& vecOrigin, const QAngle& angles )				    = 0;
 	virtual void ViewSetupVisEx( bool novis, int numorigins, const Vector origin[], unsigned int& returnFlags ) = 0;
 	//	virtual void OverrideViewFrustum( Frustum custom ) = 0;

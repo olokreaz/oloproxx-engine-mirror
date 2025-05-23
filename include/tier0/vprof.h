@@ -14,7 +14,6 @@
 #include "tier0/threadtools.h"
 #include "tier0/vprof_telemetry.h"
 
-#include <tracy/Tracy.hpp>
 // VProf is enabled by default in all configurations -except- X360 Retail.
 
 #if defined(_X360) && defined(VPROF_ENABLED)

@@ -13,6 +13,7 @@
 // #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "SourceAppInfo.h"
 // #include "cbenchmark.h"
+#include "soundinfo.h"
 #include "cdll_engine_int.h"
 // #include "checksum_engine.h"
 // #include "cl_demo.h"
@@ -72,6 +73,9 @@
 
 #include "client.h"
 
+#include "modelloader.h"
+#include <materialsystem/imaterialsystem.h>
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -111,6 +115,42 @@ ConVar dev_loadtime_map_elapsed( "dev_loadtime_map_elapsed", "0.0", FCVAR_HIDDEN
 
 MovieInfo_t cl_movieinfo;
 
+datamap_t			  lump_t::m_DataMap = { 0, 0, "lump_t", 0 };
+datamap_t			 *lump_t::GetBaseMap( ) { return 0; }
+template< typename T > datamap_t *DataMapInit( T * );
+template<> datamap_t		 *DataMapInit< lump_t >( lump_t * );
+namespace lump_t_DataDescInit {
+	datamap_t *g_DataMapHolder = DataMapInit( ( lump_t * )0 );
+}
+template<> datamap_t *DataMapInit< lump_t >( lump_t * )
+{
+	typedef lump_t			    classNameTypedef;
+	static CDatadescGeneratedNameHolder nameHolder( "lump_t" );
+	lump_t::m_DataMap.baseMap	    = lump_t::GetBaseMap( );
+	static typedescription_t dataDesc[] = {
+		{ FIELD_VOID, 0, { 0, 0 }, 0, 0, 0, 0, 0, 0 },
+		{ FIELD_INTEGER, "fileofs", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->fileofs ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->fileofs ), 0, 0, 0 },
+		{ FIELD_INTEGER, "filelen", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->filelen ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->filelen ), 0, 0, 0 },
+		{ FIELD_INTEGER, "version", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->version ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->version ), 0, 0, 0 },
+		{ FIELD_INTEGER, "uncompressedSize", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->uncompressedSize ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->uncompressedSize ), 0, 0, 0 },
+	};
+	if ( sizeof( dataDesc ) > sizeof( dataDesc[ 0 ] ) ) {
+		classNameTypedef::m_DataMap.dataNumFields = ( sizeof( dataDesc ) / sizeof( ( dataDesc )[ 0 ] ) ) - 1;
+		classNameTypedef::m_DataMap.dataDesc	  = &dataDesc[ 1 ];
+	} else {
+		classNameTypedef::m_DataMap.dataNumFields = 1;
+		classNameTypedef::m_DataMap.dataDesc	  = dataDesc;
+	}
+	return &classNameTypedef::m_DataMap;
+}
+
+BEGIN_BYTESWAP_DATADESC( dheader_t )
+	DEFINE_FIELD( ident, FIELD_INTEGER ),
+	DEFINE_FIELD( version, FIELD_INTEGER ),
+	DEFINE_EMBEDDED_ARRAY( lumps, HEADER_LUMPS ),
+	DEFINE_FIELD( mapRevision, FIELD_INTEGER ),
+END_BYTESWAP_DATADESC()
+
 // FIXME: put these on hunk?
 // dlight_t		cl_dlights[MAX_DLIGHTS];
 // dlight_t		cl_elights[MAX_ELIGHTS];
@@ -143,38 +183,39 @@ struct ResourceLocker
 
 		// Need to temporarily disable queued material system, then lock it
 		m_QMS = Host_AllowQueuedMaterialSystem( false );
-		// m_MatLock = g_pMaterialSystem->Lock( );
+		m_MatLock = g_pMaterialSystem->Lock( );
 	}
 
 	~ResourceLocker( )
 	{
 		// Restore QMS
-		// materials->Unlock( m_MatLock );
+		materials->Unlock( m_MatLock );
 		Host_AllowQueuedMaterialSystem( m_QMS );
 		g_pFileSystem->AsyncResume( );
 
-		// ??? What?  Why?
+		// ??? What? Why?
 		//// Need to purge cached materials due to a sv_pure change.
-		//g_pMaterialSystem->UncacheAllMaterials();
+		g_pMaterialSystem->UncacheAllMaterials();
 	}
 
-	bool m_QMS;
-	// MaterialLock_t m_MatLock;
+	bool	       m_QMS;
+	MaterialLock_t m_MatLock;
 };
 
 // Reloads a list of files if they are still loaded
 void CL_ReloadFilesInList( IFileList *pFilesToReload )
 {
-	if ( !pFilesToReload ) return;
+	if ( !pFilesToReload )
+		return;
 
 	ResourceLocker crashPreventer;
 
 	// Handle materials..
-	// materials->ReloadFilesInList( pFilesToReload );
+	materials->ReloadFilesInList( pFilesToReload );
 
 	// Handle models.. NOTE: this MUST come after materials->ReloadFilesInList because the
 	// models need to know which materials got flushed.
-	// modelloader->ReloadFilesInList( pFilesToReload );
+	modelloader->ReloadFilesInList( pFilesToReload );
 
 	// S_ReloadFilesInList( pFilesToReload );
 
@@ -259,78 +300,8 @@ ConCommand whitelist( "whitelist", whitelist_f );
 //-----------------------------------------------------------------------------
 // Purpose: setup the demo flag, split from CL_IsHL2Demo so CL_IsHL2Demo can be inline
 //-----------------------------------------------------------------------------
-static bool s_bIsHL2Demo = false;
-void	    CL_InitHL2DemoFlag( )
-{
-#if defined( _X360 )
-	s_bIsHL2Demo = false;
-#else
-	static bool initialized = false;
-	if ( !initialized ) {
-		if ( Steam3Client( ).SteamApps( ) && !Q_stricmp( COM_GetModDirectory( ), "hl2" ) ) {
-			initialized = true;
 
-			// if user didn't buy HL2 yet, this must be the free demo
-			if ( VCRGetMode( ) != VCR_Playback ) s_bIsHL2Demo = !Steam3Client( ).SteamApps( )->BIsSubscribedApp( GetAppSteamAppId( k_App_HL2 ) );
-	#if !defined( NO_VCR )
-			VCRGenericValue( "e", &s_bIsHL2Demo, sizeof( s_bIsHL2Demo ) );
-	#endif
-		}
 
-		if ( !Q_stricmp( COM_GetModDirectory( ), "hl2" ) && CommandLine( )->CheckParm( "-demo" ) ) s_bIsHL2Demo = true;
-	}
-#endif
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Returns true if the user is playing the HL2 Demo (rather than the full game)
-//-----------------------------------------------------------------------------
-bool CL_IsHL2Demo( )
-{
-	CL_InitHL2DemoFlag( );
-	return s_bIsHL2Demo;
-}
-
-static bool s_bIsPortalDemo = false;
-void	    CL_InitPortalDemoFlag( )
-{
-#if defined( _X360 )
-	s_bIsPortalDemo = false;
-#else
-	static bool initialized = false;
-	if ( !initialized ) {
-		if ( Steam3Client( ).SteamApps( ) && !Q_stricmp( COM_GetModDirectory( ), "portal" ) ) {
-			initialized = true;
-
-			// if user didn't buy Portal yet, this must be the free demo
-			if ( VCRGetMode( ) != VCR_Playback ) s_bIsPortalDemo = !Steam3Client( ).SteamApps( )->BIsSubscribedApp( GetAppSteamAppId( k_App_PORTAL ) );
-
-	#if !defined( NO_VCR )
-			VCRGenericValue( "e", &s_bIsPortalDemo, sizeof( s_bIsPortalDemo ) );
-	#endif
-		}
-
-		if ( !Q_stricmp( COM_GetModDirectory( ), "portal" ) && CommandLine( )->CheckParm( "-demo" ) ) s_bIsPortalDemo = true;
-	}
-#endif
-}
-
-//-----------------------------------------------------------------------------
-// Purpose: Returns true if the user is playing the Portal Demo (rather than the full game)
-//-----------------------------------------------------------------------------
-bool CL_IsPortalDemo( )
-{
-	CL_InitPortalDemoFlag( );
-	return s_bIsPortalDemo;
-}
-
-#ifdef _XBOX
-extern void Host_WriteConfiguration( const char *dirname, const char *filename );
-//-----------------------------------------------------------------------------
-// Convar callback to write the user configuration
-//-----------------------------------------------------------------------------
-void WriteConfig_f( ConVar *var, const char *pOldString ) { Host_WriteConfiguration( "xboxuser.cfg" ); }
-#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: If the client is in the process of connecting and the cl.signon hits

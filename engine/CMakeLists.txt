@@ -6,6 +6,7 @@ find_package( CURL REQUIRED )
 find_package( ZLIB REQUIRED )
 
 find_package( Vulkan REQUIRED )
+find_package(cryptopp CONFIG REQUIRED)
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
@@ -17,6 +18,7 @@ set_src_and_include( SOURCE
                      sys_dll2
                      sys_dll
                      sys
+                     cvar
                      
                      keys
                      vmodes
@@ -28,18 +30,49 @@ set_src_and_include( SOURCE
                      ivideomode
                      igame
                      iengine
+                     
                      filesystem_engine
                      
                      common
                      randomstream
                      toolframework
+                     enginethreads
                      bugreporter
+                     modelloader
+                     cmd
+                     socketcreator
                      
+                     NetworkStringTableItem
+                     networkstringtable
+                     LocalNetworkBackdoor
+                     clockdriftmgr
+                     socketcreator
+                     GameEventManager
+                     
+                     # Client sources
+                     cl_rcon
                      cl_steamauth
                      cl_main
                      cdll_engine_int
                      client_pch
+                     cl_bounded_cvars
+                     cl_localnetworkbackdoor
+                     
+                     baseclient
+                     baseclientstate
+                     
+                     
+                     # Client Render Sources
                      v_main
+                     
+                     # Server sources
+                     baseserver
+                     server_pch
+                     sv_main
+                     sv_plugin
+                     sv_rcon
+                     sv_client
+                     sv_remoteaccess
                      
                      )
 
@@ -48,11 +81,19 @@ create_target( TARGET_NAME engine
                NAME engine
                VERSION 1 0 0
                SOURCE ${SOURCE}
-               ${PUBLIC_DIR}/tier0/memoverride.cpp
                ${BASE_DIR}/common/steamid.cpp
+               ${BASE_DIR}/common/netmessages.cpp
                ${BASE_DIR}/common/SteamAppStartup.cpp
                ${BASE_DIR}/common/SourceAppInfo.cpp
+               ${PUBLIC_DIR}/tier0/memoverride.cpp
                ${PUBLIC_DIR}/crtmemdebug.cpp
+               ${PUBLIC_DIR}/XUnzip.cpp
+               ${PUBLIC_DIR}/XZip.cpp
+               ${PUBLIC_DIR}/disp_common.cpp
+               ${PUBLIC_DIR}/disp_powerinfo.cpp
+               ${PUBLIC_DIR}/dispcoll.cpp
+               ${PUBLIC_DIR}/dispcoll_common.cpp
+               ${PUBLIC_DIR}/builddisp.cpp
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE
                #[[          ]] ${PUBLIC_DIR}/engine
@@ -60,6 +101,7 @@ create_target( TARGET_NAME engine
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${BASE_DIR}/common
                LIBS tier0 tier1 tier2 tier3 steam_api ws2_32 user32 mathlib vstdlib appframework
+               PRIVATE cryptopp::cryptopp
                PRIVATE CURL::libcurl ZLIB::ZLIB Vulkan::Vulkan
                DEPENDS vulkansystem materialsystem unicode client server config
                )

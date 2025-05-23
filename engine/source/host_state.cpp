@@ -4,20 +4,20 @@
 //
 // $NoKeywords: $
 //=============================================================================//
-
+#include <tracy/Tracy.hpp>
 #include "host_state.h"
 #include "client.h"
-// #include "eiface.h"
+#include "eiface.h"
 #include "filesystem_engine.h"
 #include "host.h"
-// #include "host_cmd.h"
+#include "host_cmd.h"
 // #include "host_jmp.h"
 // #include "icliententity.h"
 // #include "icliententitylist.h"
 #include "iengine.h"
-// #include "quakedef.h"
-// #include "screen.h"
-// #include "server.h"
+#include "quakedef.h"
+#include "screen.h"
+#include "server.h"
 // #include "snd_audio_source.h"
 #include "sv_main.h"
 #include "sv_steamauth.h"
@@ -27,16 +27,13 @@
 #ifndef SWDS
 // #include "vgui_baseui_interface.h"
 #endif
-// #include "sv_plugin.h"
+#include "sv_plugin.h"
 #include "cl_main.h"
 // #include "datacache/imdlcache.h"
 #include "sys_dll.h"
 // #include "testscriptmgr.h"
-#if defined( REPLAY_ENABLED )
-	#include "replay_internal.h"
-	#include "replayserver.h"
-#endif
-// #include "GameEventManager.h"
+
+//#include "GameEventManager.h"
 #include "tier0/etwprof.h"
 
 // #include "ccs.h"
@@ -44,7 +41,6 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#include <eiface.h>
 
 extern bool g_bAbortServerSet;
 #ifndef SWDS
@@ -122,7 +118,7 @@ void HostState_Frame( float time ) { g_HostState.FrameUpdate( time ); }
 void HostState_RunGameInit( )
 {
 	g_HostState.RunGameInit( );
-	// g_ServerGlobalVariables.bMapLoadFailed = false;
+	g_ServerGlobalVariables.bMapLoadFailed = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -156,7 +152,7 @@ void HostState_LoadGame( char const *pSaveFileName, bool remember_location )
 	Q_strncpy( g_HostState.m_saveName, pSaveFileName, sizeof( g_HostState.m_saveName ) );
 
 	// Tell the game .dll we are loading another game
-	// serverGameDLL->PreSaveGameLoaded( pSaveFileName, sv.IsActive( ) );
+	serverGameDLL->PreSaveGameLoaded( pSaveFileName, sv.IsActive( ) );
 
 	g_HostState.m_bRememberLocation	    = remember_location;
 	g_HostState.m_bBackgroundLevel	    = false;
@@ -290,15 +286,15 @@ void CHostState::State_NewGame( )
 
 	if ( Host_ValidGame( ) ) {
 		// Demand load game .dll if running with -nogamedll flag, etc.
-		// if ( !serverGameClients ) SV_InitGameDLL( );
+		if ( !serverGameClients ) SV_InitGameDLL( );
 
-		// if ( !serverGameClients ) {
-		// 	Warning( "Can't start game, no valid server.dll loaded\n" );
-		// } else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) ) {
-		// 	// succesfully started the new game
-		// 	SetState( HS_RUN, true );
-		// 	return;
-		// }
+		if ( !serverGameClients ) {
+			Warning( "Can't start game, no valid server.dll loaded\n" );
+		} else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) ) {
+			// succesfully started the new game
+			SetState( HS_RUN, true );
+			return;
+		}
 	}
 
 	// SCR_EndLoadingPlaque( );
@@ -427,7 +423,7 @@ void CHostState::State_Run( float frameTime )
 		case HS_LOAD_GAME:
 		case HS_NEW_GAME:
 			// #if !defined( SWDS )
-			// 			SCR_BeginLoadingPlaque( );
+			//	SCR_BeginLoadingPlaque( );
 			// #endif
 			// FALL THROUGH INTENTIONALLY TO SHUTDOWN
 
@@ -534,7 +530,7 @@ void CHostState::FrameUpdate( float time )
 				break;
 			case HS_CHANGE_LEVEL_SP:
 				// g_pMDLCache->BeginMapLoad( );
-				m_flShortFrameTime = 1.5f;    // 1.5s of slower frames
+				m_flShortFrameTime = 1.5f; // 1.5s of slower frames
 				State_ChangeLevelSP( );
 				break;
 			case HS_RUN:	       State_Run( time ); break;
@@ -585,16 +581,16 @@ void CHostState::OnClientConnected( )
 
 	if ( m_bRememberLocation ) {
 		m_bRememberLocation = false;
-		// Cbuf_AddText( va( "setpos_exact %f %f %f\n", m_vecLocation.x, m_vecLocation.y, m_vecLocation.z ) );
-		// Cbuf_AddText( va( "setang_exact %f %f %f\n", m_angLocation.x, m_angLocation.y, m_angLocation.z ) );
+		Cbuf_AddText( va( "setpos_exact %f %f %f\n", m_vecLocation.x, m_vecLocation.y, m_vecLocation.z ) );
+		Cbuf_AddText( va( "setang_exact %f %f %f\n", m_angLocation.x, m_angLocation.y, m_angLocation.z ) );
 	}
 
 #if !defined( SWDS )
-	// if ( reload_materials.GetBool( ) ) {
-	// 	// building cubemaps requires the materials to reload after map
-	// 	reload_materials.SetValue( 0 );
-	// 	// Cbuf_AddText( "mat_reloadallmaterials\n" );
-	// }
+	if ( reload_materials.GetBool( ) ) {
+		// building cubemaps requires the materials to reload after map
+		reload_materials.SetValue( 0 );
+		Cbuf_AddText( "mat_reloadallmaterials\n" );
+	}
 
 	// Spew global texture memory usage if asked to
 	if ( CommandLine( )->CheckParm( "-dumpvidmemstats" ) ) {
@@ -603,32 +599,32 @@ void CHostState::OnClientConnected( )
 
 		g_pFileSystem->FPrintf( fp, "%s:\n", g_HostState.m_levelName );
 
-	#ifdef VPROF_ENABLED
-		CVProfile *pProf = &g_VProfCurrentProfile;
-
-		int   prefixLen = strlen( "TexGroup_Global_" );
-		float total	= 0.0f;
-		for ( int i = 0; i < pProf->GetNumCounters( ); i++ ) {
-			if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL ) {
-				// The counters are in bytes and the panel is all in kilobytes.
-				float value = pProf->GetCounterValue( i ) * ( 1.0f / ( 1024.0f * 1024.0f ) );
-				total += value;
-				const char *pName = pProf->GetCounterName( i );
-				if ( Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) == 0 ) pName += prefixLen;
-				g_pFileSystem->FPrintf( fp, "%s: %0.3fMB\n", pName, value );
-			}
-		}
-		g_pFileSystem->FPrintf( fp, "vidmem total: %0.3fMB\n", total );
-	#endif
-
-	#if 0
-		g_pFileSystem->FPrintf( fp, "hunk total: %0.3fMB\n", Cache_TotalUsed() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-		g_pFileSystem->FPrintf( fp, "hunk sound: %0.3fMB\n", Cache_TotalUsed_Sound() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-		g_pFileSystem->FPrintf( fp, "hunk models: %0.3fMB\n", Cache_TotalUsed_Models() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
-	#endif
+	// #ifdef VPROF_ENABLED
+	// 	CVProfile *pProf = &g_VProfCurrentProfile;
+	//
+	// 	int   prefixLen = strlen( "TexGroup_Global_" );
+	// 	float total	= 0.0f;
+	// 	for ( int i = 0; i < pProf->GetNumCounters( ); i++ ) {
+	// 		if ( pProf->GetCounterGroup( i ) == COUNTER_GROUP_TEXTURE_GLOBAL ) {
+	// 			// The counters are in bytes and the panel is all in kilobytes.
+	// 			float value = pProf->GetCounterValue( i ) * ( 1.0f / ( 1024.0f * 1024.0f ) );
+	// 			total += value;
+	// 			const char *pName = pProf->GetCounterName( i );
+	// 			if ( Q_strnicmp( pName, "TexGroup_Global_", prefixLen ) == 0 ) pName += prefixLen;
+	// 			g_pFileSystem->FPrintf( fp, "%s: %0.3fMB\n", pName, value );
+	// 		}
+	// 	}
+	// 	g_pFileSystem->FPrintf( fp, "vidmem total: %0.3fMB\n", total );
+	// #endif
+	//
+	// #if 0
+	// 	g_pFileSystem->FPrintf( fp, "hunk total: %0.3fMB\n", Cache_TotalUsed() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// 	g_pFileSystem->FPrintf( fp, "hunk sound: %0.3fMB\n", Cache_TotalUsed_Sound() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// 	g_pFileSystem->FPrintf( fp, "hunk models: %0.3fMB\n", Cache_TotalUsed_Models() * ( 1.0f / ( 1024.0f * 1024.0f ) ) );
+	// #endif
 		g_pFileSystem->FPrintf( fp, "---------------------------------\n" );
 		g_pFileSystem->Close( fp );
-		// Cbuf_AddText( "quit\n" );
+		Cbuf_AddText( "quit\n" );
 	}
 #endif
 }
@@ -636,22 +632,4 @@ void CHostState::OnClientConnected( )
 void CHostState::OnClientDisconnected( ) {}
 
 // Determine if this is a valid game
-static bool Host_ValidGame( void )
-{
-	// No multi-client single player games
-	// if ( sv.IsMultiplayer( ) ) {
-	// 	if ( deathmatch.GetInt( ) ) return true;
-	// } else {
-	// 	/*
-	// 	// Single player must have CD validation
-	// 	if ( IsValidCD() )
-	// 	{
-	// 		return true;
-	// 	}
-	// 	*/
-	// 	return true;
-	// }
-
-	ConDMsg( "Unable to launch game\n" );
-	return false;
-}
+static bool Host_ValidGame( void ) { return true; }

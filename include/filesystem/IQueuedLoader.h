@@ -135,6 +135,7 @@ public:
 
 	// callback is asynchronous
 	virtual bool				ClaimAnonymousJob( const char *pFilename, QueuedLoaderCallback_t pCallback, void *pContext, void *pContext2 = NULL ) = 0;
+
 	// provides data if loaded, caller owns data
 	virtual bool				ClaimAnonymousJob( const char *pFilename, void **pData, int *pDataSize, LoaderError_t *pError = NULL ) = 0;
 
@@ -148,7 +149,7 @@ public:
 	virtual bool				IsDynamic() const = 0;
 
 	// callers can conditionalize operational spew
-	virtual int					GetSpewDetail() const = 0;
+	virtual int				GetSpewDetail() const = 0;
 
 	virtual void				PurgeAll() = 0;
 };

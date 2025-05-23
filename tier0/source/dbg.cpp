@@ -406,7 +406,7 @@ DBG_INTERFACE void  _SpewInfo( SpewType_t type, const tchar* pFile, int line )
 
 static SpewRetval_t _SpewMessage( SpewType_t spewType, const char *pGroupName, int nLevel, const Color *pColor, const tchar* pMsgFormat, va_list args )
 {
-	tchar pTempBuffer[8192];
+	tchar pTempBuffer[819+2];
 
 	assert( _tcslen( pMsgFormat ) < sizeof( pTempBuffer) ); // check that we won't artifically truncate the string
 
@@ -468,8 +468,8 @@ static SpewRetval_t _SpewMessage( SpewType_t spewType, const char *pGroupName, i
 		
 	case SPEW_ABORT:
 	{
-//		MessageBox(NULL,"Error in _SpewMessage","Error",MB_OK);
-//		ConMsg( _T("Exiting on SPEW_ABORT\n") );
+		MessageBox(NULL,"Error in _SpewMessage","Error",MB_OK);
+		ConMsg( _T("Exiting on SPEW_ABORT\n") );
 		exit(1);
 	}
 	}

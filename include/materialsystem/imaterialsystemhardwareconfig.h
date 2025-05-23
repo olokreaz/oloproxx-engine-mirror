@@ -16,24 +16,9 @@
 #include "tier1/interface.h"
 
 //-----------------------------------------------------------------------------
-// GL helpers
-//-----------------------------------------------------------------------------
-FORCEINLINE bool IsEmulatingGL( )
-{
-	static bool bIsEmulatingGL = ( Plat_GetCommandLineA( ) ) ? ( strstr( Plat_GetCommandLineA( ), "-r_emulate_gl" ) != NULL ) : false;
-	return bIsEmulatingGL;
-}
-
-FORCEINLINE bool IsOpenGL( void )
-{
-	return false;
-	return IsPlatformOpenGL( ) || IsEmulatingGL( );
-}
-
-//-----------------------------------------------------------------------------
 // Material system interface version
 //-----------------------------------------------------------------------------
-#define MATERIALSYSTEM_HARDWARECONFIG_INTERFACE_VERSION "MaterialSystemHardwareConfig012"
+#define MATERIALSYSTEM_HARDWARECONFIG_INTERFACE_VERSION "MaterialSystemHardwareConfig"
 
 // HDRFIXME NOTE: must match common_ps_fxc.h
 enum HDRType_t
@@ -198,8 +183,8 @@ public:
 	virtual bool SupportsFetch4( void ) const	      = 0;
 	virtual bool CanStretchRectFromTextures( void ) const = 0;
 
-	inline bool ShouldAlwaysUseShaderModel2bShaders( ) const { return IsOpenGL( ); }
-	inline bool PlatformRequiresNonNullPixelShaders( ) const { return IsOpenGL( ); }
+	inline bool ShouldAlwaysUseShaderModel2bShaders( ) const { return false; }
+	inline bool PlatformRequiresNonNullPixelShaders( ) const { return true; }
 };
 
 #endif	  // IMATERIALSYSTEMHARDWARECONFIG_H
