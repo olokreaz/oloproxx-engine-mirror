@@ -11,13 +11,10 @@
 #include "render_pch.h"
 #include "gl_matsysiface.h"
 #include "gl_cvars.h"
-#include "enginetrace.h"
-#include "r_local.h"
 #include "gl_model_private.h"
 #include "materialsystem/imesh.h"
 #include "cdll_engine_int.h"
 #include "cl_main.h"
-#include "debugoverlay.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -90,7 +87,7 @@ float ComputeLightRadius( dworldlight_t *pLight, bool bIsHDR )
 static void DrawLightSprite( dworldlight_t *pLight, float angleAttenFactor )
 {
 	Vector lightToEye;
-	lightToEye = CurrentViewOrigin() - pLight->origin;
+	lightToEye = /*CurrentViewOrigin() -*/ pLight->origin;
 	VectorNormalize( lightToEye );
 	Vector up( 0.0f, 0.0f, 1.0f );
 	Vector right;
@@ -123,7 +120,7 @@ static void DrawLightSprite( dworldlight_t *pLight, float angleAttenFactor )
 	
 	CMatRenderContextPtr pRenderContext( materials );
 
-	pRenderContext->Bind( g_pMaterialLightSprite );
+	/*pRenderContext->Bind( g_pMaterialLightSprite );*/
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( );
 	CMeshBuilder meshBuilder;
 	meshBuilder.Begin( pMesh, MATERIAL_QUADS, 1 );
@@ -171,7 +168,7 @@ static void DrawPointLight( const Vector &vecOrigin, float flLightRadius )
 
 	CMatRenderContextPtr pRenderContext( materials );
 
-	pRenderContext->Bind( g_materialWorldWireframeZBuffer );
+	// pRenderContext->Bind( g_materialWorldWireframeZBuffer );
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( );
 	CMeshBuilder meshBuilder;
 	meshBuilder.Begin( pMesh, MATERIAL_LINES, nVertCount, nIndexCount );
@@ -262,7 +259,7 @@ void DrawSpotLight( dworldlight_t *pLight )
 
 	CMatRenderContextPtr pRenderContext( materials );
 
-	pRenderContext->Bind( g_materialWorldWireframeZBuffer );
+	// pRenderContext->Bind( g_materialWorldWireframeZBuffer );
 	IMesh *pMesh = pRenderContext->GetDynamicMesh( );
 	CMeshBuilder meshBuilder;
 	meshBuilder.Begin( pMesh, MATERIAL_LINES, nVertCount, nIndexCount );
@@ -343,17 +340,17 @@ void DrawLightSprites( void )
 	for (i = 0; i < host_state.worldbrush->numworldlights; i++)
 	{
 		dworldlight_t *pLight = &host_state.worldbrush->worldlights[i];
-		trace_t tr;
-		CTraceFilterWorldAndPropsOnly traceFilter;
+		// trace_t tr;
+		// CTraceFilterWorldAndPropsOnly traceFilter;
 		Ray_t ray;
-		ray.Init( CurrentViewOrigin(), pLight->origin );
-		g_pEngineTraceClient->TraceRay( ray, MASK_OPAQUE, &traceFilter, &tr );
-		if( tr.fraction < 1.0f )
-			continue;
+		// ray.Init( CurrentViewOrigin(), pLight->origin );
+		// g_pEngineTraceClient->TraceRay( ray, MASK_OPAQUE, &traceFilter, &tr );
+		// if( tr.fraction < 1.0f )
+		// 	continue;
 
 		float angleAttenFactor = 0.0f;
 		Vector lightToEye;
-		lightToEye = CurrentViewOrigin() - pLight->origin;
+		lightToEye = /*CurrentViewOrigin() -*/ pLight->origin;
 		VectorNormalize( lightToEye );
 		switch( pLight->type )
 		{
@@ -401,11 +398,11 @@ void DrawLightDebuggingInfo( void )
 		{	
 			dworldlight_t *pLight = &host_state.worldbrush->worldlights[i];
 
-			lineOffset = 0;
-			Q_snprintf( buf, sizeof( buf ), "light:  %d\n", i+1 );
-			CDebugOverlay::AddTextOverlay( pLight->origin, lineOffset++, 0, buf );	
-			Q_snprintf( buf, sizeof( buf ), "origin: <%d, %d, %d>\n", (int)pLight->origin[0], (int)pLight->origin[1], (int)pLight->origin[2] );
-			CDebugOverlay::AddTextOverlay( pLight->origin, lineOffset++, 0, buf );	
+			// lineOffset = 0;
+			// Q_snprintf( buf, sizeof( buf ), "light:  %d\n", i+1 );
+			// CDebugOverlay::AddTextOverlay( pLight->origin, lineOffset++, 0, buf );
+			// Q_snprintf( buf, sizeof( buf ), "origin: <%d, %d, %d>\n", (int)pLight->origin[0], (int)pLight->origin[1], (int)pLight->origin[2] );
+			// CDebugOverlay::AddTextOverlay( pLight->origin, lineOffset++, 0, buf );
 
 			if (!nLight)
 			{
@@ -439,7 +436,7 @@ void DrawLightDebuggingInfo( void )
 		case emit_surface:
 			// garymcthack - don't do surface lights
 			continue;
-			lightToEye = CurrentViewOrigin() - pLight->origin;
+			lightToEye = /*CurrentViewOrigin() -*/ pLight->origin;
 			VectorNormalize( lightToEye );
 			if( DotProduct( lightToEye, pLight->normal ) < 0.0f )
 			{
@@ -457,13 +454,13 @@ void DrawLightDebuggingInfo( void )
 		DrawLightSprite( pLight, angleAttenFactor );
 	}
 
-	int	lnum;
-	for (lnum=0 ; lnum<MAX_DLIGHTS ; lnum++)
-	{
-		// If the light's not active, then continue
-		if ( (r_dlightactive & (1 << lnum)) == 0 )
-			continue;
-
-		DrawPointLight( cl_dlights[lnum].origin, cl_dlights[lnum].GetRadius() );
-	}
+	// int	lnum;
+	// for (lnum=0 ; lnum</*MAX_DLIGHTS*/5 ; lnum++)
+	// {
+	// 	// If the light's not active, then continue
+	// 	if ( (r_dlightactive & (1 << lnum)) == 0 )
+	// 		continue;
+	//
+	// 	DrawPointLight( cl_dlights[lnum].origin, cl_dlights[lnum].GetRadius() );
+	// }
 }

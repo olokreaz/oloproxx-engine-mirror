@@ -15,13 +15,13 @@
 #include "bitbuf.h"
 #include "net.h"
 // #include "checksum_engine.h"
-// #include "event_system.h"
+#include "event_system.h"
 #include "utlvector.h"
 #include "bitvec.h"
 #include "protocol.h"
 #include <inetmsghandler.h>
 #include "baseclient.h"
-// #include "clientframe.h"
+#include "clientframe.h"
 #include <soundinfo.h>
 
 
@@ -44,7 +44,7 @@ class	CCommand;
 //-----------------------------------------------------------------------------
 // CGameClient: represents a player client in a game server
 //-----------------------------------------------------------------------------
-class CGameClient : public CBaseClient
+class CGameClient : public CBaseClient, public CClientFrameManager
 {
 public:
 	CGameClient(int slot, CBaseServer *pServer);
@@ -115,7 +115,7 @@ public:
 	void SendSound( SoundInfo_t &sound, bool isReliable );
 	void GetReplayData( int& ticks, int& entity);
 	bool IgnoreTempEntity( CEventInfo *event );
-	// const CCheckTransmitInfo* GetPrevPackInfo();
+	const CCheckTransmitInfo* GetPrevPackInfo();
 
 
 private:
@@ -140,10 +140,10 @@ public:
 
 	CClientFrame *m_pCurrentFrame; // last added frame
 
-	// CCheckTransmitInfo m_PackInfo;
+	CCheckTransmitInfo m_PackInfo;
 
 	bool	m_bIsInReplayMode;
-	// CCheckTransmitInfo m_PrevPackInfo; // Used to speed up CheckTransmit.
+	CCheckTransmitInfo m_PrevPackInfo; // Used to speed up CheckTransmit.
 	CBitVec<MAX_EDICTS> m_PrevTransmitEdict;
 
 };

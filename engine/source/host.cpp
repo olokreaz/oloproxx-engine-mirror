@@ -45,9 +45,9 @@
 #include "icvar.h"
 
 // #include "cl_pred.h"
-// #include "client.h"
-// #include "cmodel_engine.h"
-// #include "console.h"
+ #include "client.h"
+ #include "cmodel_engine.h"
+ #include "console.h"
 // #include "decal.h"
 // #include "gl_matsysiface.h"
 // #include "gl_shader.h"
@@ -58,9 +58,9 @@
 // #ifndef SWDS
 // 	// #include "con_nprint.h"
 // #endif
-// #include "DownloadListGenerator.h"
-// #include "GameEventManager.h"
-// #include "MapReslistGenerator.h"
+ #include "DownloadListGenerator.h"
+ #include "GameEventManager.h"
+ #include "MapReslistGenerator.h"
 // #include "bitbuf_errorhandler.h"
 #include "cdll_engine_int.h"
 // #include "cl_demo.h"
@@ -74,14 +74,14 @@
 #include "filesystem_engine.h"
 // #include "hltvserver.h"
 // #include "hltvtest.h"
-// #include "host_cmd.h"
+ #include "host_cmd.h"
 // #include "host_saverestore.h"
 #include "host_state.h"
 // #include "iprediction.h"
 // #include "l_studio.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "netmessages.h"
-// #include "soundflags.h"
+ #include "soundflags.h"
 // #include "staticpropmgr.h"
 // #include "testscriptmgr.h"
 #include "tier0/etwprof.h"
@@ -91,10 +91,7 @@
 #include "tier1/strtools.h"
 // #include "tmessage.h"
 // #include "traceinit.h"
-#if defined( REPLAY_ENABLED )
-	#include "replay_internal.h"
-	#include "replayserver.h"
-#endif
+
 // #include "host_phonehome.h"
 // #include "sys_mainwind.h"
 #ifndef SWDS
@@ -102,18 +99,18 @@
 // #include "vgui_baseui_interface.h"
 #endif
 // #include "DevShotGenerator.h"
-// #include "MapReslistGenerator.h"
-// #include "cvar.h"
+ #include "MapReslistGenerator.h"
+ #include "cvar.h"
 #include "filesystem/IQueuedLoader.h"
 // #include "ienginetoolinternal.h"
 #include "inputsystem/iinputsystem.h"
 // #include "profile.h"
-// #include "saverestoretypes.h"
+#include "saverestoretypes.h"
 // #include "snd_audio_source.h"
 // #include "soundservice.h"
 #include "steam/isteamremotestorage.h"
-// #include "sv_plugin.h"
-// #include "sv_remoteaccess.h"	// NotifyDedicatedServerUI()
+#include "sv_plugin.h"
+#include "sv_remoteaccess.h"	// NotifyDedicatedServerUI()
 #include "sv_steamauth.h"
 #include "toolframework/itoolframework.h"
 // #include "vgui_askconnectpanel.h"
@@ -4102,5 +4099,3 @@ void Host_Shutdown( void )
 // Centralize access to enabling QMS.
 //-----------------------------------------------------------------------------
 bool Host_AllowQueuedMaterialSystem( bool bAllow ) { return false; }
-
-CGlobalVars g_ServerGlobalVariables(true);

@@ -5,9 +5,9 @@
 //=============================================================================//
 
 #include "netmessages.h"
-#include "../engine/dt.h"
-#include "../engine/event_system.h"
-#include "../engine/net_chan.h"
+#include "./../engine/source/dt.h"
+#include "../engine/source/event_system.h"
+#include "../engine/source/net_chan.h"
 #include "bitbuf.h"
 #include "const.h"
 #include "convar.h"

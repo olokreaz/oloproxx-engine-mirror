@@ -5,6 +5,8 @@
 
 if ( NOT OX_CONFIGURED )
 	set( OX_CONFIGURED )
+
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++2c")
 	
 	if ( NOT DEFINED ENGINE_SRC_DIR )
 		message( FATAL_ERROR "\$\{ENGINE_SRC_DIR\} is a required" )
@@ -106,6 +108,7 @@ if ( NOT OX_CONFIGURED )
 			add_library( ${__target} SHARED ${ARG_SOURCE} )
 			target_compile_definitions( ${__target}
 			                            PRIVATE "${__target_name}_DLL_EXPORT"
+			                            PRIVATE "${__target_name}_DLL"
 			                            )
 			
 			message( STATUS "Adding ${__target_name} to ${CMAKE_BINARY_DIR}/bin" )

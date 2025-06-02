@@ -18,6 +18,7 @@
 #include "filesystem_engine.h"
 
 #include "dispcoll_common.h"
+#include "eiface.h"
 
 class CDispCollTree;
 class CCollisionBSPData;
@@ -50,8 +51,8 @@ struct TraceInfo_t
 	VectorAligned m_delta;
 	VectorAligned m_invDelta;
 
-	trace_t m_trace;
-	trace_t m_stabTrace;
+	// trace_t m_trace;
+	// trace_t m_stabTrace;
 
 	int m_contents;
 	bool m_ispoint;

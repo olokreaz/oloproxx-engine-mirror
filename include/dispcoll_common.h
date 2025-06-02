@@ -13,7 +13,7 @@
 #include "builddisp.h"
 #include "bitvec.h"
 #ifdef ENGINE_DLL
-#include "../engine/zone.h"
+#include "../engine/source/zone.h"
 #endif
 
 #ifdef ENGINE_DLL

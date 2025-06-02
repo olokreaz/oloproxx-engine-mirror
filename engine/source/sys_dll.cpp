@@ -1666,11 +1666,3 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 	errorText.BuildComment( pchSysErrorText, bRealCrash );
 #endif
 }
-
-void ServerDLL_Unload( ) {}
-bool ServerDLL_Load( bool )
-{
-	LoadEntityDLLs( GetBaseDirectory( ), false );
-	return true;
-}
-void SV_ShutdownGameDLL( ) {}

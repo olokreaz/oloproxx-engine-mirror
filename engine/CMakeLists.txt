@@ -41,6 +41,7 @@ set_src_and_include( SOURCE
                      modelloader
                      cmd
                      socketcreator
+                     zone
                      
                      NetworkStringTableItem
                      networkstringtable
@@ -60,10 +61,12 @@ set_src_and_include( SOURCE
                      
                      baseclient
                      baseclientstate
-                     
+                     clientframe
                      
                      # Client Render Sources
                      v_main
+                     
+                     gl_drawlights
                      
                      # Server sources
                      baseserver
@@ -92,11 +95,12 @@ create_target( TARGET_NAME engine
                ${PUBLIC_DIR}/disp_common.cpp
                ${PUBLIC_DIR}/disp_powerinfo.cpp
                ${PUBLIC_DIR}/dispcoll.cpp
-               ${PUBLIC_DIR}/dispcoll_common.cpp
+#               ${PUBLIC_DIR}/dispcoll_common.cpp
                ${PUBLIC_DIR}/builddisp.cpp
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE
                #[[          ]] ${PUBLIC_DIR}/engine
+               #[[          ]] ${PUBLIC_DIR}/engine/audio
                #[[          ]] ${PUBLIC_DIR}/tier0
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${BASE_DIR}/common

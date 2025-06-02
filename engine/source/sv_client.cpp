@@ -5,7 +5,7 @@
 //===========================================================================//
 
 #include "server_pch.h"
-// #include "framesnapshot.h"
+#include "framesnapshot.h"
 // #include "checksum_engine.h"
 #include "sv_main.h"
 #include "GameEventManager.h"
@@ -13,7 +13,7 @@
 // #include "demo.h"
 #include "PlayerState.h"
 #include "tier0/vprof.h"
-// #include "sv_packedentities.h"
+#include "sv_packedentities.h"
 #include "LocalNetworkBackdoor.h"
 // #include "testscriptmgr.h"
 #include "sv_plugin.h"
@@ -22,10 +22,12 @@
 #include "tier1/CommandBuffer.h"
 
 #include "tier2/tier2.h"
+#include "clientframe.h"
+#include "pr_edict.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "gl_cvars.h"
 #include "tier0/memdbgon.h"
-
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;
 
@@ -95,8 +97,8 @@ CGameClient::CGameClient(int slot, CBaseServer *pServer )
 	m_bIsInReplayMode = false;
 
 	// NULL out data we'll never use.
-	memset( &m_PrevPackInfo, 0, sizeof( m_PrevPackInfo ) );
-	m_PrevPackInfo.m_pTransmitEdict = &m_PrevTransmitEdict;
+	// memset( &m_PrevPackInfo, 0, sizeof( m_PrevPackInfo ) );
+	// m_PrevPackInfo.m_pTransmitEdict = &m_PrevTransmitEdict;
 }
 
 CGameClient::~CGameClient()
@@ -157,10 +159,10 @@ bool CGameClient::ProcessMove(CLC_Move *msg)
 	g_ServerGlobalVariables.curtime = sv.GetTime();
 	g_ServerGlobalVariables.frametime = host_state.interval_per_tick;
 
-//	COM_Log( "sv.log", "  executing %i move commands from client starting with command %i(%i)\n",
-//		numcmds, 
-//		m_Client->m_NetChan->incoming_sequence,
-//		m_Client->m_NetChan->incoming_sequence & SV_UPDATE_MASK );
+	// COM_Log( "sv.log", "  executing %i move commands from client starting with command %i(%i)\n",
+	// 	numcmds,
+	// 	m_Client->m_NetChan->incoming_sequence,
+	// 	m_Client->m_NetChan->incoming_sequence & SV_UPDATE_MASK );
 	
 	int startbit = msg->m_DataIn.GetNumBitsRead();
 
@@ -230,7 +232,6 @@ bool CGameClient::ProcessRespondCvarValue( CLC_RespondCvarValue *msg )
 	return true;
 }
 
-#include "pure_server.h"
 bool CGameClient::ProcessFileCRCCheck( CLC_FileCRCCheck *msg )
 {
 	// Ignore this message if we're not in pure server mode...
@@ -254,14 +255,14 @@ bool CGameClient::ProcessFileCRCCheck( CLC_FileCRCCheck *msg )
 
 	const char *path = msg->m_szPathID;
 	const char *fileName = msg->m_szFilename;
-	if ( g_PureFileTracker.DoesFileMatch( path, fileName, msg->m_nFileFraction, &filehash, GetNetworkID() ) )
-	{
-		// track successful file
-	}
-	else
-	{
-		V_snprintf( warningStr, sizeof( warningStr ), "Pure server: file [%s]\\%s does not match the server's file.", path, fileName );
-	}
+	// if ( g_PureFileTracker.DoesFileMatch( path, fileName, msg->m_nFileFraction, &filehash, GetNetworkID() ) )
+	// {
+	// 	// track successful file
+	// }
+	// else
+	// {
+	// 	V_snprintf( warningStr, sizeof( warningStr ), "Pure server: file [%s]\\%s does not match the server's file.", path, fileName );
+	// }
 
 	// still ToDo:
 	// 1. make sure the user sends some files
@@ -300,38 +301,22 @@ bool CGameClient::ProcessFileMD5Check( CLC_FileMD5Check *msg )
 }
 
 
-#if defined( REPLAY_ENABLED )
-bool CGameClient::ProcessSaveReplay( CLC_SaveReplay *pMsg )
-{
-	// Don't allow on listen servers
-	if ( !sv.IsDedicated() )
-		return false;
-
-	if ( !g_pReplay )
-		return false;
-
-	g_pReplay->SV_NotifyReplayRequested();
-
-	return true;
-}
-#endif
-
 void CGameClient::DownloadCustomizations()
 {
-	for ( int i=0; i<MAX_CUSTOM_FILES; i++ )
-	{
-		if ( m_nCustomFiles[i].crc == 0 )
-			continue; // slot not used
-
-		CCustomFilename hexname( m_nCustomFiles[i].crc );
-
-		if ( g_pFileSystem->FileExists( hexname.m_Filename, "game" ) )
-			continue; // we already have it
-
-		// we don't have it, request download from client
-
-		m_nCustomFiles[i].reqID = m_NetChannel->RequestFile( hexname.m_Filename );
-	}
+	// for ( int i=0; i<MAX_CUSTOM_FILES; i++ )
+	// {
+	// 	if ( m_nCustomFiles[i].crc == 0 )
+	// 		continue; // slot not used
+	//
+	// 	CCustomFilename hexname( m_nCustomFiles[i].crc );
+	//
+	// 	if ( g_pFileSystem->FileExists( hexname.m_Filename, "game" ) )
+	// 		continue; // we already have it
+	//
+	// 	// we don't have it, request download from client
+	//
+	// 	m_nCustomFiles[i].reqID = m_NetChannel->RequestFile( hexname.m_Filename );
+	// }
 }
 
 void CGameClient::Connect( const char * szName, int nUserID, INetChannel *pNetChannel, bool bFakePlayer, int clientChallenge )
@@ -374,8 +359,7 @@ void CGameClient::SetupPackInfo( CFrameSnapshot *pSnapshot )
 {
 	// Compute Vis for each client
 	m_PackInfo.m_nPVSSize = (GetCollisionBSPData()->numclusters + 7) / 8;
-	serverGameClients->ClientSetupVisibility( (edict_t *)m_pViewEntity,
-		m_PackInfo.m_pClientEnt, m_PackInfo.m_PVS, m_PackInfo.m_nPVSSize );
+	serverGameClients->ClientSetupVisibility( (edict_t *)m_pViewEntity, m_PackInfo.m_pClientEnt, m_PackInfo.m_PVS, m_PackInfo.m_nPVSSize );
 
 	// This is the frame we are creating, i.e., the next
 	// frame after the last one that the client acknowledged
@@ -387,21 +371,10 @@ void CGameClient::SetupPackInfo( CFrameSnapshot *pSnapshot )
 
 	// if this client is the HLTV or Replay client, add the nocheck PVS bit array
 	// normal clients don't need that extra array
-#ifndef _XBOX
-#if defined( REPLAY_ENABLED )
-	if ( IsHLTV() || IsReplay() )
-#else
-	if ( IsHLTV() )
-#endif
 	{
 		// the hltv client doesn't has a ClientFrame list
 		m_pCurrentFrame->transmit_always = new CBitVec<MAX_EDICTS>;
 		m_PackInfo.m_pTransmitAlways = m_pCurrentFrame->transmit_always;
-	}
-	else
-#endif
-	{
-		m_PackInfo.m_pTransmitAlways = NULL;
 	}
 
 	// Add frame to ClientFrame list 
@@ -429,7 +402,7 @@ void CGameClient::SetupPackInfo( CFrameSnapshot *pSnapshot )
 		m_PackInfo.m_Areas[m_PackInfo.m_AreasNetworked] = g_AreasNetworked[ j ];
 		m_PackInfo.m_AreasNetworked++;
 
-		// Msg("CGameClient::SetupPackInfo: too much areas (%i)", areaCount );
+		Msg("CGameClient::SetupPackInfo: too much areas (%i)", areaCount );
 		Assert( m_PackInfo.m_AreasNetworked < MAX_WORLD_AREAS );
 	}
 	
@@ -549,18 +522,15 @@ sends all the info about *cl to *sb
 
 bool CGameClient::IsHearingClient( int index ) const
 {
-#if defined( REPLAY_ENABLED )
-	if ( IsHLTV() || IsReplay() )
-#else
+
 	if ( IsHLTV() )
-#endif
 		return true;
 
-	if ( index == GetPlayerSlot() )
+	// if ( index == GetPlayerSlot() )
 		return m_bVoiceLoopback;
 	
-	CGameClient *pClient = sv.Client( index );
-	return pClient->m_VoiceStreams.Get( GetPlayerSlot() ) != 0;
+	// CGameClient *pClient = sv.Client( index );
+	// return pClient->m_VoiceStreams.Get( GetPlayerSlot() ) != 0;
 }
 
 bool CGameClient::IsProximityHearingClient( int index ) const
@@ -575,25 +545,13 @@ void CGameClient::Inactivate( void )
 	{
 		m_Server->RemoveClientFromGame( this );
 	}
-#ifndef _XBOX
-	if ( IsHLTV() )
-	{	
-		hltv->Changelevel();
-	}
 
-#if defined( REPLAY_ENABLED )
-	if ( IsReplay() )
-	{
-		replay->Changelevel();
-	}
-#endif
-#endif
+
 	CBaseClient::Inactivate();
 
 	m_Sounds.Purge();
-	m_VoiceStreams.ClearAll();
+	// m_VoiceStreams.ClearAll();
 	m_VoiceProximity.ClearAll();
-
 
 	DeleteClientFrames( -1 ); // delete all
 }
@@ -622,19 +580,6 @@ bool CGameClient::UpdateAcknowledgedFramecount(int tick)
 
 void CGameClient::Clear()
 {
-#ifndef _XBOX
-	if ( m_bIsHLTV && hltv )
-	{
-		hltv->Shutdown();
-	}
-	
-#if defined( REPLAY_ENABLED )
-	if ( m_bIsReplay && replay )
-	{
-		replay->Shutdown();
-	}
-#endif
-#endif
 
 	CBaseClient::Clear();
 
@@ -642,16 +587,14 @@ void CGameClient::Clear()
 	DeleteClientFrames( -1 );
 
 	m_Sounds.Purge();
-	m_VoiceStreams.ClearAll();
+	// m_VoiceStreams.ClearAll();
 	m_VoiceProximity.ClearAll();
 	edict = NULL;
 	m_pViewEntity = NULL;
 	m_bVoiceLoopback = false;
 	m_LastMovementTick = 0;
 	m_nSoundSequence = 0;
-#if defined( REPLAY_ENABLED )
-	m_flLastSaveReplayTime = host_time;
-#endif
+
 }
 
 void CGameClient::Reconnect( void )
@@ -724,10 +667,6 @@ bool CGameClient::SetSignonState(int state, int spawncount)
 		m_NetChannel->SetTimeout( sv_timeout.GetFloat() ); // use smaller timeout limit
 		m_NetChannel->SetFileTransmissionMode( true );
 
-#ifdef _XBOX
-		// to save memory on the XBOX reduce reliable buffer size from 96 to 8 kB
-		m_NetChannel->SetMaxBufferSize( true, 8*1024 );
-#endif
 	}
 
 	return CBaseClient::SetSignonState( state, spawncount );
@@ -735,11 +674,8 @@ bool CGameClient::SetSignonState(int state, int spawncount)
 
 void CGameClient::SendSound( SoundInfo_t &sound, bool isReliable )
 {
-#if defined( REPLAY_ENABLED )
-	if ( IsFakeClient() && !IsHLTV() && !IsReplay() )
-#else
+
 	if ( IsFakeClient() && !IsHLTV() )
-#endif
 	{
 		return; // dont send sound messages to bots
 	}
@@ -889,7 +825,7 @@ void CGameClient::ActivatePlayer( void )
 
 	COM_TimestampedLog( "GetTestScriptMgr()->CheckPoint" );
 
-	GetTestScriptMgr()->CheckPoint( "client_connected" );
+	// GetTestScriptMgr()->CheckPoint( "client_connected" );
 
 	// don't send signonstate to client, client will switch to FULL as soon 
 	// as the first full entity update packets has been received
@@ -916,10 +852,10 @@ bool CGameClient::SendSignonData( void )
 		return false;
 	}
 
-	if ( SendTable_GetCRC() != (CRC32_t)0 )
-	{
-		bClientHasdifferentTables =  m_nSendtableCRC != SendTable_GetCRC();
-	}
+	// if ( SendTable_GetCRC() != (CRC32_t)0 )
+	// {
+	// 	bClientHasdifferentTables =  m_nSendtableCRC != SendTable_GetCRC();
+	// }
 
 #ifdef _DEBUG
 	if ( sv_sendtables.GetInt() == 2 )
@@ -982,10 +918,8 @@ void CGameClient::SpawnPlayer( void )
 	m_bIsInReplayMode = false;
 
 	// set view entity
-    SVC_SetView setView( m_nEntityIndex );
+	SVC_SetView setView( m_nEntityIndex );
 	SendNetMsg( setView );
-
-	
 
 	CBaseClient::SpawnPlayer();
 
@@ -995,13 +929,6 @@ void CGameClient::SpawnPlayer( void )
 
 CClientFrame *CGameClient::GetDeltaFrame( int nTick )
 {
-#ifndef _XBOX
-	Assert ( !IsHLTV() ); // has no ClientFrames
-#if defined( REPLAY_ENABLED )
-	Assert ( !IsReplay() );  // has no ClientFrames
-#endif
-#endif	
-
 	if ( m_bIsInReplayMode )
 	{
 		int followEntity; 
@@ -1074,20 +1001,6 @@ bool CGameClient::IsEngineClientCommand( const CCommand &args ) const
 
 bool CGameClient::SendNetMsg(INetMessage &msg, bool bForceReliable)
 {
-#ifndef _XBOX
-	if ( m_bIsHLTV )
-	{
-		// pass this message to HLTV
-		return hltv->SendNetMsg( msg, bForceReliable );
-	}
-#if defined( REPLAY_ENABLED )
-	if ( m_bIsReplay )
-	{
-		// pass this message to replay
-		return replay->SendNetMsg( msg, bForceReliable );
-	}
-#endif
-#endif
 	return CBaseClient::SendNetMsg( msg, bForceReliable);
 }
 
@@ -1149,78 +1062,8 @@ bool CGameClient::ExecuteStringCommand( const char *pCommandString )
 
 void CGameClient::SendSnapshot( CClientFrame * pFrame )
 {
-	if ( m_bIsHLTV )
-	{
-#ifndef SHARED_NET_STRING_TABLES
-		// copy string updates from server to hltv stringtable
-		networkStringTableContainerServer->DirectUpdate( GetMaxAckTickCount() );
-#endif
-		char *buf = (char *)_alloca( NET_MAX_PAYLOAD );
-
-		// pack sounds to one message
-		if ( m_Sounds.Count() > 0 )
-		{
-			SVC_Sounds sounds;
-			sounds.m_DataOut.StartWriting( buf, NET_MAX_PAYLOAD );
-
-			FillSoundsMessage( sounds );
-			hltv->SendNetMsg( sounds );
-		}
-
-		int maxEnts = tv_transmitall.GetBool()?255:64;
-		hltv->WriteTempEntities( this, pFrame->GetSnapshot(), m_pLastSnapshot.GetObject(), *hltv->GetBuffer( HLTV_BUFFER_TEMPENTS ), maxEnts );
-
-		// add snapshot to HLTV server frame list
-		hltv->AddNewFrame( pFrame );
-
-		// remember this snapshot
-		m_pLastSnapshot = pFrame->GetSnapshot(); 
-
-		// fake acknowledgement, remove ClientFrame reference immediately 
-		UpdateAcknowledgedFramecount( pFrame->tick_count );
-		
-		return;
-	}
-
-#if defined( REPLAY_ENABLED )
-	if ( m_bIsReplay )
-	{
-#ifndef SHARED_NET_STRING_TABLES
-		// copy string updates from server to replay stringtable
-		networkStringTableContainerServer->DirectUpdate( GetMaxAckTickCount() );
-#endif
-		char *buf = (char *)_alloca( NET_MAX_PAYLOAD );
-
-		// pack sounds to one message
-		if ( m_Sounds.Count() > 0 )
-		{
-			SVC_Sounds sounds;
-			sounds.m_DataOut.StartWriting( buf, NET_MAX_PAYLOAD );
-
-			FillSoundsMessage( sounds );
-			replay->SendNetMsg( sounds );
-		}
-
-		int maxEnts = 255;
-		replay->WriteTempEntities( this, pFrame->GetSnapshot(), m_pLastSnapshot.GetObject(), *replay->GetBuffer( REPLAY_BUFFER_TEMPENTS ), maxEnts );
-
-		// add snapshot to Replay server frame list
-		if ( replay->AddNewFrame( pFrame ) )
-		{
-			// remember this snapshot
-			m_pLastSnapshot = pFrame->GetSnapshot(); 
-
-			// fake acknowledgement, remove ClientFrame reference immediately 
-			UpdateAcknowledgedFramecount( pFrame->tick_count );
-		}
-
-		return;
-	}
-#endif
-
 	// update client viewangles update
 	WriteViewAngleUpdate();
-
 	CBaseClient::SendSnapshot( pFrame );
 }
 
@@ -1231,29 +1074,6 @@ void CGameClient::SendSnapshot( CClientFrame * pFrame )
 
 bool CGameClient::ShouldSendMessages( void )
 {
-#ifndef _XBOX
-	if ( m_bIsHLTV )
-	{
-		// calc snapshot interval
-		int nSnapshotInterval = 1.0f / ( m_Server->GetTickInterval() * tv_snapshotrate.GetFloat() );
-
-		// I am the HLTV client, record every nSnapshotInterval tick
-		return ( sv.m_nTickCount >= (hltv->m_nLastTick + nSnapshotInterval) );
-	}
-	
-#if defined( REPLAY_ENABLED )
-	if ( m_bIsReplay )
-	{
-		const float replay_snapshotrate = 16.0f;
-
-		// calc snapshot interval
-		int nSnapshotInterval = 1.0f / ( m_Server->GetTickInterval() * replay_snapshotrate );
-
-		// I am the Replay client, record every nSnapshotInterval tick
-		return ( sv.m_nTickCount >= (replay->m_nLastTick + nSnapshotInterval) );
-	}
-#endif
-#endif
 	// If sv_stressbots is true, then treat a bot more like a regular client and do deltas and such for it.
 	if( IsFakeClient() )
 	{
@@ -1325,9 +1145,7 @@ void CGameClient::PacketEnd()
 
 void CGameClient::ConnectionClosing(const char *reason)
 {
-#ifndef _XBOX
-	SV_RedirectEnd ();
-#endif
+	SV_RedirectEnd();
 	// Check for printf format tokens in this reason string. Crash exploit.
 	Disconnect ( (reason && !strchr( reason, '%' ) ) ? reason : "Connection closing" );	
 }
@@ -1338,9 +1156,7 @@ void CGameClient::ConnectionCrashed(const char *reason)
 	{
 		DebuggerBreakIfDebugging_StagingOnly();
 
-#ifndef _XBOX
 		SV_RedirectEnd ();
-#endif
 		// Check for printf format tokens in this reason string. Crash exploit.
 		Disconnect ( (reason && !strchr( reason, '%' ) ) ? reason : "Connection lost" );	
 	}

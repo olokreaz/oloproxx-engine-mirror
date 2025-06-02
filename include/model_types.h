@@ -41,7 +41,7 @@ enum modtype_t
 {
 	mod_bad = 0, 
 	mod_brush, 
-	mod_sprite, 
+	mod_sprite,
 	mod_studio
 };
 

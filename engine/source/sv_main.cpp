@@ -6,50 +6,54 @@
 // $NoKeywords: $
 //===========================================================================//
 
-
-#include "server_pch.h"
-#include "host_cmd.h"
-#include "cmodel_engine.h"
-#include "host.h"
-#include "keys.h"
-#include "screen.h"
-#include "sys_dll.h"
-#include "world.h"
 #include "sv_main.h"
-#include "networkstringtableserver.h"
-#include "datamap.h"
-#include "filesystem_engine.h"
-#include "string_t.h"
-#include "vstdlib/random.h"
-#include "networkstringtable.h"
 #include "PlayerState.h"
-#include "saverestoretypes.h"
-#include "tier0/vprof.h"
-#include "proto_oob.h"
-#include "checksum_crc.h"
-#include "console.h"
-#include "tier0/icommandline.h"
 #include "GameEventManager.h"
-#include "client.h"
 #include "KeyValues.h"
-#include "cl_steamauth.h"
-#include "sv_steamauth.h"
-#include "sv_steamauth.h"
 #include "LocalNetworkBackdoor.h"
+#include "SourceAppInfo.h"
+#include "checksum_crc.h"
+#include "cl_rcon.h"
+#include "cl_steamauth.h"
+#include "client.h"
+#include "cmodel_engine.h"
+#include "console.h"
 #include "cvar.h"
+#include "datamap.h"
+#include "iserverentity.h"
 #include "enginethreads.h"
+#include "filesystem/IQueuedLoader.h"
+#include "filesystem_engine.h"
+#include "host.h"
+#include "host_cmd.h"
+#include "host_state.h"
+#include "keys.h"
+#include "networkstringtable.h"
+#include "networkstringtableserver.h"
+#include "proto_oob.h"
+#include "saverestoretypes.h"
+#include "screen.h"
+#include "server_pch.h"
+#include "string_t.h"
+#include "sv_plugin.h"
+#include "sv_steamauth.h"
+#include "sys_dll.h"
+#include "tier0/icommandline.h"
+#include "tier0/vprof.h"
 #include "tier1/functors.h"
 #include "vstdlib/jobthread.h"
-#include "filesystem/IQueuedLoader.h"
-#include "vstdlib/jobthread.h"
-#include "SourceAppInfo.h"
-#include "cl_rcon.h"
-#include "host_state.h"
-#include "sv_plugin.h"
+#include "vstdlib/random.h"
+#include "world.h"
+#include "DownloadListGenerator.h"
 
 #include "tier0/memalloc.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "datacache/idatacache.h"
+#include "dt_send_eng.h"
+#include "framesnapshot.h"
+#include "pr_edict.h"
+#include "sv_packedentities.h"
 #include "tier0/memdbgon.h"
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;
@@ -516,7 +520,7 @@ void CGameServer::CopyPureServerWhitelistToStringTable()
 		return;
 	
 	CUtlBuffer buf;
-	m_pPureServerWhitelist->Encode( buf );
+	// m_pPureServerWhitelist->Encode( buf );
 	m_pServerStartupTable->AddString( true, "PureServerWhitelist", buf.TellPut(), buf.Base() );
 }
 
@@ -782,15 +786,15 @@ struct ModDirPermissions_t
 static ModDirPermissions_t g_ModDirPermissions[] =
 {
 	{ GetAppSteamAppId( k_App_CSS ),        GetAppModName( k_App_CSS ) },
-	{ GetAppSteamAppId( k_App_DODS ),       GetAppModName( k_App_DODS ) },
-	{ GetAppSteamAppId( k_App_HL2MP ),      GetAppModName( k_App_HL2MP ) },
-	{ GetAppSteamAppId( k_App_LOST_COAST ), GetAppModName( k_App_LOST_COAST ) },
-	{ GetAppSteamAppId( k_App_HL1DM ),      GetAppModName( k_App_HL1DM ) },
-	{ GetAppSteamAppId( k_App_PORTAL ),     GetAppModName( k_App_PORTAL ) },
-	{ GetAppSteamAppId( k_App_HL2 ),        GetAppModName( k_App_HL2 ) },
-	{ GetAppSteamAppId( k_App_HL2_EP1 ),    GetAppModName( k_App_HL2_EP1 ) },
-	{ GetAppSteamAppId( k_App_HL2_EP2 ),    GetAppModName( k_App_HL2_EP2 ) },
-	{ GetAppSteamAppId( k_App_TF2 ),        GetAppModName( k_App_TF2 ) },
+	// { GetAppSteamAppId( k_App_DODS ),       GetAppModName( k_App_DODS ) },
+	// { GetAppSteamAppId( k_App_HL2MP ),      GetAppModName( k_App_HL2MP ) },
+	// { GetAppSteamAppId( k_App_LOST_COAST ), GetAppModName( k_App_LOST_COAST ) },
+	// { GetAppSteamAppId( k_App_HL1DM ),      GetAppModName( k_App_HL1DM ) },
+	// { GetAppSteamAppId( k_App_PORTAL ),     GetAppModName( k_App_PORTAL ) },
+	// { GetAppSteamAppId( k_App_HL2 ),        GetAppModName( k_App_HL2 ) },
+	// { GetAppSteamAppId( k_App_HL2_EP1 ),    GetAppModName( k_App_HL2_EP1 ) },
+	// { GetAppSteamAppId( k_App_HL2_EP2 ),    GetAppModName( k_App_HL2_EP2 ) },
+	// { GetAppSteamAppId( k_App_TF2 ),        GetAppModName( k_App_TF2 ) },
 };
 
 bool ServerDLL_Load( bool bIsServerOnly )
@@ -903,10 +907,10 @@ void SV_InitGameDLL( void )
 	
 
 	// let's not have any servers with no name
-	if ( host_name.GetString()[0] == 0 )
-	{
-		host_name.SetValue( serverGameDLL->GetGameDescription() );
-	}
+	// if ( host_name.GetString()[0] == 0 )
+	// {
+	// 	host_name.SetValue( serverGameDLL->GetGameDescription() );
+	// }
 
 	sv_noclipduringpause = ( ConVar * )g_pCVar->FindVar( "sv_noclipduringpause" );
 
@@ -954,11 +958,6 @@ void SV_ShutdownGameDLL( void )
 	if ( !sv.dll_initialized )
 	{
 		return;
-	}
-
-	if ( g_pReplay )
-	{
-		g_pReplay->SV_Shutdown();
 	}
 
 	// Delete any extra SendTable copies we've attached to the game DLL's classes, if any.
@@ -1183,7 +1182,7 @@ void SV_DetermineMulticastRecipients( bool usepas, const Vector& origin, CBitVec
 			continue;
 
 		// HACK:  Should above also check pClient->spawned instead of this
-		if ( !pClient->edict || pClient->edict->IsFree() || pClient->edict->GetUnknown() == NULL )
+		if ( !pClient->edict || pClient->edict->IsFree() /*|| pClient->edict->GetUnknown() == NULL*/ )
 			continue;
 		
 		// Always add the  or Replay client
@@ -1274,8 +1273,8 @@ CGameServer::CGameServer()
 
 CGameServer::~CGameServer()
 {
-	if ( m_pPureServerWhitelist )
-		m_pPureServerWhitelist->Release();
+	// if ( m_pPureServerWhitelist )
+	// 	m_pPureServerWhitelist->Release();
 }
 
 
@@ -1394,11 +1393,11 @@ bool CGameServer::FinishCertificateCheck( netadr_t &adr, int nAuthProtocol, cons
 			nHashCount++;
 		}
 
-		if ( nHashCount >= MAX_IDENTICAL_CDKEYS )
-		{
-			RejectConnection( adr, clientChallenge, "#GameUI_ServerCDKeyInUse" );
-			return false;
-		}
+		// if ( nHashCount >= MAX_IDENTICAL_CDKEYS )
+		// {
+		// 	RejectConnection( adr, clientChallenge, "#GameUI_ServerCDKeyInUse" );
+		// 	return false;
+		// }
 		break;
 	}
 
@@ -1690,10 +1689,10 @@ void CGameServer::SetHibernating( bool bHibernating )
 
 		// Heartbeat ASAP
 		Steam3Server().SendUpdatedServerDetails();
-		if ( Steam3Server().SteamGameServer() )
-		{
-			Steam3Server().SteamGameServer()->ForceHeartbeat();
-		}
+		// if ( Steam3Server().SteamGameServer() )
+		// {
+		// 	Steam3Server().SteamGameServer()->ForceHeartbeat();
+		// }
 	}
 }
 
@@ -1743,34 +1742,34 @@ void CGameServer::FinishRestore()
 	// Build the adjacent map list
 	serverGameDLL->BuildAdjacentMapList();
 
-	if ( !saverestore->IsXSave() )
-	{
-		Q_snprintf( name, sizeof( name ), "%s%s.HL2", saverestore->GetSaveDir(), m_szMapname );
-	}
-	else
-	{
-		Q_snprintf( name, sizeof( name ), "%s:\\%s.HL2", GetCurrentMod(), m_szMapname );
-	}
+	// if ( !saverestore->IsXSave() )
+	// {
+	// 	Q_snprintf( name, sizeof( name ), "%s%s.HL2", saverestore->GetSaveDir(), m_szMapname );
+	// }
+	// else
+	// {
+	// 	Q_snprintf( name, sizeof( name ), "%s:\\%s.HL2", GetCurrentMod(), m_szMapname );
+	// }
 
 	Q_FixSlashes( name );
 
-	saverestore->RestoreClientState( name, false );
+	// saverestore->RestoreClientState( name, false );
 
 	if ( g_ServerGlobalVariables.eLoadType == MapLoad_Transition )
 	{
 		for ( int i = 0; i < currentLevelData.levelInfo.connectionCount; i++ )
 		{
-			saverestore->RestoreAdjacenClientState( currentLevelData.levelInfo.levelList[i].mapName );
+			// saverestore->RestoreAdjacenClientState( currentLevelData.levelInfo.levelList[i].mapName );
 		}
 	}
 
-	saverestore->OnFinishedClientRestore();
+	// saverestore->OnFinishedClientRestore();
 
 	g_ServerGlobalVariables.pSaveData = NULL;
 
 	// Reset
 	m_bLoadgame = false;
-	saverestore->SetIsXSave( IsX360() );
+	// saverestore->SetIsXSave( IsX360() );
 #endif
 }
 
@@ -1941,7 +1940,7 @@ void SV_WriteVoiceCodec(bf_write &pBuf)
 	// Only send in multiplayer. Otherwise, we don't want voice.
 
 	const char *pCodec = sv.IsMultiplayer() ? sv_voicecodec.GetString() : NULL;
-	int nSampleRate = pCodec ? Voice_GetDefaultSampleRate( pCodec ) : 0;
+	int nSampleRate = /*pCodec ? Voice_GetDefaultSampleRate( pCodec ) : */0;
 	SVC_VoiceInit voiceinit( pCodec, nSampleRate );
 	voiceinit.WriteToBuffer( pBuf );
 }
@@ -2054,7 +2053,7 @@ void SV_CreateBaseline (void)
 			// get the current server version
 			edict_t *edict = sv.edicts + entnum;
 
-			if ( edict->IsFree() || !edict->GetUnknown() )
+			if ( edict->IsFree() /*|| !edict->GetUnknown()*/ )
 				continue;
 
 			ServerClass *pClass   = edict->GetNetworkable() ? edict->GetNetworkable()->GetServerClass() : 0;
@@ -2081,7 +2080,7 @@ void SV_CreateBaseline (void)
 			// create basline from zero values
 			if ( !SendTable_Encode(
 				pSendTable, 
-				edict->GetUnknown(), 
+				edict,
 				&writeBuf, 
 				entnum,
 				NULL,
@@ -2133,9 +2132,9 @@ void SV_InitGameServerSteam()
 bool SV_ActivateServer()
 {
 	COM_TimestampedLog( "SV_ActivateServer" );
-#ifndef SWDS
-	EngineVGui()->UpdateProgressBar(PROGRESS_ACTIVATESERVER);
-#endif
+// #ifndef SWDS
+// 	EngineVGui()->UpdateProgressBar(PROGRESS_ACTIVATESERVER);
+// #endif
 
 	COM_TimestampedLog( "serverGameDLL->ServerActivate" );
 
@@ -2191,37 +2190,37 @@ bool SV_ActivateServer()
 	}
 
 	// Replay setup
-#if defined( REPLAY_ENABLED )
-	if ( g_pReplay && g_pReplay->IsReplayEnabled() )
-	{
-		if ( !replay )
-		{
-			replay = new CReplayServer;
-			replay->Init( NET_IsDedicated() );
-		}
-
-		if ( replay->IsActive() )
-		{
-			// replay master already running, just activate client
-			replay->m_MasterClient->ActivatePlayer();
-			replay->StartMaster( replay->m_MasterClient );
-		}
-		else
-		{
-			// create new replay client
-			ConVarRef replay_name( "replay_name" );
-			CGameClient *pClient = (CGameClient*)sv.CreateFakeClient( replay_name.GetString() );
-			replay->StartMaster( pClient );
-		}
-	}
-	else
-	{
-
-		// make sure replay is disabled
-		if ( replay )
-			replay->Shutdown();
-	}
-#endif	// #if defined( REPLAY_ENABLED )
+// #if defined( REPLAY_ENABLED )
+// 	if ( g_pReplay && g_pReplay->IsReplayEnabled() )
+// 	{
+// 		if ( !replay )
+// 		{
+// 			replay = new CReplayServer;
+// 			replay->Init( NET_IsDedicated() );
+// 		}
+//
+// 		if ( replay->IsActive() )
+// 		{
+// 			// replay master already running, just activate client
+// 			replay->m_MasterClient->ActivatePlayer();
+// 			replay->StartMaster( replay->m_MasterClient );
+// 		}
+// 		else
+// 		{
+// 			// create new replay client
+// 			ConVarRef replay_name( "replay_name" );
+// 			CGameClient *pClient = (CGameClient*)sv.CreateFakeClient( replay_name.GetString() );
+// 			replay->StartMaster( pClient );
+// 		}
+// 	}
+// 	else
+// 	{
+//
+// 		// make sure replay is disabled
+// 		if ( replay )
+// 			replay->Shutdown();
+// 	}
+// #endif	// #if defined( REPLAY_ENABLED )
 
 	// HLTV setup
 	if ( tv_enable.GetBool() )
@@ -2234,32 +2233,32 @@ bool SV_ActivateServer()
 		else
 		{
 			// create SourceTV object if not already there
-			if ( !hltv )
-			{
-				hltv = new CHLTVServer;
-				hltv->Init( NET_IsDedicated() );
-			}
-
-			if ( hltv->IsActive() && hltv->IsMasterProxy() )
-			{
-				// HLTV master already running, just activate client
-				hltv->m_MasterClient->ActivatePlayer();
-				hltv->StartMaster( hltv->m_MasterClient );
-			}
-			else
-			{
-				// create new HLTV client
-				CGameClient *pClient = (CGameClient*)sv.CreateFakeClient( tv_name.GetString() );
-				hltv->StartMaster( pClient );
-			}
+			// if ( !hltv )
+			// {
+			// 	hltv = new CHLTVServer;
+			// 	hltv->Init( NET_IsDedicated() );
+			// }
+			//
+			// if ( hltv->IsActive() && hltv->IsMasterProxy() )
+			// {
+			// 	// HLTV master already running, just activate client
+			// 	hltv->m_MasterClient->ActivatePlayer();
+			// 	hltv->StartMaster( hltv->m_MasterClient );
+			// }
+			// else
+			// {
+			// 	// create new HLTV client
+			// 	CGameClient *pClient = (CGameClient*)sv.CreateFakeClient( tv_name.GetString() );
+			// 	hltv->StartMaster( pClient );
+			// }
 		}
 	}
 	else
 	{
 
 		// make sure HLTV is disabled
-		if ( hltv )
-			hltv->Shutdown();
+		// if ( hltv )
+		// 	hltv->Shutdown();
 	}
 
 	if (sv.IsDedicated())
@@ -2273,10 +2272,10 @@ bool SV_ActivateServer()
 
 	// Heartbeat the master server in case we turned SrcTV on or off.
 	Steam3Server().SendUpdatedServerDetails();
-	if ( Steam3Server().SteamGameServer() )
-	{
-		Steam3Server().SteamGameServer()->ForceHeartbeat();
-	}
+	// if ( Steam3Server().SteamGameServer() )
+	// {
+	// 	Steam3Server().SteamGameServer()->ForceHeartbeat();
+	// }
 
 	COM_TimestampedLog( "SV_ActivateServer(finished)" );
 
@@ -2310,7 +2309,7 @@ void CGameServer::ReloadWhitelist( const char *pMapName )
 	// Always return - until we get the whitelist stuff resolved for TF2.
 	if ( m_pPureServerWhitelist )
 	{
-		m_pPureServerWhitelist->Release();
+		// m_pPureServerWhitelist->Release();
 		m_pPureServerWhitelist = NULL;
 	}
 
@@ -2330,10 +2329,10 @@ void CGameServer::ReloadWhitelist( const char *pMapName )
 	if ( !Q_strcmp( GetSteamInfIDVersionInfo().szVersionString, pszVersionInP4 ) )
 		return;
 
-	m_pPureServerWhitelist = CPureServerWhitelist::Create( g_pFileSystem );
-
-	// Load it
-	m_pPureServerWhitelist->Load( GetSvPureMode() );
+	// m_pPureServerWhitelist = CPureServerWhitelist::Create( g_pFileSystem );
+	//
+	// // Load it
+	// m_pPureServerWhitelist->Load( GetSvPureMode() );
 
 	// Load user whitelists, if allowed
 	if ( GetSvPureMode() == 1 )
@@ -2348,7 +2347,7 @@ void CGameServer::ReloadWhitelist( const char *pMapName )
 		
 		KeyValues *kv = new KeyValues( "" );
 		if ( kv->LoadFromFile( g_pFileSystem, testFilename ) )
-			m_pPureServerWhitelist->LoadCommandsFromKeyValues( kv );
+		{} // m_pPureServerWhitelist->LoadCommandsFromKeyValues( kv );
 		kv->deleteThis();
 	}
 
@@ -2385,18 +2384,18 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 	ReloadWhitelist( szMapName );
 
 	COM_TimestampedLog( "SV_SpawnServer(%s)", szMapName );
-#ifndef SWDS
-	EngineVGui()->UpdateProgressBar(PROGRESS_SPAWNSERVER);
-#endif
+// #ifndef SWDS
+// 	EngineVGui()->UpdateProgressBar(PROGRESS_SPAWNSERVER);
+// #endif
 	COM_SetupLogDir( szMapName );
 
 	g_Log.Open();
 	g_Log.Printf( "Loading map \"%s\"\n", szMapName );
 	g_Log.PrintServerVars();
 
-#ifndef SWDS
-	SCR_CenterStringOff();
-#endif
+// #ifndef SWDS
+// 	SCR_CenterStringOff();
+// #endif
 
 	if ( startspot )
 	{
@@ -2408,7 +2407,7 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 	}
 
 	// Any partially connected client will be restarted if the spawncount is not matched.
-	gHostSpawnCount = ++m_nSpawnCount;
+	// gHostSpawnCount = ++m_nSpawnCount;
 
 	//
 	// make cvars consistant
@@ -2427,16 +2426,16 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 
 	COM_TimestampedLog( "StaticPropMgr()->LevelShutdown()" );
 
-#if !defined( SWDS )
-	g_pShadowMgr->LevelShutdown();
-#endif // SWDS
-	StaticPropMgr()->LevelShutdown();
+// #if !defined( SWDS )
+// 	g_pShadowMgr->LevelShutdown();
+// #endif // SWDS
+// 	StaticPropMgr()->LevelShutdown();
 
 	// if we have an hltv relay proxy running, stop it now
-	if ( hltv && !hltv->IsMasterProxy() )
-	{
-		hltv->Shutdown();
-	}
+	// if ( hltv && !hltv->IsMasterProxy() )
+	// {
+	// 	hltv->Shutdown();
+	// }
 	
 	// NOTE: Replay system does not deal with relay proxies.
 
@@ -2578,9 +2577,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 
 	if ( IsMultiplayer() && !IsX360() )
 	{
-#ifndef SWDS
-		EngineVGui()->UpdateProgressBar(PROGRESS_CRCMAP);
-#endif
+// #ifndef SWDS
+// 		EngineVGui()->UpdateProgressBar(PROGRESS_CRCMAP);
+// #endif
 		// Server map CRC check.
 		V_memset( worldmapMD5.bits, 0, MD5_DIGEST_LENGTH );
 		if ( !MD5_MapFile( &worldmapMD5, szMapFile ) )
@@ -2591,9 +2590,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 			return false;
 		}
 
-#ifndef SWDS
-		EngineVGui()->UpdateProgressBar(PROGRESS_CRCCLIENTDLL);
-#endif
+// #ifndef SWDS
+// 		EngineVGui()->UpdateProgressBar(PROGRESS_CRCCLIENTDLL);
+// #endif
 	}
 	else
 	{
@@ -2604,9 +2603,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 
 	COM_TimestampedLog( "SV_CreateNetworkStringTables" );
 
-#ifndef SWDS
-	EngineVGui()->UpdateProgressBar(PROGRESS_CREATENETWORKSTRINGTABLES);
-#endif
+// #ifndef SWDS
+// 	EngineVGui()->UpdateProgressBar(PROGRESS_CREATENETWORKSTRINGTABLES);
+// #endif
 
 	// Create network string tables ( including precache tables )
 	SV_CreateNetworkStringTables();
@@ -2618,9 +2617,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 
 	COM_TimestampedLog( "Precache world model (%s)", szMapFile );
 
-#ifndef SWDS
-	EngineVGui()->UpdateProgressBar(PROGRESS_PRECACHEWORLD);
-#endif
+// #ifndef SWDS
+// 	EngineVGui()->UpdateProgressBar(PROGRESS_PRECACHEWORLD);
+// #endif
 	// Add in world
 	PrecacheModel( szMapFile, RES_FATALIFMISSING | RES_PRELOAD, host_state.worldmodel );
 
@@ -2636,9 +2635,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 		PrecacheModel( localmodel, RES_FATALIFMISSING | RES_PRELOAD, modelloader->GetModelForName( localmodel, IModelLoader::FMODELLOADER_SERVER ) );
 	}
 
-#ifndef SWDS
-	EngineVGui()->UpdateProgressBar(PROGRESS_CLEARWORLD);
-#endif
+// #ifndef SWDS
+// 	EngineVGui()->UpdateProgressBar(PROGRESS_CLEARWORLD);
+// #endif
 	COM_TimestampedLog( "SV_ClearWorld" );
 
 	// Clear world interaction links
@@ -2668,13 +2667,13 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 	g_ServerGlobalVariables.mapname   = MAKE_STRING( m_szMapname );
 	g_ServerGlobalVariables.startspot = MAKE_STRING( m_szStartspot );
 
-	GetTestScriptMgr()->CheckPoint( "map_load" );
+	// GetTestScriptMgr()->CheckPoint( "map_load" );
 
 	// set game event
 	IGameEvent *event = g_GameEventManager.CreateEvent( "server_spawn" );
 	if ( event )
 	{
-		event->SetString( "hostname", host_name.GetString() );
+		event->SetString( "hostname", "host_name.GetString()" );
 		event->SetString( "address", net_local_adr.ToString( false ) );
 		event->SetInt(    "port", GetUDPPort() );
 		event->SetString( "game", com_gamedir );
@@ -2746,11 +2745,11 @@ bool SV_IsSimulating( void )
 	// Don't simulate in single player if console is down or the bug UI is active and we're in a game 
 	if ( !sv.IsMultiplayer() )
 	{
-		if ( g_LostVideoMemory )
-			return false;
+		// if ( g_LostVideoMemory )
+		// 	return false;
 
 		// Don't simulate in single player if console is down or the bug UI is active and we're in a game 
-		if ( cl.IsActive() && ( Con_IsVisible() || EngineVGui()->ShouldPause() ) )
+		if ( cl.IsActive() && ( Con_IsVisible()/* || EngineVGui()->ShouldPause()*/ ) )
 			return false;
 	}
 #endif //SWDS

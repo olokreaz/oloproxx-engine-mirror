@@ -23,6 +23,6 @@ void DrawLightSprites( void );
 // Draws lighting debugging information
 void DrawLightDebuggingInfo( void );
 
-float ComputeLightRadius( dworldlight_t *pLight, bool bIsHDR );
+float ComputeLightRadius(struct dworldlight_t *pLight, bool bIsHDR );
 
 #endif // GL_DRAWLIGHTS_H

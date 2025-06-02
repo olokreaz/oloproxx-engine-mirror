@@ -5,14 +5,14 @@
 // $NoKeywords: $
 //===========================================================================//
 
-// #include "render_pch.h"
+#include "render_pch.h"
 #include "modelloader.h"
 #include "cmd.h"
 #include "common.h"
 #include "sysexternal.h"
 #include "gl_drawlights.h"
 // #include "istudiorender.h"
-// #include "engine/ivmodelinfo.h"
+#include "engine/ivmodelinfo.h"
  #include "draw.h"
  #include "zone.h"
 #include "edict.h"
@@ -21,22 +21,22 @@
 // #include "iscratchpad3d.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "materialsystem/materialsystem_config.h"
-// #include "gl_rsurf.h"
+#include "gl_rsurf.h"
 // #include "video/ivideoservices.h"
 #include "materialsystem/itexture.h"
-// #include "Overlay.h"
+#include "Overlay.h"
 #include "mempool.h"
 #include "utldict.h"
 // #include "r_decal.h"
 // #include "l_studio.h"
-// #include "gl_drawlights.h"
+#include "gl_drawlights.h"
 #include "engine/ivmodelrender.h"
 #include "gl_model_private.h"
 #include "host.h"
 #include "tier0/icommandline.h"
-// #include "datacache/idatacache.h"
+#include "datacache/idatacache.h"
 #include "sys_dll.h"
-// #include "datacache/imdlcache.h"
+#include "datacache/imdlcache.h"
 #include "gl_cvars.h"
 // #include "vphysics_interface.h"
 #include "filesystem/IQueuedLoader.h"
@@ -54,9 +54,13 @@
 #include "networkstringtable.h"
 #include "optimize.h"
 #include "tier1/callqueue.h"
-
+#include "vtf/vtf.h"
+#include "studio.h"
 #include "filesystem_engine.h"
 #include "gl_matsysiface.h"
+
+#include "materialsystem/imaterial.h"
+#include "MapReslistGenerator.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -2797,7 +2801,9 @@ void CMDLCacheNotify::OnDataLoaded( MDLCacheDataType_t type, MDLHandle_t handle 
 			if ( pCollide )
 			{
 				Vector mins, maxs;
-				physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[ 0 ], vec3_origin, vec3_angle );
+				mins.Init(  );
+				maxs.Init(  );
+				// physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[ 0 ], vec3_origin, vec3_angle );
 				AddPointToBounds( mins, pModel->mins, pModel->maxs );
 				AddPointToBounds( maxs, pModel->mins, pModel->maxs );
 			}
@@ -2822,7 +2828,7 @@ void DisconnectMDLCacheNotify( ) { g_pMDLCache->SetCacheNotify( NULL ); }
 //-----------------------------------------------------------------------------
 void InitStudioModelState( model_t *pModel )
 {
-	Assert( pModel->type == mod_studio );
+	// Assert( pModel->type == mod_studio );
 
 	if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHDR ) )
 		s_MDLCacheNotify.OnDataLoaded( MDLCACHE_STUDIOHDR, pModel->studio );
@@ -3332,7 +3338,7 @@ model_t *CModelLoader::LoadModel( model_t *mod, REFERENCETYPE *pReferencetype )
 			if ( !bQueuedLoader && ( IsX360( ) || mat_excludetextures.GetBool( ) ) )
 				g_pMaterialSystem->UpdateExcludedTextures( );
 
-			BeginLoadingUpdates( MATERIAL_NON_INTERACTIVE_MODE_LEVEL_LOAD );
+			// BeginLoadingUpdates( MATERIAL_NON_INTERACTIVE_MODE_LEVEL_LOAD );
 			g_pFileSystem->BeginMapAccess( );
 			Map_LoadModel( mod );
 			g_pFileSystem->EndMapAccess( );
@@ -3370,8 +3376,8 @@ static void BuildSpriteLoadName( const char *pName, char *pOut, int outLen, bool
 		bIsVMT = !Q_stricmp( pExt, "vmt" );
 		if ( !bIsVMT )
 		{
-			if ( g_pVideo )
-				bIsVideo = ( g_pVideo->LocateVideoSystemForPlayingFile( pName ) != VideoSystem::NONE );
+			// if ( g_pVideo )
+			// 	bIsVideo = ( g_pVideo->LocateVideoSystemForPlayingFile( pName ) != VideoSystem::NONE );
 		}
 	}
 
@@ -3512,25 +3518,25 @@ void CModelLoader::ReloadFilesInList( IFileList *pFilesToReload )
 		else if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHWDATA ) )
 		{
 			studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
-			if ( pStudioHdr )
-			{
-				// Ok, we didn't have to do a full reload, but if any of our materials changed, flush out the studiohwdata because the
-				// vertex format may have changed.
-				IMaterial *pMaterials[ 128 ];
-				int	   nMaterials = g_pStudioRender->GetMaterialList( pStudioHdr, ARRAYSIZE( pMaterials ), &pMaterials[ 0 ] );
-
-				for ( int iMat = 0; iMat < nMaterials; iMat++ )
-				{
-					if ( pMaterials[ iMat ] && pMaterials[ iMat ]->WasReloadedFromWhitelist( ) )
-					{
-#ifdef PURE_SERVER_DEBUG_SPEW
-						Msg( "Reloading model %s because material %s was reloaded\n", pModel->strName.String( ), pMaterials[ iMat ]->GetName( ) );
-#endif
-						g_pMDLCache->Flush( pModel->studio, MDLCACHE_FLUSH_STUDIOHWDATA );
-						break;
-					}
-				}
-			}
+// 			if ( pStudioHdr )
+// 			{
+// 				// Ok, we didn't have to do a full reload, but if any of our materials changed, flush out the studiohwdata because the
+// 				// vertex format may have changed.
+// 				IMaterial *pMaterials[ 128 ];
+// 				int	   nMaterials = g_pStudioRender->GetMaterialList( pStudioHdr, ARRAYSIZE( pMaterials ), &pMaterials[ 0 ] );
+//
+// 				for ( int iMat = 0; iMat < nMaterials; iMat++ )
+// 				{
+// 					if ( pMaterials[ iMat ] && pMaterials[ iMat ]->WasReloadedFromWhitelist( ) )
+// 					{
+// #ifdef PURE_SERVER_DEBUG_SPEW
+// 						Msg( "Reloading model %s because material %s was reloaded\n", pModel->strName.String( ), pMaterials[ iMat ]->GetName( ) );
+// #endif
+// 						g_pMDLCache->Flush( pModel->studio, MDLCACHE_FLUSH_STUDIOHWDATA );
+// 						break;
+// 					}
+// 				}
+// 			}
 		}
 	}
 }
@@ -3704,28 +3710,28 @@ void Mod_RecomputeTranslucency( model_t *mod, int nSkin, int nBody, void /*IClie
 		break;
 
 		case mod_studio: {
-			studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( mod->studio );
-			if ( pStudioHdr->flags & STUDIOHDR_FLAGS_FORCE_OPAQUE )
-				return;
-
-			IMaterial *pMaterials[ 128 ];
-			int	   materialCount = g_pStudioRender->GetMaterialListFromBodyAndSkin( mod->studio, nSkin, nBody, ARRAYSIZE( pMaterials ), pMaterials );
-			for ( int i = 0; i < materialCount; i++ )
-			{
-				if ( pMaterials[ i ] != NULL )
-				{
-					// Bind material first so all material proxies execute
-					CMatRenderContextPtr pRenderContext( g_pMaterialSystem );
-					pRenderContext->Bind( pMaterials[ i ], pClientRenderable );
-					bool bIsTranslucent = pMaterials[ i ]->IsTranslucent( );
-
-					if ( bIsTranslucent )
-					{
-						mod->flags |= MODELFLAG_TRANSLUCENT;
-						break;
-					}
-				}
-			}
+			// studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( mod->studio );
+			// if ( pStudioHdr->flags & STUDIOHDR_FLAGS_FORCE_OPAQUE )
+			// 	return;
+			//
+			// IMaterial *pMaterials[ 128 ];
+			// int	   materialCount = g_pStudioRender->GetMaterialListFromBodyAndSkin( mod->studio, nSkin, nBody, ARRAYSIZE( pMaterials ), pMaterials );
+			// for ( int i = 0; i < materialCount; i++ )
+			// {
+			// 	if ( pMaterials[ i ] != NULL )
+			// 	{
+			// 		// Bind material first so all material proxies execute
+			// 		CMatRenderContextPtr pRenderContext( g_pMaterialSystem );
+			// 		pRenderContext->Bind( pMaterials[ i ], pClientRenderable );
+			// 		bool bIsTranslucent = pMaterials[ i ]->IsTranslucent( );
+			//
+			// 		if ( bIsTranslucent )
+			// 		{
+			// 			mod->flags |= MODELFLAG_TRANSLUCENT;
+			// 			break;
+			// 		}
+			// 	}
+			// }
 		}
 		break;
 	}
@@ -3819,13 +3825,13 @@ int Mod_GetModelMaterials( model_t *pModel, int count, IMaterial **ppMaterials )
 				found	       = MIN( count, nMaterials );
 				memcpy( ppMaterials, pModel->ppMaterials, found * sizeof( IMaterial * ) );
 			}
-			else
-			{
-				// Get the studiohdr into the cache
-				pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
-				// Get the list of materials
-				found = g_pStudioRender->GetMaterialList( pStudioHdr, count, ppMaterials );
-			}
+			// else
+			// {
+			// 	// Get the studiohdr into the cache
+			// 	pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
+			// 	// Get the list of materials
+			// 	found = g_pStudioRender->GetMaterialList( pStudioHdr, count, ppMaterials );
+			// }
 			break;
 
 		default:
@@ -3976,7 +3982,7 @@ bool Mod_MarkWaterSurfaces( model_t *pModel )
 //-----------------------------------------------------------------------------
 // Marks identity brushes as being in fog volumes or not
 //-----------------------------------------------------------------------------
-class CBrushBSPIterator : public ISpatialLeafEnumerator
+class CBrushBSPIterator/* : public ISpatialLeafEnumerator*/
 {
 public:
 	CBrushBSPIterator( model_t *pWorld, model_t *pBrush )
@@ -4030,7 +4036,7 @@ static void MarkBrushModelWaterSurfaces( model_t *world, Vector const &mins, Vec
 	model_t		 *pTemp = host_state.worldmodel;
 	CBrushBSPIterator brushIterator( world, brush );
 	host_state.SetWorldModel( world );
-	g_pToolBSPTree->EnumerateLeavesInBox( mins, maxs, &brushIterator, ( intp )brush );
+	// g_pToolBSPTree->EnumerateLeavesInBox( mins, maxs, &brushIterator, ( intp )brush );
 	brushIterator.CheckSurfaces( );
 	host_state.SetWorldModel( pTemp );
 }
@@ -4047,9 +4053,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 
 	MEM_ALLOC_CREDIT( );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	Assert( !( mod->nLoadFlags & FMODELLOADER_LOADED ) );
 
@@ -4101,9 +4107,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	COM_TimestampedLog( "  Mod_LoadTexinfo" );
 	Mod_LoadTexinfo( );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	// Until BSP version 19, this must occur after loading texinfo
 	COM_TimestampedLog( "  Mod_LoadLighting" );
@@ -4127,9 +4133,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	COM_TimestampedLog( "  Mod_LoadPrimIndices" );
 	Mod_LoadPrimIndices( );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	// faces need to be loaded before vertnormals
 	COM_TimestampedLog( "  Mod_LoadFaces" );
@@ -4141,9 +4147,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	COM_TimestampedLog( "  Mod_LoadVertNormalIndices" );
 	Mod_LoadVertNormalIndices( );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	// note leafs must load befor marksurfaces
 	COM_TimestampedLog( "  Mod_LoadLeafs" );
@@ -4170,9 +4176,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	COM_TimestampedLog( "  Mod_LoadLeafMinDistToWater" );
 	Mod_LoadLeafMinDistToWater( );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	COM_TimestampedLog( "  LUMP_CLIPPORTALVERTS" );
 	Mod_LoadLump( mod, LUMP_CLIPPORTALVERTS, va( "%s [%s]", m_szLoadName, "clipportalverts" ), sizeof( m_worldBrushData.m_pClipPortalVerts[ 0 ] ), ( void ** )&m_worldBrushData.m_pClipPortalVerts, &m_worldBrushData.m_nClipPortalVerts );
@@ -4207,17 +4213,17 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	Mod_LoadPortals();
 #endif
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	COM_TimestampedLog( "  Mod_LoadSubmodels" );
 	CUtlVector< mmodel_t > submodelList;
 	Mod_LoadSubmodels( submodelList );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	COM_TimestampedLog( "  SetupSubModels" );
 	SetupSubModels( mod, submodelList );
@@ -4225,9 +4231,9 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 	COM_TimestampedLog( "  RecomputeSurfaceFlags" );
 	RecomputeSurfaceFlags( mod );
 
-#ifndef SWDS
-	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
-#endif
+// #ifndef SWDS
+// 	EngineVGui( )->UpdateProgressBar( PROGRESS_LOADWORLDMODEL );
+// #endif
 
 	COM_TimestampedLog( "  Map_VisClear" );
 	Map_VisClear( );
@@ -4334,10 +4340,10 @@ void CModelLoader::Map_UnloadModel( model_t *mod )
 
 	Map_UnloadCubemapSamples( mod );
 
-#ifndef SWDS
-	// Free decals in displacements.
-	R_DecalTerm( &m_worldBrushData, true );
-#endif
+// #ifndef SWDS
+// 	// Free decals in displacements.
+// 	R_DecalTerm( &m_worldBrushData, true );
+// #endif
 
 	if ( m_worldBrushData.hDispInfos )
 	{
@@ -4372,18 +4378,18 @@ static void GetSpriteInfo( const char *pName, bool bIsVideo, int &nWidth, int &n
 	// logic which is duplicated in the client DLL related to loading sprites,
 	// is that this code gets run on dedicated servers also.
 	IMaterial      *pMaterial      = NULL;
-	IVideoMaterial *pVideoMaterial = NULL;
+	// IVideoMaterial *pVideoMaterial = NULL;
 	if ( bIsVideo && g_pVideo != NULL )
 	{
-		pVideoMaterial = g_pVideo->CreateVideoMaterial( pName, pName, "GAME", VideoPlaybackFlags::DEFAULT_MATERIAL_OPTIONS, VideoSystem::DETERMINE_FROM_FILE_EXTENSION, false );
-		if ( pVideoMaterial )
-		{
-			pVideoMaterial->GetVideoImageSize( &nWidth, &nHeight );
-			nFrameCount = pVideoMaterial->GetFrameCount( );
-			pMaterial   = pVideoMaterial->GetMaterial( );
-
-			g_pVideo->DestroyVideoMaterial( pVideoMaterial );
-		}
+		// pVideoMaterial = g_pVideo->CreateVideoMaterial( pName, pName, "GAME", VideoPlaybackFlags::DEFAULT_MATERIAL_OPTIONS, VideoSystem::DETERMINE_FROM_FILE_EXTENSION, false );
+		// if ( pVideoMaterial )
+		// {
+		// 	pVideoMaterial->GetVideoImageSize( &nWidth, &nHeight );
+		// 	nFrameCount = pVideoMaterial->GetFrameCount( );
+		// 	pMaterial   = pVideoMaterial->GetMaterial( );
+		//
+		// 	g_pVideo->DestroyVideoMaterial( pVideoMaterial );
+		// }
 	}
 	else
 	{
@@ -4553,7 +4559,8 @@ void CModelLoader::DumpVCollideStats( )
 		if ( pCollide )
 		{
 			int size = 0;
-			for ( int j = 0; j < pCollide->solidCount; j++ ) size += physcollision->CollideSize( pCollide->solids[ j ] );
+			// for ( int j = 0; j < pCollide->solidCount; j++ )
+			// 	size += physcollision->CollideSize( pCollide->solids[ j ] );
 			size += pCollide->descSize;
 			if ( size )
 			{
@@ -4573,7 +4580,7 @@ void CModelLoader::DumpVCollideStats( )
 		totalVCollideMemory += list[ i ].size;
 	}
 	int bboxCount, bboxSize;
-	physcollision->GetBBoxCacheSize( &bboxSize, &bboxCount );
+	// physcollision->GetBBoxCacheSize( &bboxSize, &bboxCount );
 	Msg( "%8d bytes BBox physics: %d boxes\n", bboxSize, bboxCount );
 	totalVCollideMemory += bboxSize;
 	Msg( "--------------\n%8d bytes total VCollide Memory\n", totalVCollideMemory );
@@ -5038,8 +5045,8 @@ modtype_t CModelLoader::GetTypeFromName( const char *pModelName )
 			return mod_brush;
 		else if ( !V_stricmp( pExt, "mdl" ) )
 			return mod_studio;
-		else if ( g_pVideo != NULL && g_pVideo->LocateVideoSystemForPlayingFile( pModelName ) != VideoSystem::NONE )	// video sprite
-			return mod_sprite;
+		// else if ( g_pVideo != NULL && g_pVideo->LocateVideoSystemForPlayingFile( pModelName ) != VideoSystem::NONE )	// video sprite
+		// 	return mod_sprite;
 	}
 
 	return mod_bad;

@@ -356,7 +356,7 @@ int CDispCollTree::GetNodeIndexFromComponents( int x, int y )
 		index |= ( x & 1 ) << shift;
 	}
 
-	for( shift = 1; y != 0; shift += 2, y >>= 1 )
+	for( int shift = 1; y != 0; shift += 2, y >>= 1 )
 	{
 		index |= ( y & 1 ) << shift;
 	}
