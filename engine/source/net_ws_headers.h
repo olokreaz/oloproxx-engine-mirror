@@ -31,7 +31,7 @@
 #include "tier0/tslist.h"
 #include "tier1/mempool.h"
 #include "../utils/bzip2/bzlib.h"
-#include "matchmaking.h"
+// #include "matchmaking.h"
 
 #if defined(_WIN32)
 
@@ -41,7 +41,7 @@
 #include "winsockx.h"
 #endif
 
-// #include <process.h>
+ #include <process.h>
 typedef int socklen_t;
 
 #elif defined POSIX

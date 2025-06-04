@@ -42,6 +42,13 @@ set_src_and_include( SOURCE
                      cmd
                      socketcreator
                      zone
+                     cmodel
+                     
+                     net_chan
+                     net_ws
+                     net_ws_queued_packet_sender
+                     
+                     dt_localtransfer
                      
                      NetworkStringTableItem
                      networkstringtable
@@ -49,6 +56,8 @@ set_src_and_include( SOURCE
                      clockdriftmgr
                      socketcreator
                      GameEventManager
+                     changeframelist
+                     servermsghandler
                      
                      # Client sources
                      cl_rcon
@@ -76,7 +85,8 @@ set_src_and_include( SOURCE
                      sv_rcon
                      sv_client
                      sv_remoteaccess
-                     
+                     sv_steamauth
+                     sv_packedentities
                      )
 
 create_target( TARGET_NAME engine

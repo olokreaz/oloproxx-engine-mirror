@@ -530,7 +530,7 @@ bool CBaseClientState::PrepareSteamConnectResponse( uint64 unGSSteamID, bool bGS
 
 	netadr_t checkAdr = adr;
 	if ( adr.GetType( ) == NA_LOOPBACK || adr.IsLocalhost( ) )
-		checkAdr.SetIP( net_local_adr.GetIPHostByteOrder( ) );
+		checkAdr.SetIP( 0 /*net_local_adr.GetIPHostByteOrder( )*/ );
 
 	// now append the steam3 cookie
 	char   steam3Cookie[ STEAM_KEYSIZE ];
@@ -683,7 +683,7 @@ void CBaseClientState::Disconnect( const char *pszReason, bool bShowMainMenu )
 #ifndef SWDS
 	netadr_t checkAdr = adr;
 	if ( adr.GetType( ) == NA_LOOPBACK || adr.IsLocalhost( ) )
-		checkAdr.SetIP( net_local_adr.GetIPHostByteOrder( ) );
+		checkAdr.SetIP( 0 /*net_local_adr.GetIPHostByteOrder( )*/ );
 
 	Steam3Client( ).CancelAuthTicket( );
 #endif

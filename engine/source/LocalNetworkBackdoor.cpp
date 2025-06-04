@@ -31,18 +31,18 @@ void CLocalNetworkBackdoor::InitFastCopy()
 	{
 		pSendProxies = serverGameDLL->GetStandardSendProxies();
 	}
-	else
-	{
-		// If the game server is older than v4, it is using the old proxy; we set the new proxy members to the 
-		// engine's copy.
-		static CStandardSendProxies compatSendProxy = *serverGameDLL->GetStandardSendProxies();
-
-		compatSendProxy.m_DataTableToDataTable = g_StandardSendProxies.m_DataTableToDataTable;
-		compatSendProxy.m_SendLocalDataTable = g_StandardSendProxies.m_SendLocalDataTable;
-		compatSendProxy.m_ppNonModifiedPointerProxies = g_StandardSendProxies.m_ppNonModifiedPointerProxies;
-
-		pSendProxies = &compatSendProxy;
-	} 
+	// else
+	// {
+	// 	// If the game server is older than v4, it is using the old proxy; we set the new proxy members to the
+	// 	// engine's copy.
+	// 	static CStandardSendProxies compatSendProxy = *serverGameDLL->GetStandardSendProxies();
+	//
+	// 	compatSendProxy.m_DataTableToDataTable = g_StandardSendProxies.m_DataTableToDataTable;
+	// 	compatSendProxy.m_SendLocalDataTable = g_StandardSendProxies.m_SendLocalDataTable;
+	// 	compatSendProxy.m_ppNonModifiedPointerProxies = g_StandardSendProxies.m_ppNonModifiedPointerProxies;
+	//
+	// 	pSendProxies = &compatSendProxy;
+	// }
 
 	const CStandardRecvProxies *pRecvProxies = g_ClientDLL->GetStandardRecvProxies();
 

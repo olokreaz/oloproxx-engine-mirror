@@ -27,11 +27,11 @@
 #include "filesystem_init.h"
 #include "tier0/icommandline.h"
 #include "steam/steam_gameserver.h"
-#include "hltvserver.h"
+// #include "hltvserver.h"
 #include "sys_dll.h"
-#if defined( REPLAY_ENABLED )
-#include "replayserver.h"
-#endif
+// #if defined( REPLAY_ENABLED )
+// #include "replayserver.h"
+// #endif
 
 extern ConVar sv_lan;
 extern ConVar sv_visiblemaxplayers;
@@ -203,9 +203,9 @@ void CSteam3Server::Activate( EServerType serverType )
 	{
 		m_bMasterServerUpdaterSharingGameSocket = true;
 		usMasterServerUpdaterPort = MASTERSERVERUPDATERPORT_USEGAMESOCKETSHARE;
-		if ( serverType == eServerTypeTVRelay )
-			m_QueryPort = NET_GetUDPPort( NS_HLTV );
-		else
+		// if ( serverType == eServerTypeTVRelay )
+		// 	m_QueryPort = NET_GetUDPPort( NS_HLTV );
+		// else
 			m_QueryPort = usGamePort;
 	}
 	else
@@ -234,9 +234,8 @@ void CSteam3Server::Activate( EServerType serverType )
 	}
 
 	SteamAPI_SetTryCatchCallbacks( false ); // We don't use exceptions, so tell steam not to use try/catch in callback handlers
-	if ( CommandLine()->FindParm("-hushsteam") || !SteamGameServer_InitSafe(
+	if ( CommandLine()->FindParm("-hushsteam") || !SteamGameServer_Init(
 			m_unIP,
-			m_usPort+1,	// Steam lives on -steamport + 1, master server updater lives on -steamport.
 			usGamePort,
 			usMasterServerUpdaterPort,
 			m_eServerMode,
@@ -264,7 +263,7 @@ steam_no_good:
 	// to report crashes under a different AppId. Reset it back to our crashing one now.
 	if ( sv.IsDedicated() )
 	{
-		SteamAPI_SetBreakpadAppID( GetSteamInfIDVersionInfo().ServerAppID );
+		// SteamAPI_SetBreakpadAppID( GetSteamInfIDVersionInfo().ServerAppID );
 	}
 
 	// Set some stuff that should NOT change while the server is
@@ -420,7 +419,7 @@ void CSteam3Server::OnLogonSuccess( SteamServersConnected_t *pLogonSuccess )
 		MsgAndLog( "Connection to Steam servers successful.\n" );
 		if ( SteamGameServer() )
 		{
-			uint32 ip = SteamGameServer()->GetPublicIP();
+			uint32 ip = SteamGameServer()->GetPublicIP().m_unIPv4;
 			MsgAndLog( "   Public IP is %d.%d.%d.%d.\n", (ip >> 24) & 255, (ip >> 16) & 255, (ip >> 8) & 255, ip & 255 );
 		}
 	}
@@ -802,7 +801,7 @@ void CSteam3Server::NotifyClientDisconnect( CBaseClient *client )
 	// directly to the SourceTV port.
 	if ( client->m_SteamID.GetEAccountType() == k_EAccountTypeAnonGameServer )
 	{
-		SteamGameServer()->SendUserDisconnect( client->m_SteamID );
+		SteamGameServer()->EndAuthSession( client->m_SteamID );
 
 		// Clear the steam ID, as it was a dummy one that should not be used again
 		client->m_SteamID = CSteamID();
@@ -917,7 +916,7 @@ void CSteam3Server::SendUpdatedServerDetails()
 			if ( cl->m_SteamID.IsValid() )
 			{
 				Assert( cl->m_SteamID.BAnonGameServerAccount() );
-				SteamGameServer()->SendUserDisconnect( cl->m_SteamID );
+				SteamGameServer()->EndAuthSession( cl->m_SteamID );
 				cl->m_SteamID = CSteamID();
 			}
 		}
@@ -932,14 +931,7 @@ void CSteam3Server::SendUpdatedServerDetails()
 	SteamGameServer()->SetPasswordProtected( sv.GetPassword() != NULL );
 	SteamGameServer()->SetRegion( sv_region.GetString() );
 	SteamGameServer()->SetServerName( sv.GetName() );
-	if ( hltv && hltv->IsTVRelay() )
-	{
-		// If we're a relay we can't use the local server data for these
-		SteamGameServer()->SetMapName( hltv->GetMapName() );
-		SteamGameServer()->SetMaxPlayerCount( hltv->GetMaxClients() );
-		SteamGameServer()->SetBotPlayerCount( 0 );
-	}
-	else
+
 	{
 		const char *pszMap = NULL;
 		if ( g_iServerGameDLLVersion >= 9 )
@@ -948,16 +940,7 @@ void CSteam3Server::SendUpdatedServerDetails()
 			pszMap = sv.GetMapName();
 		SteamGameServer()->SetMapName( pszMap );
 	}
-	if ( hltv && hltv->IsActive() )
-	{
-		// This is also the case when we're a relay, in which case we never set a game port, so we'll only have a spectator port
-		SteamGameServer()->SetSpectatorPort( NET_GetUDPPort( NS_HLTV ) );
-		SteamGameServer()->SetSpectatorServerName( hltv->GetName() );
-	}
-	else
-	{
 		SteamGameServer()->SetSpectatorPort( 0 );
-	}
 
 	UpdateGroupSteamID( false );
 
@@ -980,12 +963,12 @@ void CSteam3Server::SendUpdatedServerDetails()
 
 	SteamGameServer()->SetGameData( sGameData );
 
-//	Msg( "CSteam3Server::SendUpdatedServerDetails: nNumClients=%d, nMaxClients=%d, nFakeClients=%d:\n", nNumClients, nMaxClients, nFakeClients );
-//	for ( int i = 0 ; i < sv.GetClientCount() ; ++i )
-//	{
-//		IClient	*c = sv.GetClient( i );
-//		Msg("  %d: %s, connected=%d, replay=%d, fake=%d\n", i, c->GetClientName(), c->IsConnected() ? 1 : 0, c->IsReplay() ? 1 : 0, c->IsFakeClient() ? 1 : 0 );
-//	}
+	Msg( "CSteam3Server::SendUpdatedServerDetails: nNumClients=%d, nMaxClients=%d, nFakeClients=%d:\n", nNumClients, nMaxClients, nFakeClients );
+	for ( int i = 0 ; i < sv.GetClientCount() ; ++i )
+	{
+		IClient	*c = sv.GetClient( i );
+		Msg("  %d: %s, connected=%d, replay=%d, fake=%d\n", i, c->GetClientName(), c->IsConnected() ? 1 : 0, c->IsReplay() ? 1 : 0, c->IsFakeClient() ? 1 : 0 );
+	}
 }
 
 bool CSteam3Server::IsMasterServerUpdaterSharingGameSocket()
@@ -1001,11 +984,11 @@ void Heartbeat_f()
 
 	if( Steam3Server().SteamGameServer() )
 	{
-		Steam3Server().SteamGameServer()->ForceHeartbeat();
+		Steam3Server().SteamGameServer()->SetAdvertiseServerActive(false);
 	}
 }
 
-//static ConCommand heartbeat( "heartbeat", Heartbeat_f, "Force heartbeat of master servers", 0 );
+static ConCommand heartbeat( "heartbeat", Heartbeat_f, "Force heartbeat of master servers", 0 );
 
 
 //-----------------------------------------------------------------------------

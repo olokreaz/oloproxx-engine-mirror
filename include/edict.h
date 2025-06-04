@@ -12,13 +12,14 @@
 #endif
 
 #include "mathlib/vector.h"
-// #include "cmodel.h"
+#include "cmodel.h"
 #include "const.h"
-// #include "iserverentity.h"
+#include "iserverentity.h"
 #include "globalvars_base.h"
 // #include "engine/ICollideable.h"
-// #include "iservernetworkable.h"
+#include "iservernetworkable.h"
 #include "bitvec.h"
+#include "iserverunknown.h"
 
 #include <string_t.h>
 
@@ -147,10 +148,10 @@ public:
 	const IServerEntity *GetIServerEntity( ) const;
 
 	IServerNetworkable *GetNetworkable( );
-	// IServerUnknown	   *GetUnknown( );
+	IServerUnknown	   *GetUnknown( );
 
 	// Set when initting an entity. If it's only a networkable, this is false.
-	// void SetEdict( IServerUnknown *pUnk, bool bFullEdict );
+	void SetEdict( IServerUnknown *pUnk, bool bFullEdict );
 
 	int	    AreaNum( ) const;
 	const char *GetClassName( ) const;
@@ -201,7 +202,7 @@ public:
 	IServerNetworkable *m_pNetworkable;
 
 protected:
-	// IServerUnknown *m_pUnk;
+	IServerUnknown *m_pUnk;
 
 public:
 	IChangeInfoAccessor	  *GetChangeAccessor( );	  // The engine implements this and the game .dll implements as
@@ -222,8 +223,8 @@ public:
 //-----------------------------------------------------------------------------
 inline IServerEntity *CBaseEdict::GetIServerEntity( )
 {
-	// if ( m_fStateFlags & FL_EDICT_FULL ) return ( IServerEntity * )m_pUnk;
-	// else
+	if ( m_fStateFlags & FL_EDICT_FULL ) return ( IServerEntity * )m_pUnk;
+	else
 	return 0;
 }
 
@@ -295,34 +296,34 @@ inline void CBaseEdict::ClearTransmitState( ) { m_fStateFlags &= ~( FL_EDICT_ALW
 
 inline const IServerEntity *CBaseEdict::GetIServerEntity( ) const
 {
-	// if ( m_fStateFlags & FL_EDICT_FULL ) return ( IServerEntity * )m_pUnk;
-	// else
+	if ( m_fStateFlags & FL_EDICT_FULL ) return ( IServerEntity * )m_pUnk;
+	else
 	return 0;
 }
 
-// inline IServerUnknown *CBaseEdict::GetUnknown( ) { return m_pUnk; }
+inline IServerUnknown *CBaseEdict::GetUnknown( ) { return m_pUnk; }
 
 inline IServerNetworkable *CBaseEdict::GetNetworkable( ) { return m_pNetworkable; }
 
-// inline void CBaseEdict::SetEdict( IServerUnknown *pUnk, bool bFullEdict )
-// {
-// 	m_pUnk = pUnk;
-// 	if ( ( pUnk != NULL ) && bFullEdict ) m_fStateFlags = FL_EDICT_FULL;
-// 	else m_fStateFlags = 0;
-// }
+inline void CBaseEdict::SetEdict( IServerUnknown *pUnk, bool bFullEdict )
+{
+	m_pUnk = pUnk;
+	if ( ( pUnk != NULL ) && bFullEdict ) m_fStateFlags = FL_EDICT_FULL;
+	else m_fStateFlags = 0;
+}
 
-// inline int CBaseEdict::AreaNum( ) const
-// {
-// 	if ( !m_pUnk ) return 0;
-//
-// 	return m_pNetworkable->AreaNum( );
-// }
+inline int CBaseEdict::AreaNum( ) const
+{
+	if ( !m_pUnk ) return 0;
 
-// inline const char *CBaseEdict::GetClassName( ) const
-// {
-// 	if ( !m_pUnk ) return "";
-// 	return m_pNetworkable->GetClassName( );
-// }
+	return m_pNetworkable->AreaNum( );
+}
+
+inline const char *CBaseEdict::GetClassName( ) const
+{
+	if ( !m_pUnk ) return "";
+	return m_pNetworkable->GetClassName( );
+}
 
 inline void CBaseEdict::SetChangeInfo( unsigned short info ) { GetChangeAccessor( )->SetChangeInfo( info ); }
 
@@ -340,7 +341,7 @@ inline unsigned short CBaseEdict::GetChangeInfoSerialNumber( ) const { return Ge
 struct edict_t : public CBaseEdict
 {
 public:
-	// ICollideable *GetCollideable( );
+	ICollideable *GetCollideable( );
 
 	// The server timestampe at which the edict was freed (so we can try to use other edicts before reallocating this one)
 	float freetime;

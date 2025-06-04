@@ -15,7 +15,7 @@
 #include "dt_common_eng.h"
 #include "changeframelist.h"
 #include "sv_main.h"
-#include "hltvserver.h"
+// #include "hltvserver.h"
 #if defined( REPLAY_ENABLED )
 #include "replayserver.h"
 #endif
@@ -27,16 +27,17 @@
 #include "networkstringtable.h"
 #include "utlbuffer.h"
 #include "dt.h"
-#include "con_nprint.h"
-#include "smooth_average.h"
-#include "vengineserver_impl.h"
-#include "tier0/vcrmode.h"
-#include "vstdlib/jobthread.h"
+// #include "con_nprint.h"
+// #include "smooth_average.h"
 #include "enginethreads.h"
+#include "packed_entity.h"
+#include "tier0/vcrmode.h"
+#include "vengineserver_impl.h"
+#include "vstdlib/jobthread.h"
 
-#ifdef SWDS
+// #ifdef SWDS
 IClientEntityList *entitylist = NULL;
-#endif
+// #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -228,20 +229,6 @@ static inline void SV_PackEntity(
 			}
 		}
 
-#ifndef _XBOX	
-#if defined( REPLAY_ENABLED )
-		if ( (hltv && hltv->IsActive()) || (replay && replay->IsActive()) )
-#else
-		if ( hltv && hltv->IsActive() )
-#endif
-		{
-			// in HLTV or Replay mode every PackedEntity keeps it's own ChangeFrameList
-			// we just copy the ChangeFrameList from prev frame and update it
-			pChangeFrame = pPrevFrame->GetChangeFrameList();
-			pChangeFrame = pChangeFrame->Copy(); // allocs and copies ChangeFrameList
-		}
-		else
-#endif
 		{
 			// Ok, now snag the changeframe from the previous frame and update the 'last frame changed'
 			// for the properties in the delta.
@@ -487,7 +474,7 @@ void SV_ComputeClientPacks(
 		{
 			CCheckTransmitInfo *pInfo = &clients[iClient]->m_PackInfo;
 			clients[iClient]->SetupPackInfo( snapshot );
-			serverGameEnts->CheckTransmit( pInfo, snapshot->m_pValidEntities, snapshot->m_nValidEntities );
+			serverGameEnts->CheckTransmit( snapshot->m_pValidEntities, snapshot->m_nValidEntities );
 			clients[iClient]->SetupPrevPackInfo();
 		}
 	}

@@ -832,7 +832,7 @@ void SV_InitGameDLL( void )
 
 #if !defined(SWDS)
 #if !defined(_X360)
-	if ( CL_IsHL2Demo() && !sv.IsDedicated() && Q_stricmp( COM_GetModDirectory(), "hl2" ) )
+	if (/* CL_IsHL2Demo() &&*/ !sv.IsDedicated() && Q_stricmp( COM_GetModDirectory(), "hl2" ) )
 	{
 		Error( "The HL2 demo is unable to run Mods.\n" );
 		return;			
@@ -2478,7 +2478,7 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 		{
 			g_pQueuedLoader->PurgeAll();
 		}
-		g_pDataCache->Flush();
+//		g_pDataCache->Flush();
 		g_pMaterialSystem->CompactMemory();
 		g_pFileSystem->AsyncFinishAll();
 #if !defined( SWDS )

@@ -117,6 +117,8 @@ double g_flAccumulatedModelLoadTimeVCollideAsync;
 double g_flAccumulatedModelLoadTimeVirtualModel;
 double g_flAccumulatedModelLoadTimeMaterialNamesOnly;
 
+IMaterial* g_materialEmpty;
+
 //-----------------------------------------------------------------------------
 // A dictionary used to store where to find game lump data in the .bsp file
 //-----------------------------------------------------------------------------
@@ -467,7 +469,7 @@ void CMapLoadHelper::Init( model_t *pMapModel, const char *loadname )
 		lumpfileheader_t lumpHeader;
 		char		 lumpfilename[ MAX_PATH ];
 
-		GenerateLumpFileName( s_szMapName, lumpfilename, MAX_PATH, iIndex );
+//		GenerateLumpFileName( s_szMapName, lumpfilename, MAX_PATH, iIndex );
 		if ( !g_pFileSystem->FileExists( lumpfilename ) )
 			break;
 
@@ -723,7 +725,7 @@ CMapLoadHelper::CMapLoadHelper( int lumpToLoad )
 		m_nLumpVersion = s_MapLumpFiles[ lumpToLoad ].header.lumpVersion;
 
 		// Store off the lump file name
-		GenerateLumpFileName( s_szLoadName, m_szLumpFilename, MAX_PATH, s_MapLumpFiles[ lumpToLoad ].lumpfileindex );
+//		GenerateLumpFileName( s_szLoadName, m_szLumpFilename, MAX_PATH, s_MapLumpFiles[ lumpToLoad ].lumpfileindex );
 	}
 
 	if ( !m_nLumpSize )
@@ -855,8 +857,8 @@ void EnableHDR( bool bEnable )
 		return;
 	}
 
-	ShutdownWellKnownRenderTargets( );
-	InitWellKnownRenderTargets( );
+//	ShutdownWellKnownRenderTargets( );
+//	InitWellKnownRenderTargets( );
 
 	/// XXX(JohnS): This works around part of the terribleness the comments below discuss by performing
 	///             UpdateMaterialSystemConfig with the device offline, removing its need to do multiple re-uploads of
@@ -868,7 +870,7 @@ void EnableHDR( bool bEnable )
 
 	if ( bUpdateOffline )
 	{
-		V_RenderSwapBuffers( );
+//		V_RenderSwapBuffers( );
 		materials->ReleaseResources( );
 	}
 
@@ -877,7 +879,7 @@ void EnableHDR( bool bEnable )
 	// ShutdownWellKnownRenderTargets/InitWellKnownRenderTargets.
 	// Also, this forces two alt-tabs, one for InitWellKnownRenderTargets, one
 	// for UpdateMaterialSystemConfig.
-	UpdateMaterialSystemConfig( );
+	// UpdateMaterialSystemConfig( );
 
 	// Worse, since we need to init+shutdown render targets here, we can't
 	// rely on UpdateMaterialSystemConfig to release + reacquire resources
@@ -887,8 +889,8 @@ void EnableHDR( bool bEnable )
 		materials->ReleaseResources( );
 	materials->ReacquireResources( );
 #ifndef DEDICATED
-	if ( bUpdateOffline )
-		V_RenderSwapBuffers( );
+//	if ( bUpdateOffline )
+//		V_RenderSwapBuffers( );
 #endif
 }
 
@@ -1080,12 +1082,12 @@ void Mod_LoadWorldlights( CMapLoadHelper &lh, bool bIsHDR )
 	}
 
 #if !defined( SWDS )
-	if ( r_lightcache_zbuffercache.GetInt( ) )
-	{
-		size_t zbufSize		     = lh.GetMap( )->numworldlights * sizeof( lightzbuffer_t );
-		lh.GetMap( )->shadowzbuffers = ( lightzbuffer_t * )Hunk_AllocName( zbufSize, va( "%s [%s]", lh.GetLoadName( ), "shadowzbuffers" ) );
-		memset( lh.GetMap( )->shadowzbuffers, 0, zbufSize );	// mark empty
-	}
+	// if ( r_lightcache_zbuffercache.GetInt( ) )
+	// {
+	// 	size_t zbufSize		     = lh.GetMap( )->numworldlights * sizeof( lightzbuffer_t );
+	// 	lh.GetMap( )->shadowzbuffers = ( lightzbuffer_t * )Hunk_AllocName( zbufSize, va( "%s [%s]", lh.GetLoadName( ), "shadowzbuffers" ) );
+	// 	memset( lh.GetMap( )->shadowzbuffers, 0, zbufSize );	// mark empty
+	// }
 #endif
 
 	// Fixup for backward compatability
@@ -1371,7 +1373,7 @@ void Mod_LoadTexinfo( void )
 		{
 			if ( in->texdata >= 0 )
 			{
-				out->material = GL_LoadMaterial( lh.GetMap( )->texdata[ in->texdata ].name, TEXTURE_GROUP_WORLD );
+//				out->material = GL_LoadMaterial( lh.GetMap( )->texdata[ in->texdata ].name, TEXTURE_GROUP_WORLD );
 			}
 			else
 			{
@@ -1412,8 +1414,8 @@ static void CheckSurfaceLighting( SurfaceHandle_t surfID, worldbrushdata_t *pBru
 	int smax   = ( pLighting->m_LightmapExtents[ 0 ] ) + 1;
 	int tmax   = ( pLighting->m_LightmapExtents[ 1 ] ) + 1;
 	int offset = smax * tmax;
-	if ( SurfHasBumpedLightmaps( surfID ) )
-		offset *= ( NUM_BUMP_VECTS + 1 );
+	// if ( SurfHasBumpedLightmaps( surfID ) )
+	// 	offset *= ( NUM_BUMP_VECTS + 1 );
 
 	// how many lightmaps does this surface have?
 	int maxLightmapIndex = 0;
@@ -3170,7 +3172,7 @@ model_t *CModelLoader::FindModel( const char *pName )
 
 	// notify the reslist generator that this model may be referenced later in the level
 	// (does nothing if reslist generation is not enabled)
-	MapReslistGenerator( ).OnModelPrecached( pName );
+	// MapReslistGenerator( ).OnModelPrecached( pName );
 
 	Assert( pModel );
 
@@ -3944,7 +3946,7 @@ static int SurfFlagsToSortGroup( SurfaceHandle_t surfID, int flags )
 	if ( ++warningcount < 10 )
 	{
 		Vector vecCenter;
-		Surf_ComputeCentroid( surfID, &vecCenter );
+//		Surf_ComputeCentroid( surfID, &vecCenter );
 		DevWarning( "SurfFlagsToSortGroup:  unhandled flags (%X) (%s)!\n", flags, MSurf_TexInfo( surfID )->material->GetName( ) );
 		DevWarning( "- This implies you have a surface (usually a displacement) embedded in solid.\n" );
 		DevWarning( "- Look near (%.1f, %.1f, %.1f)\n", vecCenter.x, vecCenter.y, vecCenter.z );
@@ -4170,7 +4172,7 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 #ifndef SWDS
 	// UNDONE: Does the cmodel need worldlights?
 	COM_TimestampedLog( "  OverlayMgr()->LoadOverlays" );
-	OverlayMgr( )->LoadOverlays( );
+//	OverlayMgr( )->LoadOverlays( );
 #endif
 
 	COM_TimestampedLog( "  Mod_LoadLeafMinDistToWater" );
@@ -4236,7 +4238,7 @@ void CModelLoader::Map_LoadModel( model_t *mod )
 // #endif
 
 	COM_TimestampedLog( "  Map_VisClear" );
-	Map_VisClear( );
+//	Map_VisClear( );
 
 	COM_TimestampedLog( "  Map_SetRenderInfoAllocated" );
 	Map_SetRenderInfoAllocated( false );
@@ -4329,13 +4331,13 @@ void CModelLoader::Map_UnloadModel( model_t *mod )
 	mod->nLoadFlags &= ~FMODELLOADER_LOADED;
 
 #ifndef SWDS
-	OverlayMgr( )->UnloadOverlays( );
+//	OverlayMgr( )->UnloadOverlays( );
 #endif
 
 	DeallocateLightingData( &m_worldBrushData );
 
 #ifndef SWDS
-	DispInfo_ReleaseMaterialSystemObjects( mod );
+//	DispInfo_ReleaseMaterialSystemObjects( mod );
 #endif
 
 	Map_UnloadCubemapSamples( mod );
@@ -4347,7 +4349,7 @@ void CModelLoader::Map_UnloadModel( model_t *mod )
 
 	if ( m_worldBrushData.hDispInfos )
 	{
-		DispInfo_DeleteArray( m_worldBrushData.hDispInfos );
+//		DispInfo_DeleteArray( m_worldBrushData.hDispInfos );
 		m_worldBrushData.hDispInfos = NULL;
 	}
 
@@ -4355,11 +4357,11 @@ void CModelLoader::Map_UnloadModel( model_t *mod )
 	for ( int texinfoID = 0; texinfoID < m_worldBrushData.numtexinfo; texinfoID++ )
 	{
 		mtexinfo_t *pTexinfo = &m_worldBrushData.texinfo[ texinfoID ];
-		if ( pTexinfo )
-			GL_UnloadMaterial( pTexinfo->material );
+		// if ( pTexinfo )
+//			GL_UnloadMaterial( pTexinfo->material );
 	}
 
-	MaterialSystem_DestroySortinfo( );
+//	MaterialSystem_DestroySortinfo( );
 
 	// Don't store any reference to it here
 	ClearWorldModel( );
@@ -4379,21 +4381,21 @@ static void GetSpriteInfo( const char *pName, bool bIsVideo, int &nWidth, int &n
 	// is that this code gets run on dedicated servers also.
 	IMaterial      *pMaterial      = NULL;
 	// IVideoMaterial *pVideoMaterial = NULL;
-	if ( bIsVideo && g_pVideo != NULL )
+	// if ( bIsVideo && g_pVideo != NULL )
+	// {
+	// 	// pVideoMaterial = g_pVideo->CreateVideoMaterial( pName, pName, "GAME", VideoPlaybackFlags::DEFAULT_MATERIAL_OPTIONS, VideoSystem::DETERMINE_FROM_FILE_EXTENSION, false );
+	// 	// if ( pVideoMaterial )
+	// 	// {
+	// 	// 	pVideoMaterial->GetVideoImageSize( &nWidth, &nHeight );
+	// 	// 	nFrameCount = pVideoMaterial->GetFrameCount( );
+	// 	// 	pMaterial   = pVideoMaterial->GetMaterial( );
+	// 	//
+	// 	// 	g_pVideo->DestroyVideoMaterial( pVideoMaterial );
+	// 	// }
+	// }
+	// else
 	{
-		// pVideoMaterial = g_pVideo->CreateVideoMaterial( pName, pName, "GAME", VideoPlaybackFlags::DEFAULT_MATERIAL_OPTIONS, VideoSystem::DETERMINE_FROM_FILE_EXTENSION, false );
-		// if ( pVideoMaterial )
-		// {
-		// 	pVideoMaterial->GetVideoImageSize( &nWidth, &nHeight );
-		// 	nFrameCount = pVideoMaterial->GetFrameCount( );
-		// 	pMaterial   = pVideoMaterial->GetMaterial( );
-		//
-		// 	g_pVideo->DestroyVideoMaterial( pVideoMaterial );
-		// }
-	}
-	else
-	{
-		pMaterial = GL_LoadMaterial( pName, TEXTURE_GROUP_OTHER );
+//		pMaterial = GL_LoadMaterial( pName, TEXTURE_GROUP_OTHER );
 		if ( pMaterial )
 		{
 			// Store off our source height, width, frame count
@@ -4462,7 +4464,7 @@ void CModelLoader::Sprite_UnloadModel( model_t *mod )
 
 	IMaterial *mat = materials->FindMaterial( loadName, TEXTURE_GROUP_OTHER );
 	if ( !IsErrorMaterial( mat ) )
-		GL_UnloadMaterial( mat );
+//		GL_UnloadMaterial( mat );
 
 #ifndef SWDS
 	if ( g_ClientDLL && mod->sprite.sprite )
@@ -4487,15 +4489,15 @@ void CModelLoader::Studio_ReloadModels( CModelLoader::ReloadType_t reloadType )
 		serverGameDLL->InvalidateMdlCache( );
 
 	// ensure decals have no stale references to invalid lods
-	modelrender->RemoveAllDecalsFromAllModels( );
+	// modelrender->RemoveAllDecalsFromAllModels( );
 
 	// ensure static props have no stale references to invalid lods
-	modelrender->ReleaseAllStaticPropColorData( );
+	// modelrender->ReleaseAllStaticPropColorData( );
 
 	// Flush out the model cache
 	// Don't flush vcollides since the vphysics system currently
 	// has no way of indicating they refer to vcollides
-	g_pMDLCache->Flush( ( MDLCacheFlush_t )( MDLCACHE_FLUSH_ALL & ( ~MDLCACHE_FLUSH_VCOLLIDE ) ) );
+//	g_pMDLCache->Flush( ( MDLCacheFlush_t )( MDLCACHE_FLUSH_ALL & ( ~MDLCACHE_FLUSH_VCOLLIDE ) ) );
 
 	// Load the critical pieces now
 	// The model cache will re-populate as models render
@@ -4508,13 +4510,13 @@ void CModelLoader::Studio_ReloadModels( CModelLoader::ReloadType_t reloadType )
 		if ( pModel->type != mod_studio )
 			continue;
 
-		MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//		MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 		// Get the studiohdr into the cache
-		g_pMDLCache->GetStudioHdr( pModel->studio );
+//		g_pMDLCache->GetStudioHdr( pModel->studio );
 
 		// force the collision to load
-		g_pMDLCache->GetVCollide( pModel->studio );
+//		g_pMDLCache->GetVCollide( pModel->studio );
 	}
 }
 
@@ -4789,7 +4791,7 @@ void *CModelLoader::GetExtraData( model_t *model )
 		}
 		break;
 
-		case mod_studio: return g_pMDLCache->GetStudioHdr( model->studio );
+//		case mod_studio: return g_pMDLCache->GetStudioHdr( model->studio );
 
 		default:
 		case mod_brush:
@@ -4845,8 +4847,8 @@ void CModelLoader::Print( void )
 		{
 			// studio models have ref counts
 			// bad models are unloaded models which need to be listed
-			int refCount = ( pModel->type == mod_studio ) ? g_pMDLCache->GetRef( pModel->studio ) : 0;
-			ConMsg( "%4d: Flags:0x%8.8x RefCount:%2d %s\n", i, pModel->nLoadFlags, refCount, pModel->strName.String( ) );
+//			int refCount = ( pModel->type == mod_studio ) ? g_pMDLCache->GetRef( pModel->studio ) : 0;
+			// ConMsg( "%4d: Flags:0x%8.8x RefCount:%2d %s\n", i, pModel->nLoadFlags, refCount, pModel->strName.String( ) );
 		}
 		else
 		{
@@ -5436,8 +5438,8 @@ void CModelLoader::InternalUpdateDynamicModels( bool bIgnoreTime )
 	UpdateDynamicModelLoadQueue( );
 
 #ifdef _DEBUG
-	extern CNetworkStringTableContainer *networkStringTableContainerServer;
-	bool				     bPrevStringTableLockState = networkStringTableContainerServer->Lock( false );
+	// extern CNetworkStringTableContainer *networkStringTableContainerServer;
+	// bool				     bPrevStringTableLockState = networkStringTableContainerServer->Lock( false );
 #endif
 
 	// Scan for models to unload. TODO: accelerate with a "models to potentially unload" list?
@@ -5505,7 +5507,7 @@ void CModelLoader::InternalUpdateDynamicModels( bool bIgnoreTime )
 	}
 
 #ifdef _DEBUG
-	networkStringTableContainerServer->Lock( bPrevStringTableLockState );
+	//networkStringTableContainerServer->Lock( bPrevStringTableLockState );
 #endif
 }
 
@@ -5738,10 +5740,10 @@ void CModelLoader::DebugPrintDynamicModels( )
 	for ( UtlHashHandle_t h = m_DynamicModels.FirstHandle( ); h != m_DynamicModels.InvalidHandle( ); h = m_DynamicModels.NextHandle( h ) )
 	{
 		CDynamicModelInfo &dyn = m_DynamicModels[ h ];
-		int		   idx = modelinfo->GetModelIndex( m_DynamicModels.Key( h )->strName );
+		int		   idx = /*modelinfo->GetModelIndex( m_DynamicModels.Key( h )->strName );*/ 0;
 #ifndef SWDS
 		if ( idx == -1 )
-			idx = modelinfoclient->GetModelIndex( m_DynamicModels.Key( h )->strName );
+//			idx = modelinfoclient->GetModelIndex( m_DynamicModels.Key( h )->strName );
 #endif
 		Msg( "%d (%d%c): %s [ref: %d (%dc)] %s%s%s%s\n", idx, ( ( -2 - idx ) >> 1 ), ( idx & 1 ) ? 'c' : 's', m_DynamicModels.Key( h )->strName.String( ), dyn.m_iRefCount, dyn.m_iClientRefCount,
 		     ( dyn.m_nLoadFlags & CDynamicModelInfo::QUEUED ) ? " QUEUED" : "", ( dyn.m_nLoadFlags & CDynamicModelInfo::LOADING ) ? " LOADING" : "", ( dyn.m_nLoadFlags & CDynamicModelInfo::CLIENTREADY ) ? " CLIENTREADY" : "",

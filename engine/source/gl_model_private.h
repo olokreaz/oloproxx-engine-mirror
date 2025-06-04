@@ -384,7 +384,8 @@ struct decallist_t {
 inline class IDispInfo *MLeaf_Disaplcement(mleaf_t *pLeaf, int index, worldbrushdata_t *pData = host_state.worldbrush) {
   Assert(index < pLeaf->dispCount);
   int dispIndex = pData->m_pDispInfoReferences[pLeaf->dispListStart + index];
-  return DispInfo_IndexArray(pData->hDispInfos, dispIndex);
+	return nullptr;
+  // return DispInfo_IndexArray(pData->hDispInfos, dispIndex);
 }
 
 #define MAXLIGHTMAPS 4

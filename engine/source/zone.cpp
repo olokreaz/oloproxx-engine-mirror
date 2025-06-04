@@ -160,7 +160,7 @@ void Memory_Init( void )
 	}
 
 #endif
-	g_pDataCache->SetSize( GetTargetCacheSize() );
+//	g_pDataCache->SetSize( GetTargetCacheSize() );
 }
 
 
@@ -172,5 +172,5 @@ void Memory_Shutdown( void )
 	g_HunkMemoryStack.FreeAll();
 
 	// This disconnects the engine data cache
-	g_pDataCache->SetSize( 0 );
+//	g_pDataCache->SetSize( 0 );
 }

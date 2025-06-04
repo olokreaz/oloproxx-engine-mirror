@@ -114,7 +114,6 @@ bool CSocketCreator::CreateListenSocket( const netadr_t &netAdr )
 	return true;
 }
 
-
 //-----------------------------------------------------------------------------
 // Configures a socket for use
 //-----------------------------------------------------------------------------

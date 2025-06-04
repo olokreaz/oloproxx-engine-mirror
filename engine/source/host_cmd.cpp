@@ -177,11 +177,11 @@ uint GetSteamAppID( )
 			bHaveValidSteamInterface = true;
 			sunAppID		 = Steam3Client( ).SteamUtils( )->GetAppID( );
 		}
-		if ( Steam3Server( ).SteamGameServerUtils( ) )
-		{
-			bHaveValidSteamInterface = true;
-			sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
-		}
+		// if ( Steam3Server( ).SteamGameServerUtils( ) )
+		// {
+		// 	bHaveValidSteamInterface = true;
+		// 	sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
+		// }
 
 		if ( !sunAppID )
 			sunAppID = 215;	   // defaults to Source SDK Base (215) if no steam.inf can be found.
@@ -192,11 +192,11 @@ uint GetSteamAppID( )
 
 EUniverse GetSteamUniverse( )
 {
-	if ( Steam3Client( ).SteamUtils( ) )
-		return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
-	if ( Steam3Server( ).SteamGameServerUtils( ) )
-		return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
-
+// 	if ( Steam3Client( ).SteamUtils( ) )
+// 		return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
+// 	if ( Steam3Server( ).SteamGameServerUtils( ) )
+// 		return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
+//
 	return k_EUniverseInvalid;
 }
 
@@ -406,7 +406,7 @@ CON_COMMAND( status, "Display map and connection status." )
 				sPublicIPInfo.Format( "  (public ip: %s)", addr.ToString( true ) );
 			}
 		}
-		print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
+		// print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
 
 		if ( !Steam3Server( ).BLanOnly( ) )
 		{
@@ -448,7 +448,7 @@ CON_COMMAND( status, "Display map and connection status." )
 	//
 	// 	print( "edicts  : %d used of %d max\n", sv.num_edicts - sv.free_edicts, sv.max_edicts );
 	//
-	if ( ( g_iServerGameDLLVersion >= 10 ) && serverGameDLL )
+	if ( /*( g_iServerGameDLLVersion >= 10 ) && */serverGameDLL )
 		serverGameDLL->Status( print );
 	//
 	// 	// Early exit for this server.

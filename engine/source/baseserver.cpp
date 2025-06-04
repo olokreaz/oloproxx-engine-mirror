@@ -1362,7 +1362,7 @@ bool CBaseServer::CheckChallengeType( CBaseClient *client, int nNewUserID, netad
 		//
 
 		// Now that we have auth'd with steam, client->GetSteamID() is now valid and we can verify against the GC lobby
-		bool bHasGCLobby = g_iServerGameDLLVersion >= 8 && serverGameDLL->GetServerGCLobby( );
+		bool bHasGCLobby = /*g_iServerGameDLLVersion >= 8 &&*/ serverGameDLL->GetServerGCLobby( );
 		if ( bHasGCLobby )
 		{
 			if ( !serverGameDLL->GetServerGCLobby( )->SteamIDAllowedToConnect( client->m_SteamID ) )

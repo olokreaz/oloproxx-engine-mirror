@@ -286,15 +286,15 @@ void CHostState::State_NewGame( )
 
 	if ( Host_ValidGame( ) ) {
 		// Demand load game .dll if running with -nogamedll flag, etc.
-		if ( !serverGameClients ) SV_InitGameDLL( );
+//		if ( !serverGameClients ) SV_InitGameDLL( );
 
-		if ( !serverGameClients ) {
-			Warning( "Can't start game, no valid server.dll loaded\n" );
-		} else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) ) {
-			// succesfully started the new game
-			SetState( HS_RUN, true );
-			return;
-		}
+		// if ( !serverGameClients ) {
+		// 	Warning( "Can't start game, no valid server.dll loaded\n" );
+		// } else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) ) {
+		// 	// succesfully started the new game
+		// 	SetState( HS_RUN, true );
+		// 	return;
+		// }
 	}
 
 	// SCR_EndLoadingPlaque( );
@@ -586,11 +586,11 @@ void CHostState::OnClientConnected( )
 	}
 
 #if !defined( SWDS )
-	if ( reload_materials.GetBool( ) ) {
+	//if ( reload_materials.GetBool( ) ) {
 		// building cubemaps requires the materials to reload after map
-		reload_materials.SetValue( 0 );
-		Cbuf_AddText( "mat_reloadallmaterials\n" );
-	}
+//		reload_materials.SetValue( 0 );
+	// 	Cbuf_AddText( "mat_reloadallmaterials\n" );
+	// }
 
 	// Spew global texture memory usage if asked to
 	if ( CommandLine( )->CheckParm( "-dumpvidmemstats" ) ) {
@@ -598,6 +598,7 @@ void CHostState::OnClientConnected( )
 		fp = g_pFileSystem->Open( "vidmemstats.txt", "a" );
 
 		g_pFileSystem->FPrintf( fp, "%s:\n", g_HostState.m_levelName );
+
 
 	// #ifdef VPROF_ENABLED
 	// 	CVProfile *pProf = &g_VProfCurrentProfile;

@@ -11,7 +11,7 @@
 #include "mathlib/vector.h"
 #include "edict.h"
 #include "convar.h"
-#include "con_nprint.h"
+// #include "con_nprint.h"
 #include "utldict.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -415,11 +415,11 @@ void PrintPartialChangeEntsList()
 
 #if !defined( _XBOX )
 	int iCurRow = 15;
-	Con_NPrintf( iCurRow++, "----- dt_ShowPartialChangeEnts -----" );
-	Con_NPrintf( iCurRow++, "" );
-	Con_NPrintf( iCurRow++, "Ent changes: %3d, prop changes: %3d", 
-		g_nTotalEntChanges, g_nTotalPropChanges );
-	Con_NPrintf( iCurRow++, "" );
+	// Con_NPrintf( iCurRow++, "----- dt_ShowPartialChangeEnts -----" );
+	// Con_NPrintf( iCurRow++, "" );
+	// Con_NPrintf( iCurRow++, "Ent changes: %3d, prop changes: %3d",
+	// 	g_nTotalEntChanges, g_nTotalPropChanges );
+	// Con_NPrintf( iCurRow++, "" );
 		
 	char str[512];
 	bool bFirst = true;
@@ -442,7 +442,7 @@ void PrintPartialChangeEntsList()
 		}
 	}
 	Q_strncat( str, " - PARTIAL", sizeof( str ) );
-	Con_NPrintf( iCurRow++, "%s", str );
+	// Con_NPrintf( iCurRow++, "%s", str );
 
 	
 	// Write the full ents.
@@ -463,7 +463,7 @@ void PrintPartialChangeEntsList()
 		}
 	}
 	Q_strncat( str, " -    FULL", sizeof( str ) );
-	Con_NPrintf( iCurRow++, "%s", str );
+	// Con_NPrintf( iCurRow++, "%s", str );
 	
 	g_PartialChangeEnts.Purge();
 	g_nTotalPropChanges = g_nTotalEntChanges = 0;

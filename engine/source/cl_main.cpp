@@ -2062,6 +2062,15 @@ void CL_DemoCheckGameUIRevealTime( )
 	}
 }
 
+bool CL_IsHL2Demo( )
+{
+	return false;
+}
+bool CL_IsPortalDemo( )
+{
+	return false;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: setup a debug string that is uploaded on crash
 //----------------------------------------------------------------------------

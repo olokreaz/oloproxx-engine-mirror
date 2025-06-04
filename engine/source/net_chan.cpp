@@ -8,7 +8,7 @@
 #include "net_chan.h"
 #include "tier1/strtools.h"
 #include "filesystem_engine.h"
-#include "demo.h"
+// #include "demo.h"
 #include "convar.h"
 #include "mathlib/mathlib.h"
 #include "protocol.h"
@@ -679,11 +679,11 @@ bool CNetChan::CanPacket() const {
 }
 
 bool CNetChan::IsPlayback(void) const {
-#if !defined(SWDS) && !defined(_XBOX)
-  return demoplayer->IsPlayingBack();
-#else
+// #if !defined(SWDS) && !defined(_XBOX)
+//   return demoplayer->IsPlayingBack();
+// #else
   return false;
-#endif
+// #endif
 }
 
 void CNetChan::FlowReset(void) {
@@ -738,9 +738,9 @@ void CNetChan::FlowNewPacket(int flow, int seqnr, int acknr, int nChoked, int nD
     pframe->avg_latency = GetAvgLatency(FLOW_OUTGOING);
     pframe->m_flInterpolationAmount = m_flInterpolationAmount;
   } else {
-#if !defined(SWDS)
-    Assert(demoplayer->IsPlayingBack() || seqnr > pflow->currentindex);
-#endif
+// #if !defined(SWDS)
+//     Assert(demoplayer->IsPlayingBack() || seqnr > pflow->currentindex);
+// #endif
   }
 
   pflow->totalpackets++;
@@ -1750,36 +1750,36 @@ bool CNetChan::ProcessMessages(bf_read &buf) {
     }
   }
 
-#if !defined(SWDS) && !defined(_XBOX)
-  // all messages could be parsed, write packet to demo file
-  if (m_DemoRecorder && !demoplayer->IsPlayingBack()) {
-    // only record if any message was paresd
-    m_DemoRecorder->RecordMessages(democopy, buf.GetNumBitsRead() - startbit);
-  }
-#endif
+// #if !defined(SWDS) && !defined(_XBOX)
+//   // all messages could be parsed, write packet to demo file
+//   if (m_DemoRecorder && !demoplayer->IsPlayingBack()) {
+//     // only record if any message was paresd
+//     m_DemoRecorder->RecordMessages(democopy, buf.GetNumBitsRead() - startbit);
+//   }
+// #endif
 
   return true; // ok fine
 }
 
 void CNetChan::ProcessPlayback(void) {
-#if !defined(SWDS) && !defined(_XBOX)
-  netpacket_t *packet;
-
-  while ((packet = demoplayer->ReadPacket()) != NULL) {
-    // Update data flow stats
-    FlowNewPacket(FLOW_INCOMING, m_nInSequenceNr, m_nOutSequenceNrAck, 0, 0, packet->wiresize);
-
-    last_received = net_time;
-
-    m_MessageHandler->PacketStart(m_nInSequenceNr, m_nOutSequenceNrAck);
-
-    if (ProcessMessages(packet->message)) {
-      m_MessageHandler->PacketEnd();
-    } else {
-      break;
-    }
-  }
-#endif
+// #if !defined(SWDS) && !defined(_XBOX)
+//   netpacket_t *packet;
+//
+//   while ((packet = demoplayer->ReadPacket()) != NULL) {
+//     // Update data flow stats
+//     FlowNewPacket(FLOW_INCOMING, m_nInSequenceNr, m_nOutSequenceNrAck, 0, 0, packet->wiresize);
+//
+//     last_received = net_time;
+//
+//     m_MessageHandler->PacketStart(m_nInSequenceNr, m_nOutSequenceNrAck);
+//
+//     if (ProcessMessages(packet->message)) {
+//       m_MessageHandler->PacketEnd();
+//     } else {
+//       break;
+//     }
+//   }
+// #endif
 }
 
 CNetChan::subChannel_s *CNetChan::GetFreeSubChannel() {
@@ -2159,12 +2159,12 @@ void CNetChan::ProcessPacket(netpacket_t *packet, bool bHasHeader) {
   // tell message handler that packet is completely parsed
   m_MessageHandler->PacketEnd();
 
-#if !defined(SWDS) && !defined(_XBOX)
-  // tell demo system that packet is completely parsed
-  if (m_DemoRecorder && !demoplayer->IsPlayingBack()) {
-    m_DemoRecorder->RecordPacket();
-  }
-#endif
+// #if !defined(SWDS) && !defined(_XBOX)
+//   // tell demo system that packet is completely parsed
+//   if (m_DemoRecorder && !demoplayer->IsPlayingBack()) {
+//     m_DemoRecorder->RecordPacket();
+//   }
+// #endif
 }
 
 int CNetChan::GetNumBitsWritten(bool bReliable) {

@@ -353,8 +353,8 @@ const char *vstr( Vector &v )
 	return outbuf;
 }
 
-// char com_basedir[ MAX_OSPATH ];
-// char com_gamedir[ MAX_OSPATH ];
+char com_basedir[ MAX_OSPATH ];
+char com_gamedir[ MAX_OSPATH ];
 
 /*
 ==================

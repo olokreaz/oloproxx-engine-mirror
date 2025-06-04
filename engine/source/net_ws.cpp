@@ -13,7 +13,7 @@
 #include "net_ws_headers.h"
 #include "net_ws_queued_packet_sender.h"
 #include "fmtstr.h"
-#include "master.h"
+// #include "master.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -1823,9 +1823,9 @@ int NET_SendTo(bool verbose, SOCKET s, const char FAR *buf, int len, const struc
   // Don't send anything out in VCR mode.. it just annoys other people testing in multiplayer.
   if (VCRGetMode() != VCR_Playback) {
 #ifndef SWDS
-    if ((CL_IsHL2Demo() || CL_IsPortalDemo()) && !net_dedicated) {
-      Error(" ");
-    }
+    // if ((CL_IsHL2Demo() || CL_IsPortalDemo()) && !net_dedicated) {
+    //   Error(" ");
+    // }
 #endif // _WIN32
 
     nSend = NET_SendToImpl(
@@ -2674,7 +2674,7 @@ void NET_RunFrame(double flRealtime) {
 
 #endif // SWDS
 
-  master->RunFrame();
+  // master->RunFrame();
 
 #ifdef _X360
   if (net_logserver.GetInt()) {
