@@ -1142,7 +1142,7 @@ bool CEngineAPI::GameInit( const char *pModName, const char *pGameDir )
 	host_parms.game = COM_StringCopy( pGameDir );
 
 	const auto factory = Sys_GetFactory( "config.dll" );
-	g_pRenderEngine->PreInit( factory );
+	g_EngineRenderer->PreInit( factory );
 
 	bool bWindowed = true;
 

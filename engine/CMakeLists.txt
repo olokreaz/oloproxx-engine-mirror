@@ -3,10 +3,13 @@ project( engine )
 
 
 find_package( CURL REQUIRED )
+
 find_package( ZLIB REQUIRED )
+find_package(BZip2 REQUIRED)
 
 find_package( Vulkan REQUIRED )
-find_package(cryptopp CONFIG REQUIRED)
+find_package( cryptopp CONFIG REQUIRED)
+
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
@@ -23,8 +26,12 @@ set_src_and_include( SOURCE
                      keys
                      vmodes
                      
+                     enginesingleuserfilter
+                     vengineserver_impl
+                     
                      host_state
                      host_cmd
+                     host_listmaps
                      host
                      
                      ivideomode
@@ -43,39 +50,74 @@ set_src_and_include( SOURCE
                      socketcreator
                      zone
                      cmodel
+                     precache
+                     console
+                     
+                     checksum_engine
+                     
+                     DownloadListGenerator
+                     MapReslistGenerator
+                     packed_entity
                      
                      net_chan
                      net_ws
                      net_ws_queued_packet_sender
                      
+                     download
+                     dt
                      dt_localtransfer
+                     dt_stack
+                     dt_encode
+                     dt_common_eng
+                     dt_recv_decoder
+                     dt_recv_eng
+                     dt_send_eng
+                     dt_instrumentation
+                     dt_instrumentation_server
                      
                      NetworkStringTableItem
+                     
                      networkstringtable
+                     networkstringtableserver
+                     networkstringtableclient v
+                     
                      LocalNetworkBackdoor
                      clockdriftmgr
                      socketcreator
                      GameEventManager
                      changeframelist
                      servermsghandler
+                     downloadthread
+                     debugoverlay
+                     
+                     pr_edict
                      
                      # Client sources
-                     cl_rcon
-                     cl_steamauth
-                     cl_main
                      cdll_engine_int
                      client_pch
-                     cl_bounded_cvars
-                     cl_localnetworkbackdoor
                      
                      baseclient
                      baseclientstate
+                     
+                     cl_steamauth
+                     cl_rcon
+                     cl_main
+                     cl_pred
+                     
+                     cl_bounded_cvars
+                     cl_localnetworkbackdoor
+                     cl_ents_parse
+                     
                      clientframe
                      
+                     EngineSoundClient
+                     
                      # Client Render Sources
-                     v_main
+#                     v_main
                      
                      gl_drawlights
+                     gl_rmain
+                     gl_draw
                      
                      # Server sources
                      baseserver
@@ -87,13 +129,27 @@ set_src_and_include( SOURCE
                      sv_remoteaccess
                      sv_steamauth
                      sv_packedentities
+                     sv_framesnapshot
+                     sv_log
+                     sv_filter
+                     sv_precache
+                     sv_ipratelimit
+                     sv_ents_write
+                     sv_redirect
+                     )
+
+set_src_and_include( AUDIO
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/audio
+                     ${PUBLIC_DIR}/engine
+                     ###########################
+                     snd_dma
                      )
 
 create_target( TARGET_NAME engine
                TARGET_TYPE "dll"
                NAME engine
                VERSION 1 0 0
-               SOURCE ${SOURCE}
+               SOURCE ${SOURCE} ${AUDIO}
                ${BASE_DIR}/common/steamid.cpp
                ${BASE_DIR}/common/netmessages.cpp
                ${BASE_DIR}/common/SteamAppStartup.cpp
@@ -105,7 +161,7 @@ create_target( TARGET_NAME engine
                ${PUBLIC_DIR}/disp_common.cpp
                ${PUBLIC_DIR}/disp_powerinfo.cpp
                ${PUBLIC_DIR}/dispcoll.cpp
-#               ${PUBLIC_DIR}/dispcoll_common.cpp
+               ${PUBLIC_DIR}/dt_send.cpp
                ${PUBLIC_DIR}/builddisp.cpp
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE
@@ -114,8 +170,9 @@ create_target( TARGET_NAME engine
                #[[          ]] ${PUBLIC_DIR}/tier0
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${BASE_DIR}/common
-               LIBS tier0 tier1 tier2 tier3 steam_api ws2_32 user32 mathlib vstdlib appframework
+               LIBS tier0 tier1 tier2 tier3 steam_api mathlib vstdlib appframework
+               PRIVATE ws2_32 user32 WinInet
                PRIVATE cryptopp::cryptopp
-               PRIVATE CURL::libcurl ZLIB::ZLIB Vulkan::Vulkan
+               PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
                DEPENDS vulkansystem materialsystem unicode client server config
                )

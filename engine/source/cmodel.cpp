@@ -349,7 +349,7 @@ cmodel_t *CM_LoadMap( const char *name, bool allowReusePrevious, unsigned *check
 	CMapLoadHelper::Shutdown( );
 
     // Push the displacement bounding boxes down the tree and set leaf data.
-    CM_DispTreeLeafnum( pBSPData );
+//    CM_DispTreeLeafnum( pBSPData );
 
 	CM_InitPortalOpenState( pBSPData );
 	FloodAreaConnections(pBSPData);
@@ -383,7 +383,7 @@ vcollide_t* CM_VCollideForModel( int modelindex, const model_t* pModel )
 			return CM_GetVCollide( modelindex-1 );
 		case mod_studio:
 			Assert( modelloader->IsLoaded( pModel ) );
-			return g_pMDLCache->GetVCollide( pModel->studio );
+//			return g_pMDLCache->GetVCollide( pModel->studio );
 		}
 	}
 
@@ -756,8 +756,8 @@ static int FASTCALL CM_BrushPointContents( CCollisionBSPData *pBSPData, const Ve
 	if ( pBrush->IsBox())
 	{
 		cboxbrush_t *pBox = &pBSPData->map_boxbrushes[pBrush->GetBox()];
-		if ( !IsPointInBox( vPos, pBox->mins, pBox->maxs ) )
-			return 0;
+		// if ( !IsPointInBox( vPos, pBox->mins, pBox->maxs ) )
+		// 	return 0;
 	}
 	else
 	{
@@ -1626,39 +1626,39 @@ void FASTCALL CM_TraceToLeaf( TraceInfo_t * RESTRICT pTraceInfo, int ndxLeaf, fl
 			// utterly nonoptimal FPU pathway
 			for( int i = 0; i < pLeaf->dispCount; i++ )
 			{
-				int dispIndex = pTraceInfo->m_pBSPData->map_dispList[pLeaf->dispListStart + i];
-				alignedbbox_t * RESTRICT pDispBounds = &g_pDispBounds[dispIndex];
-
-				// only collide with objects you are interested in
-				if( !( pDispBounds->GetContents() & pTraceInfo->m_contents ) )
-					continue;
-
-				if( pTraceInfo->m_isswept )
-				{
-					// make sure we only check this brush once per trace/stab
-					if ( !pTraceInfo->Visit( pDispBounds->GetCounter(), count, pCounters ) )
-						continue;
-				}
+				// int dispIndex = pTraceInfo->m_pBSPData->map_dispList[pLeaf->dispListStart + i];
+				// alignedbbox_t * RESTRICT pDispBounds = &g_pDispBounds[dispIndex];
+				//
+				// // only collide with objects you are interested in
+				// if( !( pDispBounds->GetContents() & pTraceInfo->m_contents ) )
+				// 	continue;
+				//
+				// if( pTraceInfo->m_isswept )
+				// {
+				// 	// make sure we only check this brush once per trace/stab
+				// 	if ( !pTraceInfo->Visit( pDispBounds->GetCounter(), count, pCounters ) )
+				// 		continue;
+				// }
 		
-				if ( IS_POINT && !IsBoxIntersectingRay( pDispBounds->mins, pDispBounds->maxs, pTraceInfo->m_start, pTraceInfo->m_delta, pTraceInfo->m_invDelta, DISPCOLL_DIST_EPSILON ) )
-				{
-					continue;
-				}
-
-				if ( !IS_POINT && !IsBoxIntersectingRay( pDispBounds->mins - pTraceInfo->m_extents, pDispBounds->maxs + pTraceInfo->m_extents, 
-					pTraceInfo->m_start, pTraceInfo->m_delta, pTraceInfo->m_invDelta, DISPCOLL_DIST_EPSILON ) )
-				{
-					continue;
-				}
+				// if ( IS_POINT && !IsBoxIntersectingRay( pDispBounds->mins, pDispBounds->maxs, pTraceInfo->m_start, pTraceInfo->m_delta, pTraceInfo->m_invDelta, DISPCOLL_DIST_EPSILON ) )
+				// {
+				// 	continue;
+				// }
+				//
+				// if ( !IS_POINT && !IsBoxIntersectingRay( pDispBounds->mins - pTraceInfo->m_extents, pDispBounds->maxs + pTraceInfo->m_extents,
+				// 	pTraceInfo->m_start, pTraceInfo->m_delta, pTraceInfo->m_invDelta, DISPCOLL_DIST_EPSILON ) )
+				// {
+				// 	continue;
+				// }
 				
-				CDispCollTree * RESTRICT pDispTree = &g_pDispCollTrees[dispIndex];
-				CM_TraceToDispTree<IS_POINT>( pTraceInfo, pDispTree, startFrac, endFrac );
+				// CDispCollTree * RESTRICT pDispTree = &g_pDispCollTrees[dispIndex];
+				// CM_TraceToDispTree<IS_POINT>( pTraceInfo, pDispTree, startFrac, endFrac );
 				// if( !pTraceInfo->m_trace.fraction )
 				// 	break;
 			}
 		}
 		
-		CM_PostTraceToDispTree( pTraceInfo );
+		// CM_PostTraceToDispTree( pTraceInfo );
 	}
 }
 

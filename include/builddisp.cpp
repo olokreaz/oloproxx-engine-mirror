@@ -2234,7 +2234,7 @@ void CCoreDispInfo::BaseFacePlaneToDispUV( Vector const &planePt, Vector2D &disp
 		pSurf->GetPoint( iPoint, vecPoints[iPoint] );
 	}
 
-	PointInQuadToBarycentric( vecPoints[0], vecPoints[3], vecPoints[2], vecPoints[1], planePt, dispUV );
+//	PointInQuadToBarycentric( vecPoints[0], vecPoints[3], vecPoints[2], vecPoints[1], planePt, dispUV );
 }
 
 //-----------------------------------------------------------------------------
@@ -2733,7 +2733,7 @@ void CCoreDispInfo::DispUVToSurf( Vector2D const &dispUV, Vector &vecPoint,
 	// Get the base surface points.
 	Vector vecIntersectPoint;
 	CCoreDispSurface *pSurf = GetSurface();
-	PointInQuadFromBarycentric( pSurf->GetPoint( 0 ), pSurf->GetPoint( 3 ), pSurf->GetPoint( 2 ), pSurf->GetPoint( 1 ), dispUV, vecIntersectPoint );
+	// PointInQuadFromBarycentric( pSurf->GetPoint( 0 ), pSurf->GetPoint( 3 ), pSurf->GetPoint( 2 ), pSurf->GetPoint( 1 ), dispUV, vecIntersectPoint );
 
 	// Get the displacement power.
 	int nWidth = GetWidth();

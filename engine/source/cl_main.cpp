@@ -2528,21 +2528,9 @@ CClientState::CClientState( ) {}
 CClientState::~CClientState( ) {}
 
 bool CClientState::ProcessConnectionlessPacket( struct netpacket_s *packet ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::Disconnect( const char *pszReason, bool bShowMainMenu ) { throw std::logic_error( "Not implemented" ); }
 
 void CClientState::FullConnect( netadr_t &adr ) { throw std::logic_error( "Not implemented" ); }
 bool CClientState::SetSignonState( int state, int count ) { throw std::logic_error( "Not implemented" ); }
-
-void CClientState::PacketStart( int incoming_sequence, int outgoing_acknowledged ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::PacketEnd( ) { throw std::logic_error( "Not implemented" ); }
-
-void CClientState::FileReceived( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::FileRequested( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::FileDenied( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::FileSent( const char *fileName, unsigned int transferID ) { throw std::logic_error( "Not implemented" ); }
-
-void CClientState::ConnectionCrashed( const char *reason ) { throw std::logic_error( "Not implemented" ); }
-void CClientState::ConnectionClosing( const char *reason ) { throw std::logic_error( "Not implemented" ); }
 
 const char *CClientState::GetCDKeyHash( ) { throw std::logic_error( "Not implemented" ); }
 void	    CClientState::SetFriendsID( uint friendsID, const char *friendsName ) { throw std::logic_error( "Not implemented" ); }
@@ -2648,6 +2636,10 @@ void CClientState::RunFrame( )
 
 float CClientState::GetTime( ) const { return 0.0f; }
 float CClientState::GetFrameTime( ) const { return 0.0f; }
+void CClientState::FileSent(const char*, unsigned int)
+{
+
+}
 
 // Singleton client state
 CClientState cl;

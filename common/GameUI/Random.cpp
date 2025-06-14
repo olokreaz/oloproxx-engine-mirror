@@ -21,25 +21,25 @@
 
 static long idum = 0;
 
-void SeedRandomNumberGenerator(long lSeed)
-{
-	if (lSeed)
-	{
-		idum = lSeed;
-	}
-	else
-	{
-		idum = -time(NULL);
-	}
-	if (1000 < idum)
-	{
-		idum = -idum;
-	}
-	else if (-1000 < idum)
-	{
-		idum -= 22261048;
-	}
-}
+// void SeedRandomNumberGenerator(long lSeed)
+// {
+// 	if (lSeed)
+// 	{
+// 		idum = lSeed;
+// 	}
+// 	else
+// 	{
+// 		idum = -time(NULL);
+// 	}
+// 	if (1000 < idum)
+// 	{
+// 		idum = -idum;
+// 	}
+// 	else if (-1000 < idum)
+// 	{
+// 		idum -= 22261048;
+// 	}
+// }
 
 long ran1(void)
 {

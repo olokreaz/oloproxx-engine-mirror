@@ -818,8 +818,8 @@ bool CBaseServer::GetPlayerInfo( int nClientIndex, player_info_t *pinfo )
 
 	// Fixup from network order (little endian)
 	CByteswap byteswap;
-	byteswap.SetTargetBigEndian( false );
-	byteswap.SwapFieldsToTargetEndian( pinfo );
+	// byteswap.SetTargetBigEndian( false );
+	// byteswap.SwapFieldsToTargetEndian( pinfo );
 
 	return true;
 }
@@ -832,9 +832,9 @@ void CBaseServer::UserInfoChanged( int nClientIndex )
 	if ( m_Clients[ nClientIndex ]->FillUserInfo( pi ) )
 	{
 		// Fixup to little endian for networking
-		CByteswap byteswap;
-		byteswap.SetTargetBigEndian( false );
-		byteswap.SwapFieldsToTargetEndian( &pi );
+		// CByteswap byteswap;
+		// byteswap.SetTargetBigEndian( false );
+		// byteswap.SwapFieldsToTargetEndian( &pi );
 
 		// update user info settings
 		m_pUserInfoTable->SetStringUserData( nClientIndex, sizeof( pi ), &pi );

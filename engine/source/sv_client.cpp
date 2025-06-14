@@ -149,11 +149,7 @@ bool CGameClient::ProcessMove(CLC_Move *msg)
 	int netdrop = m_NetChannel->GetDropNumber();
 
 	bool ignore = !sv.IsActive();
-#ifdef SWDS
 	bool paused = sv.IsPaused();
-#else
-	bool paused = sv.IsPaused() || ( !sv.IsMultiplayer() && Con_IsVisible() );
-#endif
 
 	// Make sure player knows of correct server time
 	g_ServerGlobalVariables.curtime = sv.GetTime();

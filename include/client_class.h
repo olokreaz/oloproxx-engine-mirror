@@ -30,16 +30,16 @@ class CMouthInfo;
 // represents a handle used only by the client DLL
 //-----------------------------------------------------------------------------
 
-// #include "iclientrenderable.h"
-// #include "iclientnetworkable.h"
+#include "iclientrenderable.h"
+#include "iclientnetworkable.h"
 
 class ClientClass;
 // Linked list of all known client classes
 extern ClientClass *g_pClientClassHead;
 
 // The serial number that gets passed in is used for ehandles.
-// typedef IClientNetworkable*	(*CreateClientClassFn)( int entnum, int serialNum );
-// typedef IClientNetworkable*	(*CreateEventFn)();
+typedef IClientNetworkable*	(*CreateClientClassFn)( int entnum, int serialNum );
+typedef IClientNetworkable*	(*CreateEventFn)();
 
 //-----------------------------------------------------------------------------
 // Purpose: Client side class definition
@@ -47,11 +47,11 @@ extern ClientClass *g_pClientClassHead;
 class ClientClass
 {
 public:
-	ClientClass( const char *pNetworkName, /*CreateClientClassFn createFn, CreateEventFn createEventFn,*/ RecvTable *pRecvTable )
+	ClientClass( const char *pNetworkName, CreateClientClassFn createFn, CreateEventFn createEventFn, RecvTable *pRecvTable )
 	{
 		m_pNetworkName = pNetworkName;
-		// m_pCreateFn		= createFn;
-		// m_pCreateEventFn= createEventFn;
+		m_pCreateFn		= createFn;
+		m_pCreateEventFn= createEventFn;
 		m_pRecvTable = pRecvTable;
 
 		// Link it in
@@ -62,8 +62,8 @@ public:
 	const char *GetName( ) { return m_pNetworkName; }
 
 public:
-	// CreateClientClassFn		m_pCreateFn;
-	// CreateEventFn			m_pCreateEventFn;	// Only called for event objects.
+	CreateClientClassFn		m_pCreateFn;
+	CreateEventFn			m_pCreateEventFn;	// Only called for event objects.
 	const char  *m_pNetworkName;
 	RecvTable   *m_pRecvTable;
 	ClientClass *m_pNext;

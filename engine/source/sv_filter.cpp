@@ -493,7 +493,8 @@ USERID_t *Filter_StringToUserID( const char *str )
 				else if ( Steam3Client().SteamUser() )
 					eUniverse = Steam3Client().SteamUser()->GetSteamID().GetEUniverse();
 #endif
-				id.steamid.SetFromSteam2( &steam2ID, eUniverse );
+				// id.steamid.SetFromSteam2( &steam2ID, eUniverse );
+				id.steamid.SetFromUint64(steam2ID.m_SteamLocalUserID.As64bits);
 			}
 		}
 		else

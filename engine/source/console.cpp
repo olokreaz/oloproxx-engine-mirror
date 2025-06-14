@@ -5,7 +5,7 @@
 //=====================================================================================//
 
 #include "client_pch.h"
-#include <time.h>
+#include <ctime>
 #include "console.h"
 #include "ivideomode.h"
 #include "zone.h"
@@ -13,18 +13,11 @@
 #include "server.h"
 #include "MapReslistGenerator.h"
 #include "tier0/vcrmode.h"
-#if defined( _X360 )
-#include "xbox/xbox_console.h"
-#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#if !defined( _X360 )
 #define	MAXPRINTMSG	4096
-#else
-#define	MAXPRINTMSG	1024
-#endif
 
 bool con_debuglog = false;
 bool con_initialized = false;
@@ -115,6 +108,7 @@ static const char *GetTimestampString( void )
 	return string;
 }
 
+#define SWDS // TODO удалить
 #ifndef SWDS
 
 static ConVar con_trace( "con_trace", "0", FCVAR_MATERIAL_SYSTEM_THREAD, "Print console text to low level printout." );

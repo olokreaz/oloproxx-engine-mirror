@@ -2653,9 +2653,9 @@ void Mod_TouchAllData( model_t *pModel, int nServerCount )
 {
 	double t1 = Plat_FloatTime( );
 
-	MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//	MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
-	virtualmodel_t *pVirtualModel = g_pMDLCache->GetVirtualModel( pModel->studio );
+	virtualmodel_t *pVirtualModel = nullptr; // g_pMDLCache->GetVirtualModel( pModel->studio );
 
 	double t2 = Plat_FloatTime( );
 	g_flAccumulatedModelLoadTimeVirtualModel += ( t2 - t1 );
@@ -2668,7 +2668,7 @@ void Mod_TouchAllData( model_t *pModel, int nServerCount )
 		for ( int i = 1; i < pVirtualModel->m_group.Count( ); ++i )
 		{
 			MDLHandle_t childHandle = ( MDLHandle_t )( intp )pVirtualModel->m_group[ i ].cache & 0xffff;
-			model_t	   *pChildModel = ( model_t * )g_pMDLCache->GetUserData( childHandle );
+			model_t	   *pChildModel = nullptr; //( model_t * )g_pMDLCache->GetUserData( childHandle );
 			if ( pChildModel )
 			{
 				// child inherits parent reference
@@ -2684,7 +2684,7 @@ void Mod_TouchAllData( model_t *pModel, int nServerCount )
 	if ( !mod_forcetouchdata.GetBool( ) )
 		return;
 
-	g_pMDLCache->TouchAllData( pModel->studio );
+//	g_pMDLCache->TouchAllData( pModel->studio );
 }
 
 //-----------------------------------------------------------------------------
@@ -2709,7 +2709,7 @@ static CMDLCacheNotify s_MDLCacheNotify;
 //-----------------------------------------------------------------------------
 void CMDLCacheNotify::ComputeModelFlags( model_t *pModel, MDLHandle_t handle )
 {
-	studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( handle );
+	studiohdr_t *pStudioHdr = nullptr; // g_pMDLCache->GetStudioHdr( handle );
 
 	// Clear out those flags we set...
 	pModel->flags &= ~( MODELFLAG_TRANSLUCENT_TWOPASS | MODELFLAG_VERTEXLIT | MODELFLAG_TRANSLUCENT | MODELFLAG_MATERIALPROXY | MODELFLAG_FRAMEBUFFER_TEXTURE | MODELFLAG_STUDIOHDR_USES_FB_TEXTURE | MODELFLAG_STUDIOHDR_USES_BUMPMAPPING
@@ -2761,7 +2761,7 @@ void CMDLCacheNotify::ComputeModelFlags( model_t *pModel, MDLHandle_t handle )
 //-----------------------------------------------------------------------------
 void CMDLCacheNotify::SetBoundsFromStudioHdr( model_t *pModel, MDLHandle_t handle )
 {
-	studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( handle );
+	studiohdr_t *pStudioHdr = nullptr; // g_pMDLCache->GetStudioHdr( handle );
 	VectorCopy( pStudioHdr->hull_min, pModel->mins );
 	VectorCopy( pStudioHdr->hull_max, pModel->maxs );
 	pModel->radius = 0.0f;
@@ -2780,7 +2780,7 @@ void CMDLCacheNotify::SetBoundsFromStudioHdr( model_t *pModel, MDLHandle_t handl
 //-----------------------------------------------------------------------------
 void CMDLCacheNotify::OnDataLoaded( MDLCacheDataType_t type, MDLHandle_t handle )
 {
-	model_t *pModel = ( model_t * )g_pMDLCache->GetUserData( handle );
+	model_t *pModel = nullptr; // ( model_t * )g_pMDLCache->GetUserData( handle );
 
 	// NOTE: A NULL model can occur for dependent MDLHandle_ts (like .ani files)
 	if ( !pModel )
@@ -2799,7 +2799,7 @@ void CMDLCacheNotify::OnDataLoaded( MDLCacheDataType_t type, MDLHandle_t handle 
 			SetBoundsFromStudioHdr( pModel, handle );
 
 			// Expand the model bounds to enclose the collision model (should be done in studiomdl)
-			vcollide_t *pCollide = g_pMDLCache->GetVCollide( handle );
+			vcollide_t *pCollide = nullptr; // g_pMDLCache->GetVCollide( handle );
 			if ( pCollide )
 			{
 				Vector mins, maxs;
@@ -2821,9 +2821,15 @@ void CMDLCacheNotify::OnDataUnloaded( MDLCacheDataType_t type, MDLHandle_t handl
 //-----------------------------------------------------------------------------
 // Hooks the cache notify into the MDL cache system
 //-----------------------------------------------------------------------------
-void ConnectMDLCacheNotify( ) { g_pMDLCache->SetCacheNotify( &s_MDLCacheNotify ); }
+void ConnectMDLCacheNotify( )
+{
+	// g_pMDLCache->SetCacheNotify( &s_MDLCacheNotify );
+}
 
-void DisconnectMDLCacheNotify( ) { g_pMDLCache->SetCacheNotify( NULL ); }
+void DisconnectMDLCacheNotify( )
+{
+	// g_pMDLCache->SetCacheNotify( NULL );
+}
 
 //-----------------------------------------------------------------------------
 // Initialize studiomdl state
@@ -2831,13 +2837,13 @@ void DisconnectMDLCacheNotify( ) { g_pMDLCache->SetCacheNotify( NULL ); }
 void InitStudioModelState( model_t *pModel )
 {
 	// Assert( pModel->type == mod_studio );
-
-	if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHDR ) )
-		s_MDLCacheNotify.OnDataLoaded( MDLCACHE_STUDIOHDR, pModel->studio );
-	if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHWDATA ) )
-		s_MDLCacheNotify.OnDataLoaded( MDLCACHE_STUDIOHWDATA, pModel->studio );
-	if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VCOLLIDE ) )
-		s_MDLCacheNotify.OnDataLoaded( MDLCACHE_VCOLLIDE, pModel->studio );
+	//
+	// if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHDR ) )
+	// 	s_MDLCacheNotify.OnDataLoaded( MDLCACHE_STUDIOHDR, pModel->studio );
+	// if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHWDATA ) )
+	// 	s_MDLCacheNotify.OnDataLoaded( MDLCACHE_STUDIOHWDATA, pModel->studio );
+	// if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VCOLLIDE ) )
+	// 	s_MDLCacheNotify.OnDataLoaded( MDLCACHE_VCOLLIDE, pModel->studio );
 }
 
 //-----------------------------------------------------------------------------
@@ -2931,18 +2937,18 @@ class CResourcePreloadModel : public CResourcePreload
 			pModel->nLoadFlags |= IModelLoader::FMODELLOADER_LOADED_BY_PRELOAD;
 
 			// setup the new entry for preload to operate
-			pModel->studio = g_pMDLCache->FindMDL( pModel->strName );
+//			pModel->studio = g_pMDLCache->FindMDL( pModel->strName );
 
 			// the model is not supposed to be in memory
 			// if this hits, the mdlcache is out of sync with the modelloder
 			// if this hits, the mdlcache has the model, but the modelloader doesn't think so
 			// if the refcounts go haywire, bad evil bugs will occur
-			Assert( g_pMDLCache->GetRef( pModel->studio ) == 1 );
+//			Assert( g_pMDLCache->GetRef( pModel->studio ) == 1 );
 
-			g_pMDLCache->SetUserData( pModel->studio, pModel );
+//			g_pMDLCache->SetUserData( pModel->studio, pModel );
 
 			// get it into the cache
-			g_pMDLCache->PreloadModel( pModel->studio );
+//			g_pMDLCache->PreloadModel( pModel->studio );
 
 			return true;
 		}
@@ -2987,9 +2993,9 @@ class CResourcePreloadModel : public CResourcePreload
 
 					// Models that have virtual models have to unload first to
 					// ensure they properly unreference their virtual models.
-					if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VIRTUALMODEL ) )
-						firstList.AddToTail( pModel );
-					else
+//					if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VIRTUALMODEL ) )
+//						firstList.AddToTail( pModel );
+//					 else
 						otherList.AddToTail( pModel );
 				}
 			}
@@ -2998,8 +3004,8 @@ class CResourcePreloadModel : public CResourcePreload
 		for ( int i = 0; i < firstList.Count( ); i++ ) g_ModelLoader.UnloadModel( firstList[ i ] );
 		for ( int i = 0; i < otherList.Count( ); i++ ) g_ModelLoader.UnloadModel( otherList[ i ] );
 
-		if ( !g_pQueuedLoader->IsSameMapLoading( ) )
-			g_pMDLCache->Flush( MDLCACHE_FLUSH_ANIMBLOCK );
+		// if ( !g_pQueuedLoader->IsSameMapLoading( ) )
+		// 	g_pMDLCache->Flush( MDLCACHE_FLUSH_ANIMBLOCK );
 	}
 
 	virtual void PurgeAll( )
@@ -3027,9 +3033,9 @@ class CResourcePreloadModel : public CResourcePreload
 
 				// Models that have virtual models have to unload first to
 				// ensure they properly unreference their virtual models.
-				if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VIRTUALMODEL ) )
-					firstList.AddToTail( pModel );
-				else
+				// if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_VIRTUALMODEL ) )
+				// 	firstList.AddToTail( pModel );
+				// else
 					otherList.AddToTail( pModel );
 			}
 		}
@@ -3037,7 +3043,7 @@ class CResourcePreloadModel : public CResourcePreload
 		for ( int i = 0; i < firstList.Count( ); i++ ) g_ModelLoader.UnloadModel( firstList[ i ] );
 		for ( int i = 0; i < otherList.Count( ); i++ ) g_ModelLoader.UnloadModel( otherList[ i ] );
 
-		g_pMDLCache->Flush( MDLCACHE_FLUSH_ANIMBLOCK );
+		// g_pMDLCache->Flush( MDLCACHE_FLUSH_ANIMBLOCK );
 	}
 
 	virtual void OnEndMapLoading( bool bAbort )
@@ -3243,7 +3249,7 @@ model_t *CModelLoader::LoadModel( model_t *mod, REFERENCETYPE *pReferencetype )
 	if ( mod->type == mod_studio && !( mod->nLoadFlags & FMODELLOADER_LOADED_BY_PRELOAD ) )
 	{
 		// in cache
-		Verify( g_pMDLCache->GetStudioHdr( mod->studio ) != 0 );
+		// Verify( g_pMDLCache->GetStudioHdr( mod->studio ) != 0 );
 		Assert( FMODELLOADER_LOADED & mod->nLoadFlags );
 
 		if ( bTouchAllData )
@@ -3278,7 +3284,7 @@ model_t *CModelLoader::LoadModel( model_t *mod, REFERENCETYPE *pReferencetype )
 	switch ( mod->type )
 	{
 		case mod_sprite: {
-			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 			double t1 = Plat_FloatTime( );
 			Sprite_LoadModel( mod );
@@ -3288,7 +3294,7 @@ model_t *CModelLoader::LoadModel( model_t *mod, REFERENCETYPE *pReferencetype )
 		break;
 
 		case mod_studio: {
-			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 			double t1 = Plat_FloatTime( );
 			Studio_LoadModel( mod, bTouchAllData );
@@ -3505,21 +3511,21 @@ void CModelLoader::ReloadFilesInList( IFileList *pFilesToReload )
 			// Flush out the model cache
 			// Don't flush vcollides since the vphysics system currently
 			// has no way of indicating they refer to vcollides
-			g_pMDLCache->Flush( pModel->studio, ( int )( MDLCACHE_FLUSH_ALL & ( ~MDLCACHE_FLUSH_VCOLLIDE ) ) );
+//			g_pMDLCache->Flush( pModel->studio, ( int )( MDLCACHE_FLUSH_ALL & ( ~MDLCACHE_FLUSH_VCOLLIDE ) ) );
 
-			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//			MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 			// Get the studiohdr into the cache
-			g_pMDLCache->GetStudioHdr( pModel->studio );
+//			g_pMDLCache->GetStudioHdr( pModel->studio );
 
 #ifndef _XBOX
 			// force the collision to load
-			g_pMDLCache->GetVCollide( pModel->studio );
+//			g_pMDLCache->GetVCollide( pModel->studio );
 #endif
 		}
-		else if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHWDATA ) )
+//		else if ( g_pMDLCache->IsDataLoaded( pModel->studio, MDLCACHE_STUDIOHWDATA ) )
 		{
-			studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
+//			studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
 // 			if ( pStudioHdr )
 // 			{
 // 				// Ok, we didn't have to do a full reload, but if any of our materials changed, flush out the studiohwdata because the
@@ -3558,8 +3564,8 @@ void CModelLoader::UnloadAllModels( bool bCheckReference )
 		{
 			if ( model->nLoadFlags & FMODELLOADER_REFERENCEMASK )
 			{
-				if ( model->type == mod_studio )
-					g_pMDLCache->MarkAsLoaded( model->studio );
+				if ( model->type == mod_studio ) {}
+//					g_pMDLCache->MarkAsLoaded( model->studio );
 				continue;
 			}
 		}
@@ -4545,7 +4551,7 @@ void CModelLoader::DumpVCollideStats( )
 			if ( pModel && pModel->type == mod_studio )
 			{
 				int  size   = 0;
-				bool loaded = g_pMDLCache->GetVCollideSize( pModel->studio, &size );
+				bool loaded = false; // g_pMDLCache->GetVCollideSize( pModel->studio, &size );
 				if ( loaded && size )
 				{
 					modelsize_t elem;
@@ -4620,14 +4626,14 @@ void CModelLoader::Studio_LoadModel( model_t *pModel, bool bTouchAllData )
 
 	if ( !bPreLoaded )
 	{
-		pModel->studio = g_pMDLCache->FindMDL( pModel->strName );
-		g_pMDLCache->SetUserData( pModel->studio, pModel );
+//		pModel->studio = g_pMDLCache->FindMDL( pModel->strName );
+//		g_pMDLCache->SetUserData( pModel->studio, pModel );
 
 		InitStudioModelState( pModel );
 	}
 
 	// Get the studiohdr into the cache
-	studiohdr_t *pStudioHdr = g_pMDLCache->GetStudioHdr( pModel->studio );
+	studiohdr_t *pStudioHdr = nullptr; // g_pMDLCache->GetStudioHdr( pModel->studio );
 	( void )pStudioHdr;
 
 	// a preloaded model alrady has its physics data resident
@@ -4636,7 +4642,7 @@ void CModelLoader::Studio_LoadModel( model_t *pModel, bool bTouchAllData )
 		// load the collision data now
 		bool   bSynchronous = bTouchAllData;
 		double t1	    = Plat_FloatTime( );
-		g_pMDLCache->GetVCollideEx( pModel->studio, bSynchronous );
+		// g_pMDLCache->GetVCollideEx( pModel->studio, bSynchronous );
 
 		double t2 = Plat_FloatTime( );
 		if ( bSynchronous )
@@ -4710,13 +4716,13 @@ void CModelLoader::Studio_UnloadModel( model_t *pModel )
 		pModel->nLoadFlags &= ~FMODELLOADER_REFERENCEMASK;
 	}
 
-#ifdef DBGFLAG_ASSERT
-	int nRef =
-#endif
-			g_pMDLCache->Release( pModel->studio );
+// #ifdef DBGFLAG_ASSERT
+// 	int nRef =
+// #endif
+// 			g_pMDLCache->Release( pModel->studio );
 
 	// the refcounts must be as expected, or evil latent bugs will occur
-	Assert( InEditMode( ) || ( nRef == 0 ) );
+	// Assert( InEditMode( ) || ( nRef == 0 ) );
 
 	if ( pModel->ppMaterials )
 	{
@@ -4829,7 +4835,7 @@ void CModelLoader::Map_LoadDisplacements( model_t *pModel, bool bRestoring )
 	Q_FileBase( pModel->strName, m_szLoadName, sizeof( m_szLoadName ) );
 	CMapLoadHelper::Init( pModel, m_szLoadName );
 
-	DispInfo_LoadDisplacements( pModel, bRestoring );
+//  	DispInfo_LoadDisplacements( pModel, bRestoring );
 
 	CMapLoadHelper::Shutdown( );
 }
@@ -5158,7 +5164,7 @@ void CModelLoader::UpdateDynamicModelLoadQueue( )
 
 				dyn.m_nLoadFlags &= ~( CDynamicModelInfo::QUEUED | CDynamicModelInfo::LOADING );
 
-				g_pMDLCache->LockStudioHdr( pModel->studio );
+//				g_pMDLCache->LockStudioHdr( pModel->studio );
 				dyn.m_nLoadFlags |= CDynamicModelInfo::CLIENTREADY;
 
 				dyn.m_uLastTouchedMS_Div256 = Plat_MSTime( ) >> 8;
@@ -5464,8 +5470,8 @@ void CModelLoader::InternalUpdateDynamicModels( bool bIgnoreTime )
 			}
 
 			// Unlock studiohdr_t
-			if ( dyn.m_nLoadFlags & CDynamicModelInfo::CLIENTREADY )
-				g_pMDLCache->UnlockStudioHdr( pModel->studio );
+			if ( dyn.m_nLoadFlags & CDynamicModelInfo::CLIENTREADY ){}
+//				g_pMDLCache->UnlockStudioHdr( pModel->studio );
 
 			// There ought to be a better way to plumb this through, but this should be ok...
 			if ( sv.GetDynamicModelsTable( ) )
@@ -5675,7 +5681,7 @@ CON_COMMAND_F( model_list, "Dump model list to file", FCVAR_CHEAT | FCVAR_DONTRE
 							continue;
 					}
 
-					studiohwdata_t *hwData = g_pMDLCache->GetHardwareData( model->studio );
+					studiohwdata_t *hwData = NULL; // g_pMDLCache->GetHardwareData( model->studio );
 					if ( hwData )
 					{
 						numMeshes    = hwData->m_NumStudioMeshes;

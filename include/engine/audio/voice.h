@@ -128,7 +128,7 @@ int Voice_AssignChannel(int nEntity, bool bProximity );
 int Voice_GetChannel(int nEntity);
 
 #if !defined( NO_VOICE )
-extern IVoiceTweak g_VoiceTweakAPI;
+// extern IVoiceTweak g_VoiceTweakAPI;
 extern bool g_bUsingSteamVoice;
 #endif
 

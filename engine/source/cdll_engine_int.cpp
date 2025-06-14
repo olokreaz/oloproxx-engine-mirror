@@ -11,13 +11,13 @@
 
 #include "client_pch.h"
 // #include "getintersectingsurfaces_struct.h"
-// #include "gl_model_private.h"
+#include "gl_model_private.h"
 // #include "surfinfo.h"
 #include "cdll_int.h"
 #include "vstdlib/random.h"
-// #include "cmodel_engine.h"
+ #include "cmodel_engine.h"
 // #include "tmessage.h"
-// #include "console.h"
+#include "console.h"
 // #include "snd_audio_source.h"
 // #include <vgui_controls/Controls.h>
 // #include <vgui/IInput.h>
@@ -30,10 +30,10 @@
 #include "client_class.h"
 #include "proto_version.h"
 // #include "gl_rsurf.h"
-// #include "server.h"
+#include "server.h"
 // #include "r_local.h"
 // #include "lightcache.h"
-// #include "gl_matsysiface.h"
+#include "gl_matsysiface.h"
 #include "materialsystem/imaterial.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "materialsystem/imaterialvar.h"
@@ -46,14 +46,14 @@
 // #include "testscriptmgr.h"
 // #include "r_areaportal.h"
 #include "host.h"
-// #include "host_cmd.h"
+#include "host_cmd.h"
 // #include "vox.h"
-// #include "iprediction.h"
-// #include "icliententitylist.h"
-// #include "eiface.h"
+#include "iprediction.h"
+#include "icliententitylist.h"
+#include "eiface.h"
 // #include "ivguicenterprint.h"
-// #include "engine/IClientLeafSystem.h"
-// #include "dt_recv_eng.h"
+#include "engine/IClientLeafSystem.h"
+#include "dt_recv_eng.h"
 // #include <vgui/IVGui.h>
 #include "sys_dll.h"
 // #include "vphysics_interface.h"
@@ -67,12 +67,12 @@
 // #include "demo.h"
 #include "appframework/ilaunchermgr.h"
 // #include "vgui_baseui_interface.h"
-// #include "LocalNetworkBackdoor.h"
+#include "LocalNetworkBackdoor.h"
 // #include "lightcache.h"
 // #include "vgui/ISystem.h"
 #include "ivideomode.h"
 // #include "icolorcorrectiontools.h"
-// #include "toolframework/itoolframework.h"
+#include "toolframework/itoolframework.h"
 // #include "engine/view_sharedv1.h"
 // #include "view.h"
 // #include "game/client/iclientrendertargets.h"
@@ -82,26 +82,27 @@
 // #include "iachievementmgr.h"
 // #include "profile.h"
 #include "cl_steamauth.h"
-// #include "download.h"
+#include "download.h"
 #include "replay/iclientreplay.h"
 // #include "demofile.h"
 #include "igame.h"
 // #include "iclientvirtualreality.h"
 // #include "sourcevr/isourcevirtualreality.h"
 // #include "cl_check_process.h"
-// #include "enginethreads.h"
+#include "enginethreads.h"
 
 #if defined( REPLAY_ENABLED )
 	#include "replay/replaylib.h"
 	#include "replay_internal.h"
 #endif
 
-// memdbgon must be the last include file in a .cpp file!!!
 #include "client.h"
+#include <toolframework/itoolframework.h>
 #include "sv_main.h"
+
+// memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#include <toolframework/itoolframework.h>
 
 //-----------------------------------------------------------------------------
 // forward declarations
@@ -110,7 +111,7 @@ IMaterial	 *BrushModel_GetLightingAndMaterial( const Vector &start, const Vector
 const char	 *Key_NameForBinding( const char *pBinding );
 void		  CL_GetBackgroundLevelName( char *pszBackgroundName, int bufSize, bool bMapName );
 CreateInterfaceFn g_ClientFactory = NULL;
-// extern CGlobalVars g_ServerGlobalVariables;
+extern CGlobalVars g_ServerGlobalVariables;
 
 //-----------------------------------------------------------------------------
 // globals
@@ -1428,9 +1429,9 @@ void CEngineClient::DisconnectInternal( void )
 //-----------------------------------------------------------------------------
 IBaseClientDLL *g_ClientDLL = NULL;
 // IClientVirtualReality	*g_pClientVR		 = NULL;
-// IPrediction		*g_pClientSidePrediction = NULL;
+IPrediction		*g_pClientSidePrediction = NULL;
 // IClientRenderTargets	*g_pClientRenderTargets	 = NULL;
-// IClientEntityList	*entitylist		 = NULL;
+IClientEntityList	*entitylist		 = NULL;
 // ICenterPrint		*centerprint		 = NULL;
 IClientLeafSystemEngine *clientleafsystem = NULL;
 bool			 g_bClientLeafSystemV1;

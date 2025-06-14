@@ -24,6 +24,7 @@
 #include "utlbuffer.h"
 #include "characterset.h"
 #include "tier1/fmtstr.h"
+#include "KeyValues.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -922,7 +923,7 @@ void CMapReslistGenerator::TrackDeletions( const char *fullPathFileName )
 	Q_strlower( test );
 
 	CUtlSymbol sym = m_DeletionList.Find( test );
-	if ( UTL_INVAL_SYMBOL != sym )
+	if ( UTL_INVAL_SYMBOL != ( UtlSymId_t )sym )
 	{
 		CUtlSymbol warningSymbol = m_DeletionListWarningsSymbols.AddString( test );
 

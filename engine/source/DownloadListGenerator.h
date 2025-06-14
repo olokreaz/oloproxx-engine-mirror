@@ -10,10 +10,10 @@
 #pragma once
 #endif
 
-#include "filesystem.h"
-#include "utlvector.h"
-#include "utlsymbol.h"
+#include "../../include/filesystem.h"
 #include "networkstringtable.h"
+#include "utlsymbol.h"
+#include "utlvector.h"
 
 #define DOWNLOADABLE_FILE_TABLENAME	"downloadables"
 #define MAX_DOWNLOADABLE_FILES 8192

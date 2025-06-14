@@ -86,7 +86,6 @@ static void	  posix_signal_handler( int i ) { siglongjmp( g_mark, -1 ); }
 
 #endif	  // POSIX
 
-IServerGameDLL *serverGameDLL;
 
 extern "C" void __cdecl FailSafe( unsigned int uStructuredExceptionCode, struct _EXCEPTION_POINTERS *pExceptionInfo )
 {
@@ -419,18 +418,18 @@ static FileFindHandle_t g_hfind = FILESYSTEM_INVALID_FIND_HANDLE;
 CSysModule *g_GameDLL = NULL;
 
 // Prototype of an global method function
-// typedef void( DLLEXPORT *PFN_GlobalMethod )( edict_t *pEntity );
+typedef void( DLLEXPORT *PFN_GlobalMethod )( edict_t *pEntity );
 
-// IServerGameDLL	*serverGameDLL		 = NULL;
-// int		 g_iServerGameDLLVersion = 0;
-// IServerGameEnts *serverGameEnts		 = NULL;
+IServerGameDLL	*serverGameDLL		 = NULL;
+int		 g_iServerGameDLLVersion = 0;
+IServerGameEnts *serverGameEnts		 = NULL;
 //
-// IServerGameClients *serverGameClients		= NULL;
-// int		    g_iServerGameClientsVersion = 0;	// This matches the number at the end of the interface name (so for "ServerGameClients004", this would be 4).
+IServerGameClients *serverGameClients		= NULL;
+int		    g_iServerGameClientsVersion = 0;	// This matches the number at the end of the interface name (so for "ServerGameClients004", this would be 4).
 //
 // IHLTVDirector *serverGameDirector = NULL;
 //
-// IServerGameTags *serverGameTags = NULL;
+IServerGameTags *serverGameTags = NULL;
 
 void Sys_InitArgv( char *lpCmdLine );
 void Sys_ShutdownArgv( void );
@@ -1238,33 +1237,33 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 			if ( serverGameDLL ) break;
 		}
 
-		// serverGameEnts = ( IServerGameEnts * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEENTS, NULL );
-		// if ( !serverGameEnts ) {
-		// 	ConMsg( "Could not get IServerGameEnts interface from library %s", szDllFilename );
-		// 	goto IgnoreThisDLL;
-		// }
+		serverGameEnts = ( IServerGameEnts * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEENTS, NULL );
+		if ( !serverGameEnts ) {
+			ConMsg( "Could not get IServerGameEnts interface from library %s", szDllFilename );
+			goto IgnoreThisDLL;
+		}
 
-		// serverGameClients = ( IServerGameClients * )g_ServerFactory( INTERFACEVERSION_SERVERGAMECLIENTS, NULL );
-		// if ( serverGameClients ) {
-		// 	g_iServerGameClientsVersion = 4;
-		// } else {
-		// 	// Try the previous version.
-		// 	const char *pINTERFACEVERSION_SERVERGAMECLIENTS_V3 = "ServerGameClients003";
-		// 	serverGameClients				   = ( IServerGameClients * )g_ServerFactory( pINTERFACEVERSION_SERVERGAMECLIENTS_V3, NULL );
-		// 	if ( serverGameClients ) {
-		// 		g_iServerGameClientsVersion = 3;
-		// 	} else {
-		// 		ConMsg( "Could not get IServerGameClients interface from library %s", szDllFilename );
-		// 		goto IgnoreThisDLL;
-		// 	}
-		// }
+		serverGameClients = ( IServerGameClients * )g_ServerFactory( INTERFACEVERSION_SERVERGAMECLIENTS, NULL );
+		if ( serverGameClients ) {
+			g_iServerGameClientsVersion = 4;
+		} else {
+			// Try the previous version.
+			const char *pINTERFACEVERSION_SERVERGAMECLIENTS_V3 = "ServerGameClients003";
+			serverGameClients				   = ( IServerGameClients * )g_ServerFactory( pINTERFACEVERSION_SERVERGAMECLIENTS_V3, NULL );
+			if ( serverGameClients ) {
+				g_iServerGameClientsVersion = 3;
+			} else {
+				ConMsg( "Could not get IServerGameClients interface from library %s", szDllFilename );
+				goto IgnoreThisDLL;
+			}
+		}
 		// serverGameDirector = ( IHLTVDirector * )g_ServerFactory( INTERFACEVERSION_HLTVDIRECTOR, NULL );
 		// if ( !serverGameDirector ) {
 		// 	ConMsg( "Could not get IHLTVDirector interface from library %s", szDllFilename );
 		// 	// this is not a critical
 		// }
 		//
-		// serverGameTags = ( IServerGameTags * )g_ServerFactory( INTERFACEVERSION_SERVERGAMETAGS, NULL );
+		serverGameTags = ( IServerGameTags * )g_ServerFactory( INTERFACEVERSION_SERVERGAMETAGS, NULL );
 		// // Possible that this is NULL - optional interface
 	} else {
 		ConMsg( "Could not find factory interface in library %s", szDllFilename );
@@ -1614,23 +1613,23 @@ CON_COMMAND( star_memory, "Dump memory stats" )
 #endif
 }
 
-void SeedRandomNumberGenerator( bool random_invariant )
-{
-	if ( !random_invariant ) {
-		long iSeed;
-		g_pVCR->Hook_Time( &iSeed );
-		float	   flAppTime = Plat_FloatTime( );
-		ThreadId_t threadId  = ThreadGetCurrentId( );
-
-		iSeed ^= ( *( ( int * )&flAppTime ) );
-		iSeed ^= threadId;
-
-		RandomSeed( iSeed );
-	} else {
-		// Make those random numbers the same every time!
-		RandomSeed( 0 );
-	}
-}
+// void SeedRandomNumberGenerator( bool random_invariant )
+// {
+// 	if ( !random_invariant ) {
+// 		long iSeed;
+// 		g_pVCR->Hook_Time( &iSeed );
+// 		float	   flAppTime = Plat_FloatTime( );
+// 		ThreadId_t threadId  = ThreadGetCurrentId( );
+//
+// 		iSeed ^= ( *( ( int * )&flAppTime ) );
+// 		iSeed ^= threadId;
+//
+// 		RandomSeed( iSeed );
+// 	} else {
+// 		// Make those random numbers the same every time!
+// 		RandomSeed( 0 );
+// 	}
+// }
 
 static bool s_bAllow3DNow = true;
 static bool s_bAllowSSE2  = true;

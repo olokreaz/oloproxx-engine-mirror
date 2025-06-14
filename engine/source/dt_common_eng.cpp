@@ -13,12 +13,9 @@
 #include "server.h"
 #include "server_class.h"
 #include "eiface.h"
-#include "demo.h"
 #include "sv_packedentities.h"
 
-#ifndef DEDICATED
 #include "renamed_recvtable_compat.h"
-#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"

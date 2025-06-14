@@ -7,10 +7,11 @@
 //===========================================================================//
 
 #include "sv_main.h"
-#include "PlayerState.h"
+#include "DownloadListGenerator.h"
 #include "GameEventManager.h"
 #include "KeyValues.h"
 #include "LocalNetworkBackdoor.h"
+#include "PlayerState.h"
 #include "SourceAppInfo.h"
 #include "checksum_crc.h"
 #include "cl_rcon.h"
@@ -20,13 +21,13 @@
 #include "console.h"
 #include "cvar.h"
 #include "datamap.h"
-#include "iserverentity.h"
 #include "enginethreads.h"
 #include "filesystem/IQueuedLoader.h"
 #include "filesystem_engine.h"
 #include "host.h"
 #include "host_cmd.h"
 #include "host_state.h"
+#include "iserverentity.h"
 #include "keys.h"
 #include "networkstringtable.h"
 #include "networkstringtableserver.h"
@@ -44,7 +45,6 @@
 #include "vstdlib/jobthread.h"
 #include "vstdlib/random.h"
 #include "world.h"
-#include "DownloadListGenerator.h"
 
 #include "tier0/memalloc.h"
 
@@ -254,6 +254,7 @@ void OnTVEnablehanged( IConVar *pConVar, const char *pOldString, float flOldValu
 ConVar tv_enable( "tv_enable", "0", FCVAR_NOTIFY, "Activates SourceTV on server.", OnTVEnablehanged );
 
 extern ConVar *sv_noclipduringpause;
+ConVar *sv_noclipduringpause; // TODO потом удалить
 
 static bool s_bForceSend = false;
 
@@ -1136,7 +1137,7 @@ void SV_StartSound ( IRecipientFilter& filter, edict_t *pSoundEmittingEntity, in
 	{
 		sound.bIsSentence = true;
 		sound.nSoundNum = Q_atoi( PSkipSoundChars(pSample) );
-		if ( sound.nSoundNum >= VOX_SentenceCount() )
+		if ( sound.nSoundNum >= /*VOX_SentenceCount()*/ 0)
 		{
 			ConMsg("SV_StartSound: invalid sentence number: %s", PSkipSoundChars(pSample));
 			return;
@@ -2474,14 +2475,9 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 	if ( g_FlushMemoryOnNextServer )
 	{
 		g_FlushMemoryOnNextServer = false;
-		if ( IsX360() )
-		{
-			g_pQueuedLoader->PurgeAll();
-		}
 //		g_pDataCache->Flush();
 		g_pMaterialSystem->CompactMemory();
 		g_pFileSystem->AsyncFinishAll();
-#if !defined( SWDS )
 		extern CThreadMutex g_SndMutex;
 		g_SndMutex.Lock();
 		g_pFileSystem->AsyncSuspend();
@@ -2490,12 +2486,11 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 		g_pThreadPool->ResumeExecution();
 		g_pFileSystem->AsyncResume();
 		g_SndMutex.Unlock();
-#endif // SWDS
 	}
 
 	// Preload any necessary data from the xzps:
 	g_pFileSystem->SetupPreloadData();
-	g_pMDLCache->InitPreloadData( false );
+//	g_pMDLCache->InitPreloadData( false );
 
 	// Allocate server memory
 	max_edicts = MAX_EDICTS;
@@ -2642,7 +2637,7 @@ bool CGameServer::SpawnServer( const char *szMapName, const char *szMapFile, con
 
 	// Clear world interaction links
 	// Loads and inserts static props
-	SV_ClearWorld();
+	// SV_ClearWorld();
 
 	//
 	// load the rest of the entities
@@ -2741,19 +2736,6 @@ bool SV_IsSimulating( void )
 	if ( sv.IsPaused() )
 		return false;
 
-#ifndef SWDS
-	// Don't simulate in single player if console is down or the bug UI is active and we're in a game 
-	if ( !sv.IsMultiplayer() )
-	{
-		// if ( g_LostVideoMemory )
-		// 	return false;
-
-		// Don't simulate in single player if console is down or the bug UI is active and we're in a game 
-		if ( cl.IsActive() && ( Con_IsVisible()/* || EngineVGui()->ShouldPause()*/ ) )
-			return false;
-	}
-#endif //SWDS
-	
 	return true;
 }
 

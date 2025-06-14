@@ -24,7 +24,7 @@
 #include <WinInet.h>
 #endif
 
-#include <assert.h>
+#include <cassert>
 
 #include "download.h"
 #include "tier0/platform.h"
@@ -37,11 +37,11 @@
 #include "filesystem.h"
 #include "filesystem_engine.h"
 #include "server.h"
-#include "vgui_baseui_interface.h"
+// #include "vgui_baseui_interface.h"
 #include "tier0/vcrmode.h"
 #include "cdll_engine_int.h"
 
-#include "../utils/bzip2/bzlib.h"
+#include "bzlib.h"
 
 #if defined( _X360 )
 #include "xbox/xbox_win32stubs.h"
@@ -980,7 +980,7 @@ void CDownloadManager::UpdateProgressBar()
 
 #ifndef DEDICATED
 	_snwprintf( filenameBuf, 256, L"Downloading %hs", m_activeRequest->gamePath );
-	EngineVGui()->UpdateCustomProgressBar( progress, filenameBuf );
+	// EngineVGui()->UpdateCustomProgressBar( progress, filenameBuf );
 #endif
 }
 

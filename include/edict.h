@@ -347,11 +347,11 @@ public:
 	float freetime;
 };
 
-// inline ICollideable *edict_t::GetCollideable( )
-// {
-// 	IServerEntity *pEnt = GetIServerEntity( );
-// 	if ( pEnt ) return pEnt->GetCollideable( );
-// 	else return NULL;
-// }
+inline ICollideable *edict_t::GetCollideable( )
+{
+	IServerEntity *pEnt = GetIServerEntity( );
+	if ( pEnt ) return pEnt->GetCollideable( );
+	else return NULL;
+}
 
 #endif	  // EDICT_H

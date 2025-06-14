@@ -59,7 +59,7 @@
 // 	// #include "con_nprint.h"
 // #endif
  #include "DownloadListGenerator.h"
- #include "GameEventManager.h"
+#include "GameEventManager.h"
  #include "MapReslistGenerator.h"
 // #include "bitbuf_errorhandler.h"
 #include "cdll_engine_int.h"

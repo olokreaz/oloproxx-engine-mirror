@@ -1,28 +1,40 @@
-//========= Copyright Valve Corporation, All rights reserved. ============//
+//    Copyright 2025 olokreZ ( Долгополов Василий Васильевич | Dolgopolov Vasily Vasilievich )
 //
-// Purpose: 
+//    Licensed under the Apache License, Version 2.0 (the "License");
+//    you may not use this file except in compliance with the License.
+//    You may obtain a copy of the License at
 //
-//=============================================================================//
+//        http://www.apache.org/licenses/LICENSE-2.0
+//
+//    Unless required by applicable law or agreed to in writing, software
+//    distributed under the License is distributed on an "AS IS" BASIS,
+//    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//    See the License for the specific language governing permissions and
+//    limitations under the License.
 
-#include "mathlib/vector.h"
 #include "DownloadListGenerator.h"
 #include "filesystem.h"
-#include "filesystem_engine.h"
-#include "sys.h"
+#include "mathlib/vector.h"
+#include "icommandline.h"
+#include "strtools.h"
+#include "KeyValues.h"
+#include "checksum_engine.h"
 #include "cmd.h"
 #include "common.h"
+#include "convar.h"
+#include "filesystem_engine.h"
 #include "quakedef.h"
+#include "sys.h"
 #include "vengineserver_impl.h"
-#include "tier1/strtools.h"
-#include "tier0/icommandline.h"
-#include "checksum_engine.h"
+#include <dbg.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <tier0/dbg.h>
+#include "DownloadListGenerator.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "tier0/memdbgon.h"
+
+#include "memdbgon.h"
 
 CDownloadListGenerator g_DownloadListGenerator;
 CDownloadListGenerator &DownloadListGenerator()

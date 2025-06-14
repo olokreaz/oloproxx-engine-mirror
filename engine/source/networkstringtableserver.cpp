@@ -16,7 +16,6 @@
 #include "utlrbtree.h"
 #include "host.h"
 #include "LocalNetworkBackdoor.h"
-#include "demo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -27,10 +26,9 @@ CNetworkStringTableContainer *networkStringTableContainerServer = &s_NetworkStri
 // Expose interface
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CNetworkStringTableContainerServer, INetworkStringTableContainer, INTERFACENAME_NETWORKSTRINGTABLESERVER, s_NetworkStringTableServer );
 
-#ifdef SHARED_NET_STRING_TABLES
-	// Expose same interface to client .dll as client string tables
-	EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CNetworkStringTableContainer, INetworkStringTableContainer, INTERFACENAME_NETWORKSTRINGTABLECLIENT, s_NetworkStringTableServer );
-#endif
+// Expose same interface to client .dll as client string tables
+EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CNetworkStringTableContainer, INetworkStringTableContainer, INTERFACENAME_NETWORKSTRINGTABLECLIENT, s_NetworkStringTableServer );
+
 
 //-----------------------------------------------------------------------------
 // Purpose: 

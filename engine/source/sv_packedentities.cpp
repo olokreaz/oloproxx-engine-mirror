@@ -36,7 +36,7 @@
 #include "vstdlib/jobthread.h"
 
 // #ifdef SWDS
-IClientEntityList *entitylist = NULL;
+// IClientEntityList *entitylist = NULL;
 // #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -465,7 +465,7 @@ void SV_ComputeClientPacks(
 {
 	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s", __FUNCTION__ );
 
-	MDLCACHE_CRITICAL_SECTION_(g_pMDLCache);
+//	MDLCACHE_CRITICAL_SECTION_(g_pMDLCache);
 	// Do some setup for each client
 	{
 		VPROF_BUDGET_FLAGS( "SV_ComputeClientPacks", "CheckTransmit", BUDGETFLAG_SERVER );

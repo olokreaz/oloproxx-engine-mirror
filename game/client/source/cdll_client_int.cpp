@@ -82,39 +82,16 @@ IInputSystem *inputsystem = NULL;
 // IGameSystem *ToolFrameworkClientSystem( );
 
 // Engine player info, no game related infos here
-// datamap_t			  player_info_s::m_DataMap = { 0, 0, "player_info_s", 0 };
-// datamap_t			 *player_info_s::GetBaseMap( ) { return 0; }
-// template< typename T > datamap_t *DataMapInit( T * );
-// template<> datamap_t		 *DataMapInit< player_info_s >( player_info_s * );
-// namespace player_info_s_DataDescInit {
-// 	datamap_t *g_DataMapHolder = DataMapInit( ( player_info_s * )0 );
-// }
-// template<> datamap_t *DataMapInit< player_info_s >( player_info_s * )
-// {
-// 	typedef player_info_s		    classNameTypedef;
-// 	static CDatadescGeneratedNameHolder nameHolder( "player_info_s" );
-// 	player_info_s::m_DataMap.baseMap    = player_info_s::GetBaseMap( );
-// 	static typedescription_t dataDesc[] = {
-// 		{ FIELD_VOID, 0, { 0, 0 }, 0, 0, 0, 0, 0, 0 },
-// 		{ FIELD_CHARACTER, "name", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->name ) ), 0 }, 32, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->name ), 0, 0, 0 },
-// 		{ FIELD_INTEGER, "userID", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->userID ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->userID ), 0, 0, 0 },
-// 		{ FIELD_CHARACTER, "guid", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->guid ) ), 0 }, 32 + 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->guid ), 0, 0, 0 },
-// 		{ FIELD_INTEGER, "friendsID", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->friendsID ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->friendsID ), 0, 0, 0 },
-// 		{ FIELD_CHARACTER, "friendsName", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->friendsName ) ), 0 }, 32, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->friendsName ), 0, 0, 0 },
-// 		{ FIELD_BOOLEAN, "fakeplayer", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->fakeplayer ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->fakeplayer ), 0, 0, 0 },
-// 		{ FIELD_BOOLEAN, "ishltv", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->ishltv ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->ishltv ), 0, 0, 0 },
-// 		{ FIELD_INTEGER, "customFiles", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->customFiles ) ), 0 }, 4, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->customFiles ), 0, 0, 0 },
-// 		{ FIELD_INTEGER, "filesDownloaded", { ( ( int )( intp ) & ( ( ( classNameTypedef * )0 )->filesDownloaded ) ), 0 }, 1, 0x0002, 0, 0, 0, 0, sizeof( ( ( classNameTypedef * )0 )->filesDownloaded ), 0, 0, 0 },
-// 	};
-// 	if ( sizeof( dataDesc ) > sizeof( dataDesc[ 0 ] ) ) {
-// 		classNameTypedef::m_DataMap.dataNumFields = ( sizeof( dataDesc ) / sizeof( ( dataDesc )[ 0 ] ) ) - 1;
-// 		classNameTypedef::m_DataMap.dataDesc	  = &dataDesc[ 1 ];
-// 	} else {
-// 		classNameTypedef::m_DataMap.dataNumFields = 1;
-// 		classNameTypedef::m_DataMap.dataDesc	  = dataDesc;
-// 	}
-// 	return &classNameTypedef::m_DataMap;
-// }
+BEGIN_BYTESWAP_DATADESC( player_info_s )
+	DEFINE_ARRAY( name, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ),
+	DEFINE_FIELD( userID, FIELD_INTEGER ),
+	DEFINE_ARRAY( guid, FIELD_CHARACTER, SIGNED_GUID_LEN + 1 ),
+	DEFINE_FIELD( friendsID, FIELD_INTEGER ),
+	DEFINE_ARRAY( friendsName, FIELD_CHARACTER, MAX_PLAYER_NAME_LENGTH ),
+	DEFINE_FIELD( fakeplayer, FIELD_BOOLEAN ),
+	DEFINE_ARRAY( customFiles, FIELD_INTEGER, MAX_CUSTOM_FILES ),
+	DEFINE_FIELD( filesDownloaded, FIELD_INTEGER ),
+END_BYTESWAP_DATADESC()
 
 static bool g_bRequestCacheUsedMaterials = false;
 void	    RequestCacheUsedMaterials( ) { g_bRequestCacheUsedMaterials = true; }

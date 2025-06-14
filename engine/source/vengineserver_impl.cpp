@@ -13,44 +13,45 @@
 #include "vox.h"
 #include "sound.h"
 #include "gl_model_private.h"
-#include "host_saverestore.h"
+// #include "host_saverestore.h"
 #include "world.h"
-#include "l_studio.h"
+// #include "l_studio.h"
 #include "decal.h"
 #include "sys_dll.h"
 #include "sv_log.h"
 #include "sv_main.h"
 #include "tier1/strtools.h"
 #include "collisionutils.h"
-#include "staticpropmgr.h"
+// #include "staticpropmgr.h"
 #include "string_t.h"
 #include "vstdlib/random.h"
 #include "EngineSoundInternal.h"
 #include "dt_send_eng.h"
 #include "PlayerState.h"
 #include "irecipientfilter.h"
-#include "sv_user.h"
+// #include "sv_user.h"
 #include "server_class.h"
 #include "cdll_engine_int.h"
 #include "enginesingleuserfilter.h"
-#include "ispatialpartitioninternal.h"
-#include "con_nprint.h"
-#include "tmessage.h"
-#include "iscratchpad3d.h"
+// #include "ispatialpartitioninternal.h"
+// #include "con_nprint.h"
+// #include "tmessage.h"
+// #include "iscratchpad3d.h"
 #include "pr_edict.h"
 #include "networkstringtableserver.h"
 #include "networkstringtable.h"
 #include "LocalNetworkBackdoor.h"
-#include "host_phonehome.h"
-#include "matchmaking.h"
+// #include "host_phonehome.h"
+// #include "matchmaking.h"
 #include "sv_plugin.h"
 #include "sv_steamauth.h"
-#include "replay_internal.h"
-#include "replayserver.h"
+// #include "replay_internal.h"
+// #include "replayserver.h"
 #include "replay/iserverengine.h"
 #include "vcrmode.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "ICollideable.h"
 #include "tier0/memdbgon.h"
 
 #define MAX_MESSAGE_SIZE	2500
@@ -272,6 +273,10 @@ static bool ValidCmd( const char *pCmd )
 class CVEngineServer : public IVEngineServer
 {
 public:
+	void EmitAmbientSound( int entindex, const Vector &pos, const char *samp, float vol, int fFlags, int pitch, float delay ) override {}
+	void BuildEntityClusterList( edict_t *pEdict ) override {}
+	void SolidMoved( edict_t *pSolidEnt, const Vector *pPrevAbsOrigin, bool testSurroundingBoundsOnly ) override {}
+	void CleanUpEntityClusterList( void *pPVSInfo ) override {}
 
 	virtual void ChangeLevel( const char* s1, const char* s2)
 	{
@@ -435,7 +440,7 @@ public:
 
 	virtual bool IsInternalBuild( void )
 	{
-		return !phonehome->IsExternalBuild();
+		return true;
 	}
 
 	//-----------------------------------------------------------------------------
@@ -447,7 +452,7 @@ public:
 		// UNDONE:  Set up preload flag
 		
 		// UNDONE: Send this data to the client to support multiple sentence files
-		VOX_ReadSentenceFile( s );
+//		VOX_ReadSentenceFile( s );
 		
 		return 0;
 	}
@@ -750,20 +755,13 @@ public:
 		}
 	}
 	
-	virtual void		*SaveAllocMemory( size_t num, size_t size )
+	virtual void *SaveAllocMemory( size_t num, size_t size )
 	{
-#ifndef SWDS
-		return ::SaveAllocMemory(num, size);
-#else
 		return NULL;
-#endif
 	}
 	
-	virtual void		SaveFreeMemory( void *pSaveMem )
+	virtual void SaveFreeMemory( void *pSaveMem )
 	{
-#ifndef SWDS
-		::SaveFreeMemory(pSaveMem);
-#endif
 	}
 	
 	/*
@@ -802,7 +800,7 @@ public:
 		{
 			sound.bIsSentence = true;
 			sound.nSoundNum = Q_atoi( PSkipSoundChars(samp) );
-			if ( sound.nSoundNum >= VOX_SentenceCount() )
+			if ( sound.nSoundNum >=/* VOX_SentenceCount()*/ 0 )
 			{
 				ConMsg("EmitAmbientSound: invalid sentence number: %s", PSkipSoundChars(samp));
 				return;
@@ -812,7 +810,7 @@ public:
 		{
 			// check to see if samp was properly precached
 			sound.bIsSentence = false;
-			sound.nSoundNum = SV_SoundIndex( samp );
+			sound.nSoundNum = sv.LookupSoundIndex( samp );
 			if (sound.nSoundNum <= 0)
 			{
 				ConMsg ("EmitAmbientSound:  sound not precached: %s\n", samp);
@@ -890,7 +888,7 @@ public:
 		
 		Assert( nameLen > 0 );
 		
-		return VOX_GroupPick( groupIndex, name, nameLen );
+		return 0; // VOX_GroupPick( groupIndex, name, nameLen );
 	}
 	
 	
@@ -903,7 +901,7 @@ public:
 		
 		Assert( nameLen > 0 );
 		
-		return VOX_GroupPickSequential( groupIndex, name, nameLen, sentenceIndex, reset );
+		return 0; // VOX_GroupPickSequential( groupIndex, name, nameLen, sentenceIndex, reset );
 	}
 	
 	virtual int SentenceIndexFromName( const char *pSentenceName )
@@ -915,14 +913,14 @@ public:
 		
 		int sentenceIndex = -1;
 		
-		VOX_LookupString( pSentenceName, &sentenceIndex );
+		// VOX_LookupString( pSentenceName, &sentenceIndex );
 		
 		return sentenceIndex;
 	}
 	
 	virtual const char *SentenceNameFromIndex( int sentenceIndex )
 	{
-		return VOX_SentenceNameFromIndex( sentenceIndex );
+		return 0; // VOX_SentenceNameFromIndex( sentenceIndex );
 	}
 	
 	
@@ -933,18 +931,18 @@ public:
 			Sys_Error( "SentenceGroupIndexFromName with NULL pGroupName\n" );
 		}
 		
-		return VOX_GroupIndexFromName( pGroupName );
+		return 0; // VOX_GroupIndexFromName( pGroupName );
 	}
 	
 	virtual const char *SentenceGroupNameFromIndex( int groupIndex )
 	{
-		return VOX_GroupNameFromIndex( groupIndex );
+		return 0; // VOX_GroupNameFromIndex( groupIndex );
 	}
 	
 	
 	virtual float SentenceLength( int sentenceIndex )
 	{
-		return VOX_SentenceLength( sentenceIndex );
+		return 0; // VOX_SentenceLength( sentenceIndex );
 	}
 	//-----------------------------------------------------------------------------
 	
@@ -1281,7 +1279,8 @@ public:
 		Q_vsnprintf(text, sizeof( text ), fmt, argptr);
 		va_end (argptr);
 
-		::Con_NPrintf( pos, "%s", text );
+		Msg( "%s", text );
+		// ::Con_NPrintf( pos, "%s", text );
 	}
 
 	void Con_NXPrintf( const struct con_nprint_s *info, const char *fmt, ... )
@@ -1295,7 +1294,8 @@ public:
 		Q_vsnprintf(text, sizeof( text ), fmt, argptr);
 		va_end (argptr);
 
-		::Con_NXPrintf( info, "%s", text );
+		Msg( "%s", text );
+		// ::Con_NXPrintf( info, "%s", text );
 	}
 #endif
 
@@ -1428,28 +1428,28 @@ public:
 
 	virtual void		DrawMapToScratchPad( IScratchPad3D *pPad, unsigned long iFlags )
 	{
-		worldbrushdata_t *pData = host_state.worldmodel->brush.pShared;
-		if ( !pData )
-			return;
-
-		SurfaceHandle_t surfID = SurfaceHandleFromIndex( host_state.worldmodel->brush.firstmodelsurface, pData );
-		for (int i=0; i< host_state.worldmodel->brush.nummodelsurfaces; ++i, ++surfID)
-		{
-			// Don't bother with nodraw surfaces
-			if( MSurf_Flags( surfID ) & SURFDRAW_NODRAW )
-				continue;
-
-			CSPVertList vertList;
-			for ( int iVert=0; iVert < MSurf_VertCount( surfID ); iVert++ )
-			{
-				int iWorldVert = pData->vertindices[surfID->firstvertindex + iVert];
-				const Vector &vPos = pData->vertexes[iWorldVert].position;
-
-				vertList.m_Verts.AddToTail( CSPVert( vPos ) );
-			}
-
-			pPad->DrawPolygon( vertList );
-		}
+		// worldbrushdata_t *pData = host_state.worldmodel->brush.pShared;
+		// if ( !pData )
+		// 	return;
+		//
+		// SurfaceHandle_t surfID = SurfaceHandleFromIndex( host_state.worldmodel->brush.firstmodelsurface, pData );
+		// for (int i=0; i< host_state.worldmodel->brush.nummodelsurfaces; ++i, ++surfID)
+		// {
+		// 	// Don't bother with nodraw surfaces
+		// 	if( MSurf_Flags( surfID ) & SURFDRAW_NODRAW )
+		// 		continue;
+		//
+		// 	CSPVertList vertList;
+		// 	for ( int iVert=0; iVert < MSurf_VertCount( surfID ); iVert++ )
+		// 	{
+		// 		int iWorldVert = pData->vertindices[surfID->firstvertindex + iVert];
+		// 		const Vector &vPos = pData->vertexes[iWorldVert].position;
+		//
+		// 		vertList.m_Verts.AddToTail( CSPVert( vPos ) );
+		// 	}
+		//
+		// 	pPad->DrawPolygon( vertList );
+		// }
 	}
 
 	const CBitVec<MAX_EDICTS>* GetEntityTransmitBitsForClient( int iClientIndex )
@@ -1510,20 +1510,12 @@ public:
 	// Name of most recently load .sav file
 	virtual char const *GetMostRecentlyLoadedFileName()
 	{
-#if !defined( SWDS )
-		return saverestore->GetMostRecentlyLoadedFileName();
-#else
 		return "";
-#endif
 	}
 
 	virtual char const *GetSaveFileName()
 	{
-#if !defined( SWDS )
-		return saverestore->GetSaveFileName();
-#else
 		return "";
-#endif
 	}
 
 	// Tells the engine we can immdiately re-use all edict indices
@@ -1535,16 +1527,16 @@ public:
 			
 	virtual void MultiplayerEndGame()
 	{
-#if !defined( SWDS )
-		g_pMatchmaking->EndGame();
-#endif
+// #if !defined( SWDS )
+// 		g_pMatchmaking->EndGame();
+// #endif
 	}
 
 	virtual void ChangeTeam( const char *pTeamName )
 	{
-#if !defined( SWDS )
-		g_pMatchmaking->ChangeTeam( pTeamName );
-#endif
+// #if !defined( SWDS )
+// 		g_pMatchmaking->ChangeTeam( pTeamName );
+// #endif
 	}
 
 	virtual void SetAchievementMgr( IAchievementMgr *pAchievementMgr )
@@ -1664,7 +1656,8 @@ public:
 
 	virtual IReplaySystem *GetReplay()
 	{
-		return g_pReplay;
+		// return g_pReplay;
+		return NULL;
 	}
 
 	virtual int GetClusterCount()
@@ -1751,8 +1744,15 @@ private:
 	virtual void SolidMoved( edict_t *pSolidEnt, ICollideable *pSolidCollide, const Vector* pPrevAbsOrigin, bool accurateBboxTriggerChecks );
 	virtual void TriggerMoved( edict_t *pTriggerEnt, bool accurateBboxTriggerChecks );
 
-	virtual ISpatialPartition *CreateSpatialPartition( const Vector& worldmin, const Vector& worldmax ) { return ::CreateSpatialPartition( worldmin, worldmax );	}
-	virtual void 		DestroySpatialPartition( ISpatialPartition *pPartition )						{ ::DestroySpatialPartition( pPartition );					}
+	virtual ISpatialPartition *CreateSpatialPartition( const Vector& worldmin, const Vector& worldmax )
+	{
+		// return ::CreateSpatialPartition( worldmin, worldmax );
+		return NULL;
+	}
+	virtual void 		DestroySpatialPartition( ISpatialPartition *pPartition )
+	{
+		// ::DestroySpatialPartition( pPartition );
+	}
 };
 
 // Backwards-compat shim that inherits newest then provides overrides for the legacy behavior
@@ -1773,10 +1773,10 @@ class CVEngineServer22 : public CVEngineServer
 // Expose CVEngineServer to the game DLL.
 //-----------------------------------------------------------------------------
 static CVEngineServer   g_VEngineServer;
-static CVEngineServer22 g_VEngineServer22;
+// static CVEngineServer22 g_VEngineServer22;
 // INTERFACEVERSION_VENGINESERVER_VERSION_21 is compatible with 22 latest since we only added virtuals to the end, so expose that as well.
-EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVEngineServer, IVEngineServer021, INTERFACEVERSION_VENGINESERVER_VERSION_21, g_VEngineServer22 );
-EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVEngineServer, IVEngineServer022, INTERFACEVERSION_VENGINESERVER_VERSION_22, g_VEngineServer22 );
+// EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVEngineServer, IVEngineServer021, INTERFACEVERSION_VENGINESERVER_VERSION_21, g_VEngineServer22 );
+// EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVEngineServer, IVEngineServer022, INTERFACEVERSION_VENGINESERVER_VERSION_22, g_VEngineServer22 );
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CVEngineServer, IVEngineServer, INTERFACEVERSION_VENGINESERVER, g_VEngineServer );
 
 // When bumping the version to this interface, check that our assumption is still valid and expose the older version in the same way
@@ -1878,7 +1878,8 @@ bool CVEngineServer::GetAreaPortalPlane( Vector const &vViewOrigin, int portalKe
 
 client_textmessage_t *CVEngineServer::TextMessageGet( const char *pName )
 {
-	return ::TextMessageGet( pName );
+	// return ::TextMessageGet( pName );
+	return NULL;
 }
 
 void CVEngineServer::LogPrint(const char * msg)
@@ -1889,32 +1890,29 @@ void CVEngineServer::LogPrint(const char * msg)
 // HACKHACK: Save/restore wrapper - Move this to a different interface
 bool CVEngineServer::LoadGameState( char const *pMapName, bool createPlayers )
 {
-#ifndef SWDS
-	return saverestore->LoadGameState( pMapName, createPlayers ) != 0;
-#else
+
 	return 0;
-#endif
 }
 
 void CVEngineServer::LoadAdjacentEnts( const char *pOldLevel, const char *pLandmarkName )
 {
-#ifndef SWDS
-	saverestore->LoadAdjacentEnts( pOldLevel, pLandmarkName );
-#endif
+// #ifndef SWDS
+// 	saverestore->LoadAdjacentEnts( pOldLevel, pLandmarkName );
+// #endif
 }
 
 void CVEngineServer::ClearSaveDir()
 {
-#ifndef SWDS
-	saverestore->ClearSaveDir();
-#endif
+// #ifndef SWDS
+// 	saverestore->ClearSaveDir();
+// #endif
 }
 
 void CVEngineServer::ClearSaveDirAfterClientLoad()
 {
-#ifndef SWDS
-	saverestore->RequestClearSaveDir();
-#endif
+// #ifndef SWDS
+// 	saverestore->RequestClearSaveDir();
+// #endif
 }
 
 
@@ -2086,12 +2084,12 @@ void CVEngineServer::CleanUpEntityClusterList( PVSInfo_t *pPVSInfo )
 //-----------------------------------------------------------------------------
 void CVEngineServer::SolidMoved( edict_t *pSolidEnt, ICollideable *pSolidCollide, const Vector* pPrevAbsOrigin, bool accurateBboxTriggerChecks )
 {
-	SV_SolidMoved( pSolidEnt, pSolidCollide, pPrevAbsOrigin, accurateBboxTriggerChecks );
+	// SV_SolidMoved( pSolidEnt, pSolidCollide, pPrevAbsOrigin, accurateBboxTriggerChecks );
 }
 
 void CVEngineServer::TriggerMoved( edict_t *pTriggerEnt, bool accurateBboxTriggerChecks )
 {
-	SV_TriggerMoved( pTriggerEnt, accurateBboxTriggerChecks );
+	// SV_TriggerMoved( pTriggerEnt, accurateBboxTriggerChecks );
 }
 
 

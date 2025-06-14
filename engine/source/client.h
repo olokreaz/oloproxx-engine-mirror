@@ -16,21 +16,21 @@
 		#pragma once
 	#endif
 
+	#include "baseclient.h"
+	#include "baseclientstate.h"
+	#include "clientframe.h"
+	#include "event_system.h"
+	#include "host.h"
+	#include "precache.h"
 	#include <cdll_int.h>
 	#include <checksum_crc.h>
 	#include <convar.h>
 	#include <globalvars_base.h>
 	#include <protocol.h>
 	#include <qlimits.h>
+	#include <soundflags.h>
 	#include <utllinkedlist.h>
-	// #include <soundflags.h>
-	#include "host.h"
 	#include <utlvector.h>
-	// #include "event_system.h"
-	// #include "precache.h"
-	#include "baseclient.h"
-	#include "baseclientstate.h"
-// #include "clientframe.h"
 
 struct model_t;
 struct SoundInfo_t;
@@ -51,22 +51,22 @@ struct AddAngle
 // Purpose: CClientState should hold all pieces of the client state
 //   The client_state_t structure is wiped completely at every server signon
 //-----------------------------------------------------------------------------
-class CClientState : public CBaseClientState /*, public CClientFrameManager*/
+class CClientState : public CBaseClientState, public CClientFrameManager
 {
 	typedef struct CustomFile_s
 	{
-		CRC32_t	     crc;	     //file CRC
-		unsigned int reqID;	     // download request ID
+		CRC32_t	     crc;      // file CRC
+		unsigned int reqID;    // download request ID
 	} CustomFile_t;
 
 public:
 	CClientState( );
 	~CClientState( );
 
-public:					     // IConnectionlessPacketHandler interface:
+public:				       // IConnectionlessPacketHandler interface:
 	bool ProcessConnectionlessPacket( struct netpacket_s *packet );
 
-public:					     // CBaseClientState overrides:
+public:				       // CBaseClientState overrides:
 	void	    Disconnect( const char *pszReason, bool bShowMainMenu );
 	void	    FullConnect( netadr_t &adr );
 	bool	    SetSignonState( int state, int count );
@@ -145,9 +145,6 @@ public:
 	// information that is static for the entire time connected to a server
 	//
 	bool ishltv;			   // true if HLTV server/demo
-	#if defined( REPLAY_ENABLED )
-	bool isreplay;			   // true if Replay server/demo
-	#endif
 
 	MD5Value_t serverMD5;		   // To determine if client is playing hacked .map. (entities lump is skipped)
 
@@ -228,10 +225,10 @@ public:
 	INetworkStringTable *m_pDownloadableFileTable;
 	INetworkStringTable *m_pDynamicModelsTable;
 
-	// CPrecacheItem model_precache[ MAX_MODELS ];
-	// CPrecacheItem generic_precache[ MAX_GENERIC ];
-	// CPrecacheItem sound_precache[ MAX_SOUNDS ];
-	// CPrecacheItem decal_precache[ MAX_BASE_DECALS ];
+	CPrecacheItem model_precache[ MAX_MODELS ];
+	CPrecacheItem generic_precache[ MAX_GENERIC ];
+	CPrecacheItem sound_precache[ MAX_SOUNDS ];
+	CPrecacheItem decal_precache[ MAX_BASE_DECALS ];
 
 	WaitForResourcesHandle_t m_hWaitForResourcesHandle;
 	bool			 m_bUpdateSteamResources;
@@ -247,7 +244,7 @@ public:
 	IFileList *m_pPendingPureFileReloads;
 
 private:
-	// void ProcessSoundsWithProtoVersion( SVC_Sounds *msg, CUtlVector< SoundInfo_t > &sounds, int nProtoVersion );
+	void ProcessSoundsWithProtoVersion( SVC_Sounds *msg, CUtlVector< SoundInfo_t > &sounds, int nProtoVersion );
 
 private:
 	// Note: This is only here for backwards compatibility. If it is set to something other than NULL,
@@ -257,7 +254,7 @@ private:
 	// Set to false when we first connect to a server and true later on before we
 	// respond to a new whitelist.
 	bool m_bMarkedCRCsUnverified;
-};    //CClientState
+};    // CClientState
 
 extern CClientState cl;
 

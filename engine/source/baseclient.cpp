@@ -94,7 +94,6 @@ bool CBaseClient::FillUserInfo( player_info_s &userInfo )
 	Q_strncpy( userInfo.friendsName, m_FriendsName, sizeof( m_FriendsName ) );
 	userInfo.userID	    = GetUserID( );
 	userInfo.fakeplayer = IsFakeClient( );
-	// userInfo.ishltv = IsHLTV();
 
 	for ( int i = 0; i < MAX_CUSTOM_FILES; i++ ) userInfo.customFiles[ i ] = m_nCustomFiles[ i ].crc;
 

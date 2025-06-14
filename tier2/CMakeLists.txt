@@ -11,9 +11,9 @@ set_src_and_include( SOURCE
                      fileutils
                      keybindings
                      #                     camerautils
-                     #                     meshutils
+                     meshutils
                      p4helpers
-                     #                     renderutils
+                     renderutils
                      riff
                      #                     soundutils
                      tier2

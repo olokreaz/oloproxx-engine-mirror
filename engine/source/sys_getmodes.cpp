@@ -405,7 +405,7 @@ bool CVideoMode_Common::CreateGameWindow( int nWidth, int nHeight, bool bWindowe
 		// When running in stand-alone mode, create your own window
 		if ( !game->CreateGameWindow( ) ) return false;
 
-		g_pRenderEngine->PostInit( );
+		g_EngineRenderer->PostInit( );
 
 		// Re-size and re-center the window
 		AdjustWindow( GetModeWidth( ), GetModeHeight( ), GetModeBPP( ), IsWindowedMode( ) );

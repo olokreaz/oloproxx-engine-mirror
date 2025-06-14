@@ -92,4 +92,4 @@ public:
 	virtual bool InLightmapUpdate( void ) const = 0;
 };
 
-extern IRender* g_pRenderEngine;
+extern IRender* g_EngineRenderer;

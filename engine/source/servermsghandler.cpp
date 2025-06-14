@@ -27,11 +27,11 @@
 // #include "r_local.h"
 // #include "decal_private.h"
 // #include "vgui_baseui_interface.h"
-#include "host_state.h"
-#include "cl_ents_parse.h"
-#include "eiface.h"
-#include "server.h"
-// #include "cl_demoactionmanager.h"
+	#include "cl_ents_parse.h"
+	#include "eiface.h"
+	#include "host_state.h"
+	#include "server.h"
+	// #include "cl_demoactionmanager.h"
 #include "decal.h"
 // #include "r_decal.h"
 #include "materialsystem/imaterial.h"
@@ -95,7 +95,7 @@ void CClientState::ConnectionClosing( const char * reason )
 		{
 			COM_ExplainDisconnection( true, "Disconnect: %s.\n", reason );
 		}
-		SCR_EndLoadingPlaque();
+//		SCR_EndLoadingPlaque();
 		Host_Disconnect( true, reason );
 	}
 }
@@ -109,7 +109,7 @@ void CClientState::ConnectionCrashed( const char * reason )
 		DebuggerBreakIfDebugging_StagingOnly();
 
 		COM_ExplainDisconnection( true, "Disconnect: %s.\n", reason );
-		SCR_EndLoadingPlaque();
+//		SCR_EndLoadingPlaque();
 		Host_EndGame ( true, "%s", reason );
 	}
 }
@@ -147,13 +147,10 @@ void CClientState::FileDenied(const char *fileName, unsigned int transferID )
 {
 #ifndef _XBOX
 	// check if the file download manager requested that file
-	CL_FileDenied( fileName, transferID );
+	// CL_FileDenied( fileName, transferID );
 #endif
 }
 
-void CClientState::FileSent( const char *fileName, unsigned int transferID )
-{
-}
 
 void CClientState::PacketStart( int incoming_sequence, int outgoing_acknowledged	)
 {
@@ -228,7 +225,7 @@ void CClientState::Disconnect( const char *pszReason, bool bShowMainMenu )
 	// demorecorder->StopRecording();
 #endif
 
-	S_StopAllSounds( true );
+	// S_StopAllSounds( true );
 	
 	// R_DecalTermAll();
 
@@ -251,7 +248,7 @@ void CClientState::Disconnect( const char *pszReason, bool bShowMainMenu )
 	// stop loading progress bar 
 	if (bShowMainMenu)
 	{
-		SCR_EndLoadingPlaque();
+//		SCR_EndLoadingPlaque();
 	}
 
 	// notify game ui dll of out-of-in-game status
@@ -435,16 +432,16 @@ bool CClientState::ProcessSetPauseTimed( SVC_SetPauseTimed *msg )
 
 bool CClientState::ProcessVoiceInit( SVC_VoiceInit *msg )
 {
-#if !defined( NO_VOICE )//#ifndef _XBOX
-	if ( msg->m_szVoiceCodec[0] == 0 )
-	{
-		Voice_Deinit();
-	}
-	else
-	{
-		Voice_Init( msg->m_szVoiceCodec, msg->m_nSampleRate );
-	}
-#endif
+// #if !defined( NO_VOICE )//#ifndef _XBOX
+// 	if ( msg->m_szVoiceCodec[0] == 0 )
+// 	{
+// 		Voice_Deinit();
+// 	}
+// 	else
+// 	{
+// 		Voice_Init( msg->m_szVoiceCodec, msg->m_nSampleRate );
+// 	}
+// #endif
 	return true;
 }
 
@@ -455,75 +452,48 @@ bool CClientState::ProcessVoiceData( SVC_VoiceData *msg )
 	char chReceived[4096];
 	int bitsRead = msg->m_DataIn.ReadBitsClamped( chReceived, msg->m_nLength );
 
-#if defined ( _X360 )
-	DWORD dwLength = msg->m_nLength;
-	XUID xuid = msg->m_xuid;
-	Audio_GetXVoice()->PlayIncomingVoiceData( xuid, (byte*)chReceived, dwLength );
 
-	if ( voice_debugfeedback.GetBool() )
-	{
-		Msg( "Received voice from: %d\n", msg->m_nFromClient + 1 );
-	}
-
-	return true;
-#endif
-
-#if !defined( NO_VOICE )//#ifndef _XBOX
-	int iEntity = msg->m_nFromClient + 1;
-	if ( iEntity == (m_nPlayerSlot + 1) )
-	{ 
-		Voice_LocalPlayerTalkingAck();
-	}
-
-	player_info_t playerinfo;
-	engineClient->GetPlayerInfo( iEntity, &playerinfo );
-
-	if ( Q_strlen( cl_voice_filter.GetString() ) > 0 && Q_strstr( playerinfo.name, cl_voice_filter.GetString() ) == NULL )
-		return true;
-
-#if defined( REPLAY_ENABLED )
-	extern IEngineClientReplay *g_pEngineClientReplay;
-	bool bInReplay = engineClient->IsPlayingDemo() && g_pEngineClientReplay && g_pEngineClientReplay->IsPlayingReplayDemo();
-
-	if ( replay_voice_during_playback == NULL )
-	{
-		replay_voice_during_playback = g_pCVar->FindVar( "replay_voice_during_playback" );
-		Assert( replay_voice_during_playback != NULL );
-	}
-
-	// Don't play back voice data during replay unless the client specified it to.
-	if ( bInReplay && replay_voice_during_playback && !replay_voice_during_playback->GetBool() )
-		return true;
-#endif
-
-	// Data length can be zero when the server is just acking a client's voice data.
-	if ( bitsRead == 0 )
-		return true;
-
-	if ( !Voice_Enabled() )
-	{
-		return true;
-	}
-
-	// Have we already initialized the channels for this guy?
-	int nChannel = Voice_GetChannel( iEntity );
-	if ( nChannel == VOICE_CHANNEL_ERROR )
-	{
-		// Create a channel in the voice engine and a channel in the sound engine for this guy.
-		nChannel = Voice_AssignChannel( iEntity, msg->m_bProximity );
-		if ( nChannel == VOICE_CHANNEL_ERROR )
-		{
-			// If they used -nosound, then it's not a problem.
-			if ( S_IsInitted() )
-				ConDMsg("ProcessVoiceData: Voice_AssignChannel failed for client %d!\n", iEntity-1);
-			
-			return true;
-		}
-	}
-
-	// Give the voice engine the data (it in turn gives it to the mixer for the sound engine).
-	Voice_AddIncomingData( nChannel, chReceived, Bits2Bytes( bitsRead ), m_nCurrentSequence );
-#endif
+// #if !defined( NO_VOICE )//#ifndef _XBOX
+// 	int iEntity = msg->m_nFromClient + 1;
+// 	if ( iEntity == (m_nPlayerSlot + 1) )
+// 	{
+// 		Voice_LocalPlayerTalkingAck();
+// 	}
+//
+// 	player_info_t playerinfo;
+// 	engineClient->GetPlayerInfo( iEntity, &playerinfo );
+//
+// 	if ( Q_strlen( cl_voice_filter.GetString() ) > 0 && Q_strstr( playerinfo.name, cl_voice_filter.GetString() ) == NULL )
+// 		return true;
+//
+// 	// Data length can be zero when the server is just acking a client's voice data.
+// 	if ( bitsRead == 0 )
+// 		return true;
+//
+// 	if ( !Voice_Enabled() )
+// 	{
+// 		return true;
+// 	}
+//
+// 	// Have we already initialized the channels for this guy?
+// 	int nChannel = Voice_GetChannel( iEntity );
+// 	if ( nChannel == VOICE_CHANNEL_ERROR )
+// 	{
+// 		// Create a channel in the voice engine and a channel in the sound engine for this guy.
+// 		nChannel = Voice_AssignChannel( iEntity, msg->m_bProximity );
+// 		if ( nChannel == VOICE_CHANNEL_ERROR )
+// 		{
+// 			// If they used -nosound, then it's not a problem.
+// 			if ( S_IsInitted() )
+// 				ConDMsg("ProcessVoiceData: Voice_AssignChannel failed for client %d!\n", iEntity-1);
+//
+// 			return true;
+// 		}
+// 	}
+//
+// 	// Give the voice engine the data (it in turn gives it to the mixer for the sound engine).
+// 	Voice_AddIncomingData( nChannel, chReceived, Bits2Bytes( bitsRead ), m_nCurrentSequence );
+// #endif
 	return true;
 };
 
@@ -696,12 +666,12 @@ bool CClientState::ProcessBSPDecal( SVC_BSPDecal *msg )
 
 	if ( model == NULL )
 	{
-		IMaterial *mat = Draw_DecalMaterial( msg->m_nDecalTextureIndex );
+		// IMaterial *mat = Draw_DecalMaterial( msg->m_nDecalTextureIndex );
 		char const *matname = "???";
-		if ( mat )
-		{
-			matname = mat->GetName();
-		}
+		// if ( mat )
+		// {
+		// 	matname = mat->GetName();
+		// }
 
 		Warning( "Warning! Static BSP decal (%s), on NULL model index %i for entity index %i.\n", 
 			matname,
@@ -786,7 +756,7 @@ bool CClientState::ProcessEntityMessage(SVC_EntityMessage *msg)
 	}
 
 	// route to entity 
-	MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
+//	MDLCACHE_CRITICAL_SECTION_( g_pMDLCache );
 
 	// buffer for incoming user message
 	ALIGN4 byte entityData[ MAX_ENTITY_MSG_DATA ] ALIGN4_POST = { 0 };

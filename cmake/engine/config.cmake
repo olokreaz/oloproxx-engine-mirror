@@ -242,7 +242,6 @@ if ( NOT OX_CONFIGURED )
 		                        -fcoro-aligned-allocation
 		                        -fdeclspec
 		                        -fcolor-diagnostics
-		                        -v
 		                        #
 		                        -march=native
 		                        -msse2
@@ -256,11 +255,14 @@ if ( NOT OX_CONFIGURED )
 		                        -fmerge-all-constants
 		                        
 		                        -fopenmp
-		                        
+		                        -ffast-math
+		                        -fenable-matrix
+		                        -fcxx-modules
 		                        ########################################
 		                        -Wno-date-time
 		                        
-		                        -Xlinker /force
+		                        # -Xlinker /force
+		                        -Xlinker /errorlimit:0
 		                        )
 		
 		

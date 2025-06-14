@@ -16,7 +16,7 @@
 #include "server.h"
 #include "pr_edict.h"
 #include "world.h"
-#include "ispatialpartition.h"
+// #include "ispatialpartition.h"
 #include "utllinkedlist.h"
 #include "framesnapshot.h"
 #include "sv_log.h"
