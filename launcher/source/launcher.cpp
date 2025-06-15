@@ -107,17 +107,20 @@ char g_lockFilename[ MAX_PATH ];
 bool g_MultiRun;
 bool GrabSourceMutex( )
 {
-	if ( g_MultiRun ) return true;
+	if ( g_MultiRun )
+		return true;
 
 #ifdef WIN32
-	if constexpr ( IsPC( ) ) {
+	if constexpr ( IsPC( ) )
+	{
 		// don't allow more than one instance to run
 		g_hMutex = ::CreateMutex( NULL, FALSE, TEXT( "oloproxx_singleton_mutex" ) );
 
 		unsigned int waitResult = ::WaitForSingleObject( g_hMutex, 0 );
 
 		// Here, we have the mutex
-		if ( waitResult == WAIT_OBJECT_0 || waitResult == WAIT_ABANDONED ) return true;
+		if ( waitResult == WAIT_OBJECT_0 || waitResult == WAIT_ABANDONED )
+			return true;
 
 		// couldn't get the mutex, we must be running another instance
 		::CloseHandle( g_hMutex );
@@ -138,19 +141,21 @@ bool GrabSourceMutex( )
 	#elif defined( LINUX ) || defined( PLATFORM_BSD )
 	/*
 	 * Linux
- 	 */
+	 */
 
 	// Check TMPDIR environment variable for temp directory.
 	char* tmpdir = getenv( "TMPDIR" );
 
 	// If it's NULL, or it doesn't exist, or it isn't a directory, fallback to /tmp.
 	struct stat buf;
-	if ( !tmpdir || stat( tmpdir, &buf ) || !S_ISDIR( buf.st_mode ) ) tmpdir = "/tmp";
+	if ( !tmpdir || stat( tmpdir, &buf ) || !S_ISDIR( buf.st_mode ) )
+		tmpdir = "/tmp";
 
 	V_snprintf( g_lockFilename, sizeof( g_lockFilename ), "%s/source_engine_%u.lock", tmpdir, gameCRC );
 
 	g_lockfd = open( g_lockFilename, O_WRONLY | O_CREAT, 0666 );
-	if ( g_lockfd == -1 ) {
+	if ( g_lockfd == -1 )
+	{
 		printf( "open(%s) failed\n", g_lockFilename );
 		return false;
 	}
@@ -161,7 +166,8 @@ bool GrabSourceMutex( )
 	fl.l_start  = 0;
 	fl.l_len    = 1;
 
-	if ( fcntl( g_lockfd, F_SETLK, &fl ) == -1 ) {
+	if ( fcntl( g_lockfd, F_SETLK, &fl ) == -1 )
+	{
 		printf( "fcntl(%d) for %s failed\n", g_lockfd, g_lockFilename );
 		return false;
 	}
@@ -170,11 +176,12 @@ bool GrabSourceMutex( )
 	#else
 	/*
 	 * OSX
- 	 */
+	 */
 	V_snprintf( g_lockFilename, sizeof( g_lockFilename ), "/tmp/source_engine_%u.lock", gameCRC );
 
 	g_lockfd = open( g_lockFilename, O_CREAT | O_WRONLY | O_EXLOCK | O_NONBLOCK | O_TRUNC, 0777 );
-	if ( g_lockfd >= 0 ) {
+	if ( g_lockfd >= 0 )
+	{
 		// make sure we give full perms to the file, we only one instance per machine
 		fchmod( g_lockfd, 0777 );
 
@@ -183,7 +190,8 @@ bool GrabSourceMutex( )
 	}
 
 	// We were unable to open the file, it should be because we are unable to retain a lock
-	if ( errno != EWOULDBLOCK ) fprintf( stderr, "unexpected error %d trying to exclusively lock %s\n", errno, g_lockFilename );
+	if ( errno != EWOULDBLOCK )
+		fprintf( stderr, "unexpected error %d trying to exclusively lock %s\n", errno, g_lockFilename );
 
 	return false;
 	#endif	  // OSX
@@ -194,16 +202,19 @@ bool GrabSourceMutex( )
 
 void ReleaseSourceMutex( )
 {
-	if ( g_MultiRun ) return;
+	if ( g_MultiRun )
+		return;
 
 #ifdef WIN32
-	if ( IsPC( ) && g_hMutex ) {
+	if ( IsPC( ) && g_hMutex )
+	{
 		::ReleaseMutex( g_hMutex );
 		::CloseHandle( g_hMutex );
 		g_hMutex = NULL;
 	}
 #elif defined( POSIX )
-	if ( g_lockfd != -1 ) {
+	if ( g_lockfd != -1 )
+	{
 		close( g_lockfd );
 		g_lockfd = -1;
 		unlink( g_lockFilename );
@@ -225,7 +236,8 @@ void SetGameDirectory( const char* game ) { Q_strncpy( g_szGamedir, game, sizeof
 bool GetExecutableName( char* out, int outSize )
 {
 #ifdef WIN32
-	if ( !::GetModuleFileName( ( HINSTANCE )GetModuleHandle( NULL ), out, outSize ) ) return false;
+	if ( !::GetModuleFileName( ( HINSTANCE )GetModuleHandle( NULL ), out, outSize ) )
+		return false;
 	return true;
 #else
 	return false;
@@ -252,24 +264,32 @@ void UTIL_ComputeBaseDir( )
 {
 	g_szBasedir[ 0 ] = 0;
 
-	if ( IsX360( ) ) {
+	if ( IsX360( ) )
+	{
 		char const* pBaseDir = CommandLine( )->ParmValue( "-basedir" );
-		if ( pBaseDir ) strcpy( g_szBasedir, pBaseDir );
+		if ( pBaseDir )
+			strcpy( g_szBasedir, pBaseDir );
 	}
 
-	if ( !g_szBasedir[ 0 ] && GetExecutableName( g_szBasedir, sizeof( g_szBasedir ) ) ) {
+	if ( !g_szBasedir[ 0 ] && GetExecutableName( g_szBasedir, sizeof( g_szBasedir ) ) )
+	{
 		char* pBuffer = strrchr( g_szBasedir, '\\' );
-		if ( *pBuffer ) *( pBuffer + 1 ) = '\0';
+		if ( *pBuffer )
+			*( pBuffer + 1 ) = '\0';
 
 		int j = strlen( g_szBasedir );
-		if ( j > 0 ) {
-			if ( ( g_szBasedir[ j - 1 ] == '\\' ) || ( g_szBasedir[ j - 1 ] == '/' ) ) g_szBasedir[ j - 1 ] = 0;
+		if ( j > 0 )
+		{
+			if ( ( g_szBasedir[ j - 1 ] == '\\' ) || ( g_szBasedir[ j - 1 ] == '/' ) )
+				g_szBasedir[ j - 1 ] = 0;
 		}
 	}
 
-	if constexpr ( IsPC( ) ) {
+	if constexpr ( IsPC( ) )
+	{
 		char const* pOverrideDir = CommandLine( )->CheckParm( "-basedir" );
-		if ( pOverrideDir ) strcpy( g_szBasedir, pOverrideDir );
+		if ( pOverrideDir )
+			strcpy( g_szBasedir, pOverrideDir );
 	}
 
 #ifdef WIN32
@@ -298,12 +318,14 @@ SpewRetval_t LauncherDefaultSpewFunc( SpewType_t spewType, char const* pMsg )
 	fprintf( stderr, "%s", pMsg );
 	#endif
 
-	switch ( spewType ) {
+	switch ( spewType )
+	{
 		case SPEW_MESSAGE:
 		case SPEW_LOG:	   return SPEW_CONTINUE;
 
 		case SPEW_WARNING:
-			if ( !stricmp( GetSpewOutputGroup( ), "init" ) ) {
+			if ( !stricmp( GetSpewOutputGroup( ), "init" ) )
+			{
 	#if defined( WIN32 ) || defined( USE_SDL )
 				::MessageBox( NULL, pMsg, "Warning!", MB_OK | MB_SYSTEMMODAL | MB_ICONERROR );
 	#endif
@@ -311,7 +333,8 @@ SpewRetval_t LauncherDefaultSpewFunc( SpewType_t spewType, char const* pMsg )
 			return SPEW_CONTINUE;
 
 		case SPEW_ASSERT:
-			if ( !ShouldUseNewAssertDialog( ) ) {
+			if ( !ShouldUseNewAssertDialog( ) )
+			{
 	#if defined( WIN32 ) || defined( USE_SDL )
 				::MessageBox( NULL, pMsg, "Assert!", MB_OK | MB_SYSTEMMODAL | MB_ICONERROR );
 	#endif
@@ -326,7 +349,8 @@ SpewRetval_t LauncherDefaultSpewFunc( SpewType_t spewType, char const* pMsg )
 			_exit( 1 );
 	}
 #else
-	if ( spewType != SPEW_ERROR ) return SPEW_CONTINUE;
+	if ( spewType != SPEW_ERROR )
+		return SPEW_CONTINUE;
 	_exit( 1 );
 #endif
 }
@@ -336,14 +360,18 @@ void TryToLoadSteamOverlayDLL( )
 #if defined( WIN32 ) && !defined( _X360 )
 	// First, check if the module is already loaded, perhaps because we were run from Steam directly
 	HMODULE hMod = GetModuleHandle( "GameOverlayRenderer" DLL_EXT_STRING );
-	if ( hMod ) return;
+	if ( hMod )
+		return;
 
-	if ( 0 == GetEnvironmentVariableA( "SteamGameId", NULL, 0 ) ) {
+	if ( 0 == GetEnvironmentVariableA( "SteamGameId", NULL, 0 ) )
+	{
 		// Initializing the Steam client API has the side effect of setting up the AppId
 		// which is immediately queried in GameOverlayRenderer.dll's DllMain entry point
-		if ( SteamAPI_InitSafe( ) ) {
+		if ( SteamAPI_InitSafe( ) )
+		{
 			const char* pchSteamInstallPath = SteamAPI_GetSteamInstallPath( );
-			if ( pchSteamInstallPath ) {
+			if ( pchSteamInstallPath )
+			{
 				char rgchSteamPath[ MAX_PATH ];
 				V_ComposeFileName( pchSteamInstallPath, "GameOverlayRenderer" DLL_EXT_STRING, rgchSteamPath, Q_ARRAYSIZE( rgchSteamPath ) );
 				// This could fail, but we can't fix it if it does so just ignore failures
@@ -362,17 +390,21 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 
 	CommandLine( )->CreateCmdLine( IsPC( ) ? VCRHook_GetCommandLine( ) : lpCmdLine );
 
-	if ( CommandLine( )->FindParm( "--console" ) ) SetupWin32ConsoleIO( );
+	if ( CommandLine( )->FindParm( "--console" ) )
+		SetupWin32ConsoleIO( );
 
-	if ( Plat_IsInDebugSession( ) ) Msg( "Laucnhed in debug.\n" );
+	if ( Plat_IsInDebugSession( ) )
+		Msg( "Laucnhed in debug.\n" );
 
 	SetAppInstance( hInstance );
 
 	SpewOutputFunc( LauncherDefaultSpewFunc );
 
-	if ( !Plat_VerifyHardwareKey( ) ) return -1;
+	if ( !Plat_VerifyHardwareKey( ) )
+		return -1;
 
-	if ( !GrabSourceMutex( ) ) Error( "Another instance of 'oloproxx' is already running. Shutting down..." );
+	if ( !GrabSourceMutex( ) )
+		Error( "Another instance of 'oloproxx' is already running. Shutting down..." );
 
 	// Figure out the directory the executable is running from
 	UTIL_ComputeBaseDir( );
@@ -381,11 +413,13 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 
 	_chdir( GetBaseDirectory( ) );
 
-	if constexpr ( IsPC( ) ) {
+	if constexpr ( IsPC( ) )
+	{
 		// initialize winsock
 		WSAData wsaData;
 		int	nError = ::WSAStartup( MAKEWORD( 2, 0 ), &wsaData );
-		if ( nError ) Msg( "Warning! Failed to start Winsock via WSAStartup = 0x%x.\n", nError );
+		if ( nError )
+			Msg( "Warning! Failed to start Winsock via WSAStartup = 0x%x.\n", nError );
 	}
 
 	COloproxxAppSystemGroup sourceSystems;
@@ -396,7 +430,8 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 	{
 		// shutdown winsock
 		int nError = ::WSACleanup( );
-		if ( nError ) Warning( "Warning! Failed to complete WSACleanup = 0x%x.\n", nError );
+		if ( nError )
+			Warning( "Warning! Failed to complete WSACleanup = 0x%x.\n", nError );
 	}
 	return nRetVal;
 }
@@ -410,37 +445,42 @@ bool COloproxxAppSystemGroup::Create( )
 	double st = Plat_FloatTime( );
 
 	AppSystemInfo_t appSystems[] = {
-		{"config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
-		    {"inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
-		     {"materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION},
-		{"vulkansystem" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
-		    {"engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
-		     {"",				   ""				      }
+		{ "config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
+		    { "inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
+		     { "materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION },
+		{ "vulkansystem" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
+		    { "engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
+		     { "",				   ""				      }
 	};
 
-	if ( !AddSystems( appSystems ) ) return false;
+	if ( !AddSystems( appSystems ) )
+		return false;
 
 	// pull in our filesystem dll to pull the queued loader from it, we need to do it this way due to the
 	// steam/stdio split for our steam filesystem
 	char pFileSystemDLL[ MAX_PATH ];
 	bool bSteam;
-	if ( FileSystem_GetFileSystemDLLName( pFileSystemDLL, MAX_PATH, bSteam ) != FS_OK ) return false;
+	if ( FileSystem_GetFileSystemDLLName( pFileSystemDLL, MAX_PATH, bSteam ) != FS_OK )
+		return false;
 
 	AppModule_t fileSystemModule = LoadModule( pFileSystemDLL );
 	AddSystem( fileSystemModule, QUEUEDLOADER_INTERFACE_VERSION );
 
-	if ( IsPC( ) && ( ( CommandLine( )->FindParm( "-tools" ) && !CommandLine( )->FindParm( "-nop4" ) ) || CommandLine( )->FindParm( "-p4" ) ) ) {
+	if ( IsPC( ) && ( ( CommandLine( )->FindParm( "-tools" ) && !CommandLine( )->FindParm( "-nop4" ) ) || CommandLine( )->FindParm( "-p4" ) ) )
+	{
 #ifdef STAGING_ONLY
 		AppModule_t p4libModule = LoadModule( "p4lib" DLL_EXT_STRING );
 		IP4*	    p4		= ( IP4* )AddSystem( p4libModule, P4_INTERFACE_VERSION );
 
 		// If we are running with -steam then that means the tools are being used by an SDK user. Don't exit in this case!
-		if ( !p4 && !CommandLine( )->FindParm( "-steam" ) ) return false;
+		if ( !p4 && !CommandLine( )->FindParm( "-steam" ) )
+			return false;
 #endif	  // STAGING_ONLY
 
 		AppModule_t    vstdlibModule = LoadModule( "vstdlib" DLL_EXT_STRING );
 		IProcessUtils* processUtils  = ( IProcessUtils* )AddSystem( vstdlibModule, PROCESS_UTILS_INTERFACE_VERSION );
-		if ( !processUtils ) return false;
+		if ( !processUtils )
+			return false;
 	}
 
 	double elapsed = Plat_FloatTime( ) - st;
@@ -453,8 +493,10 @@ bool COloproxxAppSystemGroup::Create( )
 
 bool COloproxxAppSystemGroup::PreInit( )
 {
-	if ( !CommandLine( )->FindParm( "-nolog" ) ) DebugLogger( )->Init( "engine.log" );
-	else DebugLogger( )->Disable( );
+	if ( !CommandLine( )->FindParm( "-nolog" ) )
+		DebugLogger( )->Init( "engine.log" );
+	else
+		DebugLogger( )->Disable( );
 
 	CreateInterfaceFn factory = GetFactory( );
 	ConnectTier1Libraries( &factory, 1 );
@@ -462,7 +504,8 @@ bool COloproxxAppSystemGroup::PreInit( )
 	ConnectTier2Libraries( &factory, 1 );
 	ConnectTier3Libraries( &factory, 1 );
 
-	if ( !g_pFullFileSystem ) return false;
+	if ( !g_pFullFileSystem )
+		return false;
 
 	CFSSteamSetupInfo steamInfo;
 	steamInfo.m_bToolsMode	     = false;
@@ -472,22 +515,28 @@ bool COloproxxAppSystemGroup::PreInit( )
 	steamInfo.m_bOnlyUseDirectoryName = true;
 	steamInfo.m_pDirectoryName	  = DetermineDefaultGame( );
 
-	// steamInfo.m_bNoGameInfo		  = true;
-	if ( !steamInfo.m_pDirectoryName ) {
+	if ( !steamInfo.m_pDirectoryName )
+	{
 		steamInfo.m_pDirectoryName = DetermineDefaultGame( );
-		if ( !steamInfo.m_pDirectoryName ) Error( "FileSystem_LoadFileSystemModule: no -defaultgamedir or -game specified." );
+		if ( !steamInfo.m_pDirectoryName )
+			Error( "FileSystem_LoadFileSystemModule:  not found game directory\n" );
 	}
-	if ( FileSystem_SetupSteamEnvironment( steamInfo ) != FS_OK ) return false;
+	if ( FileSystem_SetupSteamEnvironment( steamInfo ) != FS_OK )
+		return false;
 
 	CFSMountContentInfo fsInfo;
 	fsInfo.m_pFileSystem	= g_pFullFileSystem;
 	fsInfo.m_bToolsMode	= false;
 	fsInfo.m_pDirectoryName = steamInfo.m_GameInfoPath;
-	if ( FileSystem_MountContent( fsInfo ) != FS_OK ) return false;
+	if ( FileSystem_MountContent( fsInfo ) != FS_OK )
+		return false;
 
-	if constexpr ( IsPC( ) || !IsX360( ) ) {
+	if constexpr ( IsPC( ) || !IsX360( ) )
+	{
 		fsInfo.m_pFileSystem->AddSearchPath( "platform", "PLATFORM" );
-	} else {
+	}
+	else
+	{
 		// 360 needs absolute paths
 		FileSystem_AddSearchPath_Platform( g_pFullFileSystem, steamInfo.m_GameInfoPath );
 	}
@@ -495,7 +544,7 @@ bool COloproxxAppSystemGroup::PreInit( )
 	CONST_IF( IsPC( ) )
 	{
 		// This will get called multiple times due to being here, but only the first one will do anything
-		reslistgenerator->Init( GetBaseDirectory( ), CommandLine( )->ParmValue( "-game", "hl2" ) );
+		reslistgenerator->Init( GetBaseDirectory( ), "game" );
 
 		// This will also get called each time, but will actually fix up the command line as needed
 		reslistgenerator->SetupCommandLine( );
@@ -504,8 +553,7 @@ bool COloproxxAppSystemGroup::PreInit( )
 	StartupInfo_t info{ };
 	info.m_pInstance	     = GetAppInstance( );
 	info.m_pBaseDirectory	     = GetBaseDirectory( );
-	info.m_pInitialMod	     = DetermineDefaultMod( );
-	info.m_pInitialGame	     = DetermineDefaultGame( );
+	info.m_pGameDir	     = DetermineDefaultGame( );
 	info.m_pParentAppSystemGroup = this;
 	info.m_bTextMode	     = false;
 
@@ -536,13 +584,14 @@ void COloproxxAppSystemGroup::Destroy( )
 	CoUninitialize( );
 }
 
-const char* COloproxxAppSystemGroup::DetermineDefaultMod( ) { return "LF"; }
+const char* COloproxxAppSystemGroup::DetermineDefaultMod( ) { return "game"; }
 
-const char* COloproxxAppSystemGroup::DetermineDefaultGame( ) { return "LF"; }
+const char* COloproxxAppSystemGroup::DetermineDefaultGame( ) { return "game"; }
 
 extern "C" BOOL APIENTRY DllMain( HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved )
 {
-	switch ( ul_reason_for_call ) {
+	switch ( ul_reason_for_call )
+	{
 		// case DLL_PROCESS_ATTACH: Msg( "DLL_PROCESS_ATTACH\n" ); break;
 		// case DLL_THREAD_ATTACH: Msg( "DLL_THREAD_ATTACH\n" ); break;
 		// case DLL_THREAD_DETACH: Msg( "DLL_THREAD_DETACH\n" ); break;

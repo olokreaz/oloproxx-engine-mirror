@@ -130,144 +130,6 @@ const char *GetModDirFromPath( const char *pszPath )
 	return pszPath;
 }
 
-//
-// static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &VerInfo, const char *pchMod, const char *pchBaseDir, bool bDedicated )
-// {
-// 	static eSteamInfoInit initState = eSteamInfo_Uninitialized;
-//
-// 	eSteamInfoInit previousInitState = initState;
-//
-// 	//
-// 	//
-// 	// Initialize with some defaults.
-// 	VerInfo.ClientVersion = 0;
-// 	VerInfo.ServerVersion = 0;
-// 	V_strcpy_safe( VerInfo.szVersionString, "oloproxx" );
-// 	V_strcpy_safe( VerInfo.szProductString, "1.0.0.0" );
-// 	VerInfo.AppID	    = k_uAppIdInvalid;
-// 	VerInfo.ServerAppID = k_uAppIdInvalid;
-//
-// 	// Filesystem may or may not be up
-// 	CUtlBuffer infBuf;
-// 	bool	   bFoundInf = false;
-// 	if ( g_pFileSystem ) {
-// 		FileHandle_t fh;
-// 		fh	  = g_pFileSystem->Open( "steam.inf", "rb", "GAME" );
-// 		bFoundInf = fh && g_pFileSystem->ReadToBuffer( fh, infBuf );
-// 	}
-//
-// 	if ( !bFoundInf ) {
-// 		// We may try to load the steam.inf BEFORE we turn on the filesystem, so use raw filesystem API's here.
-// 		char szFullPath[ MAX_PATH ]	   = { 0 };
-// 		char szModSteamInfPath[ MAX_PATH ] = { 0 };
-// 		V_ComposeFileName( pchMod, "steam.inf", szModSteamInfPath, sizeof( szModSteamInfPath ) );
-// 		V_MakeAbsolutePath( szFullPath, sizeof( szFullPath ), szModSteamInfPath, pchBaseDir );
-//
-// 		// Try opening steam.inf
-// 		FILE *fp = fopen( szFullPath, "rb" );
-// 		if ( fp ) {
-// 			// Read steam.inf data.
-// 			fseek( fp, 0, SEEK_END );
-// 			size_t bufsize = ftell( fp );
-// 			fseek( fp, 0, SEEK_SET );
-//
-// 			infBuf.EnsureCapacity( bufsize + 1 );
-//
-// 			size_t iBytesRead			   = fread( infBuf.Base( ), 1, bufsize, fp );
-// 			( ( char * )infBuf.Base( ) )[ iBytesRead ] = 0;
-// 			infBuf.SeekPut( CUtlBuffer::SEEK_CURRENT, iBytesRead + 1 );
-// 			fclose( fp );
-//
-// 			bFoundInf = ( iBytesRead == bufsize );
-// 		}
-// 	}
-//
-// 	if ( !bDedicated ) {
-// 		// Opening steam.inf failed - try to open gameinfo.txt and read in just SteamAppId from that.
-// 		// (gameinfo.txt lacks the dedicated server steamid, so we'll just have to live until filesystem init to setup
-// 		// breakpad there when we hit this case)
-// 		char szModGameinfoPath[ MAX_PATH ] = { 0 };
-// 		char szFullPath[ MAX_PATH ]	   = { 0 };
-// 		V_ComposeFileName( pchMod, "gameinfo.txt", szModGameinfoPath, sizeof( szModGameinfoPath ) );
-// 		V_MakeAbsolutePath( szFullPath, sizeof( szFullPath ), szModGameinfoPath, pchBaseDir );
-//
-// 		// Try opening gameinfo.txt
-// 		FILE *fp = fopen( szFullPath, "rb" );
-// 		if ( fp ) {
-// 			fseek( fp, 0, SEEK_END );
-// 			size_t bufsize = ftell( fp );
-// 			fseek( fp, 0, SEEK_SET );
-//
-// 			char *buffer = ( char * )_alloca( bufsize + 1 );
-//
-// 			size_t iBytesRead    = fread( buffer, 1, bufsize, fp );
-// 			buffer[ iBytesRead ] = 0;
-// 			fclose( fp );
-//
-// 			KeyValuesAD pkvGameInfo( "gameinfo" );
-// 			if ( pkvGameInfo->LoadFromBuffer( "gameinfo.txt", buffer ) ) VerInfo.AppID = ( AppId_t )pkvGameInfo->GetInt( "FileSystem/SteamAppId", k_uAppIdInvalid );
-// 		}
-//
-// 		initState = eSteamInfo_Partial;
-// 	}
-//
-// 	// In partial state the ServerAppID might be unknown, but if we found the full steam.inf and it's not set, it shares AppID.
-// 	if ( initState == eSteamInfo_Initialized && VerInfo.ServerAppID == k_uAppIdInvalid ) VerInfo.ServerAppID = VerInfo.AppID;
-//
-// #if !defined( _X360 )
-// 	if ( VerInfo.AppID ) {
-// 		// steamclient.dll doesn't know about steam.inf files in mod folder,
-// 		// it accepts a steam_appid.txt in the root directory if the game is
-// 		// not started through Steam. So we create one there containing the
-// 		// current AppID
-// 		FILE *fh = fopen( "steam_appid.txt", "wb" );
-// 		if ( fh ) {
-// 			CFmtStrN< 128 > strAppID( "%u\n", VerInfo.AppID );
-//
-// 			fwrite( strAppID.Get( ), strAppID.Length( ) + 1, 1, fh );
-// 			fclose( fh );
-// 		}
-// 	}
-// #endif	  // !_X360
-//
-// 	  //
-// 	// Update minidump info if we have more information than before
-// 	//
-//
-// #ifndef NO_STEAM
-// 	// If -nobreakpad was specified or we found metamod or sourcemod, don't register breakpad.
-// 	bool	bUseBreakpad  = !CommandLine( )->FindParm( "-nobreakpad" ) && ( !bDedicated );
-// 	AppId_t BreakpadAppId = bDedicated ? VerInfo.ServerAppID : VerInfo.AppID;
-// 	Assert( BreakpadAppId != k_uAppIdInvalid || initState < eSteamInfo_Initialized );
-// 	if ( BreakpadAppId != k_uAppIdInvalid && initState > previousInitState && bUseBreakpad ) {
-// 		void		      *pvMiniDumpContext      = NULL;
-// 		PFNPreMinidumpCallback pfnPreMinidumpCallback = NULL;
-// 		bool		       bFullMemoryDump	      = !bDedicated && IsWindows( ) && CommandLine( )->FindParm( "-full_memory_dumps" );
-//
-// 	#if defined( POSIX )
-// 		// On Windows we're relying on the try/except to build the minidump comment. On Linux, we don't have that
-// 		//	so we need to register the minidumpcallback handler here.
-// 		pvMiniDumpContext      = pvAPI;
-// 		pfnPreMinidumpCallback = PosixPreMinidumpCallback;
-// 	#endif
-//
-// 		CFmtStrN< 128 > pchVersion( "%d", build_number( ) );
-// 		Msg( "Using Breakpad minidump system. Version: %s AppID: %u\n", pchVersion.Get( ), BreakpadAppId );
-//
-// 		// We can filter various crash dumps differently in the Socorro backend code:
-// 		//    Steam/min/web/crash_reporter/socorro/scripts/config/collectorconfig.py
-// 		SteamAPI_SetBreakpadAppID( BreakpadAppId );
-// 		SteamAPI_UseBreakpadCrashHandler( pchVersion, __DATE__, __TIME__, bFullMemoryDump, pvMiniDumpContext, pfnPreMinidumpCallback );
-//
-// 		// Tell errorText class if this is dedicated server.
-// 	}
-// #endif	  // NO_STEAM
-//
-// 	MinidumpUserStreamInfoSetHeader( "%sLaunching \"%s\"\n", ( bDedicated ? "DedicatedServerAPI " : "" ), CommandLine( )->GetCmdLine( ) );
-//
-// 	return initState;
-// }
-
 #if defined( POSIX )
 
 static sigjmp_buf g_mark;
@@ -861,7 +723,7 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 {
 	// Setup and write out steam_appid.txt before we launch
 	bool	       bDedicated = false;    // Dedicated comes through CDedicatedServerAPI
-	eSteamInfoInit steamInfo  = Sys_TryInitSteamInfo( this, g_SteamInfIDVersionInfo, info.m_pInitialMod, info.m_pBaseDirectory, bDedicated );
+	eSteamInfoInit steamInfo  = Sys_TryInitSteamInfo( this, g_SteamInfIDVersionInfo, info.m_pGameDir, info.m_pBaseDirectory, bDedicated );
 
 					      // Copy off all the startup info
 	m_StartupInfo = info;
@@ -869,7 +731,7 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 	if ( steamInfo != eSteamInfo_Initialized ) {
 		// Try again with filesystem available. This is commonly needed for SDK mods which need the filesystem to find
 		// their steam.inf, due to mounting SDK search paths.
-		steamInfo = Sys_TryInitSteamInfo( this, g_SteamInfIDVersionInfo, info.m_pInitialMod, info.m_pBaseDirectory, bDedicated );
+		steamInfo = Sys_TryInitSteamInfo( this, g_SteamInfIDVersionInfo, info.m_pGameDir, info.m_pBaseDirectory, bDedicated );
 		Assert( steamInfo == eSteamInfo_Initialized );
 		if ( steamInfo != eSteamInfo_Initialized ) Warning( "Failed to find steam.inf or equivalent steam info. May not have proper information to connect to Steam.\n" );
 	}
@@ -920,7 +782,7 @@ InitReturnVal_t CEngineAPI::Init( )
 	// One-time setup
 	// FIXME: OnStartup + OnShutdown should be removed + moved into the launcher
 	// or the launcher code should be merged into the engine into the code in OnStartup/OnShutdown
-	if ( !OnStartup( m_StartupInfo.m_pInstance, m_StartupInfo.m_pInitialMod ) ) return HandleSetModeError( );
+	if ( !OnStartup( m_StartupInfo.m_pInstance, m_StartupInfo.m_pGameDir ) ) return HandleSetModeError( );
 
 	return INIT_OK;
 }
@@ -1046,7 +908,7 @@ int CEngineAPI::RunListenServer( )
 	int nRunResult = RUN_OK;
 
 	// Happens every time we start up and shut down a mod
-	if ( GameInit( m_StartupInfo.m_pInitialMod, m_StartupInfo.m_pInitialGame ) ) {
+	if ( GameInit( m_StartupInfo.m_pGameDir, m_StartupInfo.m_pGameDir ) ) {
 		CModAppSystemGroup modAppSystemGroup( false, m_StartupInfo.m_pParentAppSystemGroup );
 
 		// Store off the app system factory...
@@ -1297,6 +1159,10 @@ bool CModAppSystemGroup::Create( )
 			return AddLegacySystems( );
 	}
 
+	// !TODO пофиксить ServerDLL_Load:
+	// !при неудачной загрузки интерфейсов,
+	// !модуль выгружается,
+	// !и мы обращаемся в уже выгруженую память
 	IServerDLLSharedAppSystems *serverSharedSystems = ( IServerDLLSharedAppSystems * )g_ServerFactory( SERVER_DLL_SHARED_APPSYSTEMS, NULL );
 	if ( !serverSharedSystems ) {
 		Assert( !"Expected both game and client .dlls to have or not have shared app systems interfaces!!!" );

@@ -29,7 +29,7 @@
 
 // Undefine this if using a compiler lacking threadsafe RTTI (like vc6)
 #ifndef COMPILER_MSVC
-	#define MEM_DEBUG_CLASSNAME 1
+	// #define MEM_DEBUG_CLASSNAME 1
 #endif
 
 #include <stddef.h>
@@ -351,7 +351,7 @@ public:
 		// Note: typeid().name() is not threadsafe, so if the project needs to access it in multiple threads
 		// simultaneously, it'll need a mutex.
 		#if defined( _CPPRTTI ) && defined( MEM_DEBUG_CLASSNAME )
-			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( typeid( *this ).name( ) )
+			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( NAMEOF_FULL( *this ).c_str(  ) )
 			#define MEM_ALLOC_CLASSNAME( type ) ( typeid( ( type * )( 0 ) ).name( ) )
 		#else
 			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( __FILE__ )

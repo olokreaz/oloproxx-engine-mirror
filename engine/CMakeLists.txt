@@ -174,5 +174,5 @@ create_target( TARGET_NAME engine
                PRIVATE ws2_32 user32 WinInet
                PRIVATE cryptopp::cryptopp
                PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
-               DEPENDS vulkansystem materialsystem unicode client server config
+               DEPENDS vulkansystem materialsystem unicode client server
                )

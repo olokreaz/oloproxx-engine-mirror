@@ -1,60 +1,9 @@
-#[[
-Package Engines
-]]
-
-
-set( STEAM_LIBS steam_api64 )
-
-set( LIBS
-     nlohmann_json::nlohmann_json
-     FunctionalPlus::fplus
-     fmt::fmt
-     glm::glm
-     cpr::cpr
-     ctre::ctre
-     uuid
-     scn::scn
-     alpaca::alpaca
-     leveldb::leveldb
-     
-     ipaddress::ipaddress
-     spdlog::spdlog_header_only
-     frozen::frozen-headers
-     
-     steam_api64
-     
-     glfw
-     phonon
-     unofficial::gainput::gainput
-     
-     Vulkan::Vulkan
-     
-     )
-
-
 find_package( LLVM CONFIG REQUIRED )
 find_package( Clang CONFIG REQUIRED )
 
 list( APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}" )
 include( HandleLLVMOptions )
 add_definitions( ${LLVM_DEFINITIONS} )
-
-#set( CMAKE_CXX_FLAGS "/bigobj" )
-
-#llvm_map_components_to_libnames(
-#	llvm_libs
-#	core
-#	support
-#	orcjit          # Используем OrcJIT
-#	orcshared
-#	orctargetprocess
-#	native          # Для поддержки JIT на платформе хоста
-#	nativecodegen   # Для JIT компиляции кода в машинные инструкции
-#	target
-#	analysis
-#	passes
-#	x86asmparser
-#	)
 
 llvm_map_components_to_libnames( LLVM_ALL_LIB
                                  aggressiveinstcombine
@@ -91,6 +40,8 @@ llvm_map_components_to_libnames( LLVM_ALL_LIB
                                  object
                                  option
                                  orcjit
+                                 orcshared
+                                 orctargetprocess
                                  passes
                                  profiledata
                                  remarks
@@ -105,6 +56,8 @@ llvm_map_components_to_libnames( LLVM_ALL_LIB
                                  vectorize
                                  windowsmanifest
                                  xray
+                                 native
+                                 nativecodegen
                                  )
 
 # Платформо-зависимые библиотеки для x86/x86_64

@@ -20,8 +20,7 @@ struct StartupInfo_t
 {
 	void		*m_pInstance;
 	const char	*m_pBaseDirectory;    // Executable directory ("c:/program files/half-life 2", for example)
-	const char	*m_pInitialMod;	      // Mod name ("cstrike", for example)
-	const char	*m_pInitialGame;      // Root game name ("hl2", for example, in the case of cstrike)
+	const char	*m_pGameDir;      // Root game name ("hl2", for example, in the case of cstrike)
 	CAppSystemGroup *m_pParentAppSystemGroup;
 	bool		 m_bTextMode;
 };

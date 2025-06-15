@@ -291,7 +291,6 @@ void CUtlFixedMemory<T>::Grow( int num )
 		nBlockSize *= n;
 	}
 	m_nAllocationCount += nBlockSize;
-
 	MEM_ALLOC_CREDIT_CLASS();
 	BlockHeader_t *  RESTRICT pBlockHeader = ( BlockHeader_t* )malloc( sizeof( BlockHeader_t ) + nBlockSize * sizeof( T ) );
 	if ( !pBlockHeader )

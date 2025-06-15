@@ -18,6 +18,7 @@ find_package( alpaca REQUIRED CONFIG )
 #[[ ============== PARSER/FORMATER ============== ]]
 find_package( ctre CONFIG REQUIRED )
 find_package( fmt CONFIG REQUIRED )
+find_package( nameof CONFIG REQUIRED )
 
 #[[ ============== IO ============== ]]
 find_path( FASTIO_INCLUDE_DIRS "fast_io.h" )
@@ -119,7 +120,7 @@ create_target( TARGET_NAME tier0
                PUBLIC
                PRIVATE ${FASTIO_INCLUDE_DIRS}
                LIBS ws2_32
-               PUBLIC Tracy::TracyClient
+               PUBLIC Tracy::TracyClient nameof::nameof
                DEFINES
                PUBLIC TRACY_ENABLE TRACY_CALLSTACK
                )

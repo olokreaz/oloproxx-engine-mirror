@@ -18,7 +18,7 @@
 // dialog even if FS_ERRORMODE_VCONFIG is used.
 #define CMDLINEOPTION_NOVCONFIG	"-NoVConfig"
 
-#define	GAMEDIR_TOKEN		"VProject"
+#define	GAMEDIR_TOKEN		"Project"
 
 
 #if defined( _WIN32 ) || defined( WIN32 )
