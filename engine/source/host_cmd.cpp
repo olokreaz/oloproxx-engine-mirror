@@ -876,7 +876,7 @@ void Host_Disconnect( bool bShowMainMenu, const char *pszReason )
 		g_pQueuedLoader->EndMapLoading( false );
 
 #ifndef SWDS
-	// if ( !sv.IsDedicated( ) ) cl.Disconnect( pszReason, bShowMainMenu );
+	if ( !sv.IsDedicated( ) ) cl.Disconnect( pszReason, bShowMainMenu );
 #endif
 	Host_AllowQueuedMaterialSystem( false );
 	HostState_GameShutdown( );

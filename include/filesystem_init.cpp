@@ -840,103 +840,17 @@ FSReturnCode_t LocateGameInfoFile( const CFSSteamSetupInfo &fsInfo, char *pOutDi
 		return FS_OK;
 	}
 
-	// First, check for overrides on the command line or environment variables.
-	const char *pProject = GetVProjectCmdLineValue();
-
-	if ( pProject )
+	if ( DoesFileExistIn( "game", GAMEINFO_FILENAME ) )
 	{
-		if ( DoesFileExistIn( pProject, GAMEINFO_FILENAME ) )
-		{
-			Q_MakeAbsolutePath( pOutDir, outDirLen, pProject );
-			return FS_OK;
-		}
-		if ( IsX360() && DoesFileExistIn( pProject, GAMEINFO_FILENAME_ALTERNATE ) )	
-		{
-			Q_MakeAbsolutePath( pOutDir, outDirLen, pProject );
-			return FS_OK;
-		}
-
-		if ( IsX360() && CommandLine()->FindParm( "-basedir" ) )
-		{
-			char basePath[MAX_PATH];
-			strcpy( basePath, CommandLine()->ParmValue( "-basedir", "" ) );
-			Q_AppendSlash( basePath, sizeof( basePath ) );
-			Q_strncat( basePath, pProject, sizeof( basePath ), COPY_ALL_CHARACTERS );
-			if ( DoesFileExistIn( basePath, GAMEINFO_FILENAME ) )
-			{
-				Q_strncpy( pOutDir, basePath, outDirLen );
-				return FS_OK;
-			}
-			if ( DoesFileExistIn( basePath, GAMEINFO_FILENAME_ALTERNATE ) )
-			{
-				Q_strncpy( pOutDir, basePath, outDirLen );
-				return FS_OK;
-			}
-		}
-		
-		if ( fsInfo.m_bNoGameInfo )
-		{
-			// fsInfo.m_bNoGameInfo is set by the Steam dedicated server, before it knows which mod to use.
-			// Steam dedicated server doesn't need a gameinfo.txt, because we'll ask which mod to use, even if
-			// -game is supplied on the command line.
-			Q_strncpy( pOutDir, "", outDirLen );
-			return FS_OK;
-		}
-		else
-		{
-			// They either specified vproject on the command line or it's in their registry. Either way,
-			// we don't want to continue if they've specified it but it's not valid.
-			goto ShowError;
-		}
-	}
-
-	if ( fsInfo.m_bNoGameInfo )
-	{
-		Q_strncpy( pOutDir, "", outDirLen );
+		Q_MakeAbsolutePath( pOutDir, outDirLen, "game" );
 		return FS_OK;
-	}
-
-	// Ask the application if it can provide us with a game info directory
-	{
-		bool bBubbleDir = true;
-		SuggestGameInfoDirFn_t pfnSuggestGameInfoDirFn = GetSuggestGameInfoDirFn();
-		if ( pfnSuggestGameInfoDirFn &&
-			( * pfnSuggestGameInfoDirFn )( &fsInfo, pOutDir, outDirLen, &bBubbleDir ) &&
-			FS_OK == TryLocateGameInfoFile( pOutDir, outDirLen, bBubbleDir ) )
-			return FS_OK;
-	}
-
-	// Try to use the environment variable / registry
-	if ( ( pProject = getenv( GAMEDIR_TOKEN ) ) != NULL &&
-		 ( Q_MakeAbsolutePath( pOutDir, outDirLen, pProject ), 1 ) &&
-		 FS_OK == TryLocateGameInfoFile( pOutDir, outDirLen, false ) )
-		return FS_OK;
-
-	if ( IsPC() )
-	{
-		Warning( "Warning: falling back to auto detection of vproject directory.\n" );
-		
-		// Now look for it in the directory they passed in.
-		if ( fsInfo.m_pDirectoryName )
-			Q_MakeAbsolutePath( pOutDir, outDirLen, fsInfo.m_pDirectoryName );
-		else
-			Q_MakeAbsolutePath( pOutDir, outDirLen, "." );
-
-		if ( FS_OK == TryLocateGameInfoFile( pOutDir, outDirLen, true ) )
-			return FS_OK;
-
-		// Use the CWD
-		Q_getwd( pOutDir, outDirLen );
-		if ( FS_OK == TryLocateGameInfoFile( pOutDir, outDirLen, true ) )
-			return FS_OK;
 	}
 
 ShowError:
 	return SetupFileSystemError( true, FS_MISSING_GAMEINFO_FILE, 
 		"Unable to find %s. Solutions:\n\n"
-		"1. Read http://www.valve-erc.com/srcsdk/faq.html#NoGameDir\n"
-		"2. Run vconfig to specify which game you're working on.\n"
-		"3. Add -game <path> on the command line where <path> is the directory that %s is in.\n",
+		"1. Update game\n"
+		"2. Re-Installing game'n"
 		GAMEINFO_FILENAME, GAMEINFO_FILENAME );
 }
 
@@ -1152,43 +1066,14 @@ FSReturnCode_t FileSystem_LoadFileSystemModule( CFSLoadModuleInfo &fsInfo )
 	return FS_OK;
 }
 
-
 //-----------------------------------------------------------------------------
 // Mounds a particular steam cache
 //-----------------------------------------------------------------------------
 FSReturnCode_t FileSystem_MountContent( CFSMountContentInfo &mountContentInfo )
 {
 	// This part is Steam-only.
-	if ( mountContentInfo.m_pFileSystem->IsSteam() )
-	{
+	if ( mountContentInfo.m_pFileSystem->IsSteam( ) )
 		return SetupFileSystemError( false, FS_INVALID_PARAMETERS, "Should not be using filesystem_steam anymore!" );
-
-//		// Find out the "extra app id". This is for tools, which want to mount a base app's filesystem
-//		// like HL2, then mount the SDK content (tools materials and models, etc) in addition.
-//		int nExtraAppId = -1;
-//		if ( mountContentInfo.m_bToolsMode )
-//		{
-//			// !FIXME! Here we need to mount the tools content (VPK's) in some way...?
-//		}
-//
-//		// Set our working directory temporarily so Steam can remember it.
-//		// This is what Steam strips off absolute filenames like c:\program files\valve\steam\steamapps\username\sourcesdk
-//		// to get to the relative part of the path.
-//		char baseDir[MAX_PATH], oldWorkingDir[MAX_PATH];
-//		if ( !FileSystem_GetBaseDir( baseDir, sizeof( baseDir ) ) )
-//			return SetupFileSystemError( false, FS_INVALID_PARAMETERS, "FileSystem_GetBaseDir failed." );
-//
-//		Q_getwd( oldWorkingDir, sizeof( oldWorkingDir ) );
-//		_chdir( baseDir );
-//
-//		// Filesystem_tools needs to add dependencies in here beforehand.
-//		FilesystemMountRetval_t retVal = mountContentInfo.m_pFileSystem->MountSteamContent( nExtraAppId );
-//		
-//		_chdir( oldWorkingDir );
-//
-//		if ( retVal != FILESYSTEM_MOUNT_OK )
-//			return SetupFileSystemError( true, FS_UNABLE_TO_INIT, "Unable to mount Steam content in the file system" );
-	}
 
 	return FileSystem_SetBasePaths( mountContentInfo.m_pFileSystem );
 }

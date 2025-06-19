@@ -55,14 +55,14 @@ EXPOSE_SINGLE_INTERFACE( CServerDLLSharedAppSystems, IServerDLLSharedAppSystems,
 
 CServerGameDLL g_ServerGameDLL;
 // INTERFACEVERSION_SERVERGAMEDLL_VERSION_8 is compatible with the latest since we're only adding things to the end, so expose that as well.
-//EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CServerGameDLL, IServerGameDLL008, INTERFACEVERSION_SERVERGAMEDLL_VERSION_8, g_ServerGameDLL );
+// EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CServerGameDLL, IServerGameDLL008, INTERFACEVERSION_SERVERGAMEDLL_VERSION_8, g_ServerGameDLL );
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CServerGameDLL, IServerGameDLL, INTERFACEVERSION_SERVERGAMEDLL, g_ServerGameDLL );
 
 float					     CServerGameClients::ProcessUsercmds( edict_t* player, bf_read* buf, int numcmds, int totalcmds, int dropped_packets, bool ignore, bool paused ) { return 0.0f; }
-bool					     CServerGameDLL::DLLInit( CreateInterfaceFn engineFactory, CreateInterfaceFn physicsFactory, CreateInterfaceFn fileSystemFactory, CGlobalVars* pGlobals ) { return false; }
+bool					     CServerGameDLL::DLLInit( CreateInterfaceFn engineFactory, CreateInterfaceFn physicsFactory, CreateInterfaceFn fileSystemFactory, CGlobalVars* pGlobals ) { return true; }
 void					     CServerGameDLL::DLLShutdown( ) {}
 bool					     CServerGameDLL::ReplayInit( CreateInterfaceFn fnReplayFactory ) { return false; }
-float					     CServerGameDLL::GetTickInterval( ) const { return 0; }
+float					     CServerGameDLL::GetTickInterval( ) const { return 0.001; }
 bool					     CServerGameDLL::GameInit( ) { return false; }
 bool					     CServerGameDLL::LevelInit( const char* pMapName, char const* pMapEntities, char const* pOldLevel, char const* pLandmarkName, bool loadGame, bool background ) { return false; }
 void					     CServerGameDLL::ServerActivate( edict_t* pEdictList, int edictCount, int clientMax ) {}
@@ -110,8 +110,40 @@ void					     CServerGameDLL::LevelInit_ParseAllEntities( const char* pMapEntiti
 void					     CServerGameDLL::LoadMessageOfTheDay( ) {}
 void					     CServerGameDLL::LoadSpecificMOTDMsg( const ConVar& convar, const char* pszStringName ) {}
 
-void CServerGameClients::ClientDisconnect( edict_t* pEntity ) {}
+void CServerGameTags::GetTaggedConVarList( KeyValues* pCvarTagList ) {}
+
+class CServerGameEnts : public IServerGameEnts
+{
+public:
+	void		     CheckTransmit( const unsigned short* pEdictIndices, int nEdicts ) override {}
+	virtual void	     SetDebugEdictBase( edict_t* base ) {}
+	virtual void	     MarkEntitiesAsTouching( edict_t* e1, edict_t* e2 ) {}
+	virtual void	     FreeContainingEntity( edict_t* ) {}
+	virtual edict_t*     BaseEntityToEdict( CBaseEntity* pEnt ) { return nullptr; }
+	virtual CBaseEntity* EdictToBaseEntity( edict_t* pEdict ) { return nullptr; }
+	virtual void	     CheckTransmit( CCheckTransmitInfo* pInfo, const unsigned short* pEdictIndices, int nEdicts ) {}
+};
+EXPOSE_SINGLE_INTERFACE( CServerGameEnts, IServerGameEnts, INTERFACEVERSION_SERVERGAMEENTS );
+
+void	      CServerGameClients::ClientDisconnect( edict_t* pEntity ) {}
+void	      CServerGameClients::ClientPutInServer( edict_t* pEntity, const char* playername ) {}
+void	      CServerGameClients::ClientCommand( edict_t* pEntity, const CCommand& args ) {}
+void	      CServerGameClients::ClientSettingsChanged( edict_t* pEntity ) {}
+void	      CServerGameClients::ClientSetupVisibility( edict_t* pViewEntity, edict_t* pClient, unsigned char* pvs, int pvssize ) {}
+void	      CServerGameClients::PostClientMessagesSent_DEPRECIATED( ) {}
+void	      CServerGameClients::SetCommandClient( int index ) {}
+CPlayerState* CServerGameClients::GetPlayerState( edict_t* player ) { return nullptr; }
+void	      CServerGameClients::ClientEarPosition( edict_t* pEntity, Vector* pEarOrigin ) {}
+void	      CServerGameClients::GetPlayerLimits( int& minplayers, int& maxplayers, int& defaultMaxPlayers ) const {}
+int	      CServerGameClients::GetReplayDelay( edict_t* player, int& entity ) { return 0; }
+void	      CServerGameClients::GetBugReportInfo( char* buf, int buflen ) {}
+void	      CServerGameClients::NetworkIDValidated( const char* pszUserName, const char* pszNetworkID ) {}
+void	      CServerGameClients::ClientCommandKeyValues( edict_t* pEntity, KeyValues* pKeyValues ) {}
+void	      CServerGameClients::ClientSpawned( edict_t* pPlayer ) {}
 void CServerGameClients::ClientActive( edict_t* pEntity, bool bLoadGame ) {}
 bool CServerGameClients::ClientConnect( edict_t* pEntity, char const* pszName, char const* pszAddress, char* reject, int maxrejectlen ) { return true; }
 
-void CServerGameTags::GetTaggedConVarList( KeyValues* pCvarTagList ) {}
+
+CServerGameClients g_ServerGameClients;
+EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CServerGameClients, IServerGameClients, INTERFACEVERSION_SERVERGAMECLIENTS, g_ServerGameClients );
+

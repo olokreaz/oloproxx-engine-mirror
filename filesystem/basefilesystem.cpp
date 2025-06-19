@@ -1307,31 +1307,11 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
 
 	AddSearchPathInternal( pPath, pathID, addType, true );
 
-	if ( IsX360( ) && m_DVDMode == DVDMODE_DEV ) {
-		// dvd development mode clones a search path based on the remote path for fall through
-		const char *pRemotePath = CommandLine( )->ParmValue( "-remote" );
-		const char *pBasePath	= CommandLine( )->ParmValue( "-basedir" );
-		if ( pRemotePath && pBasePath && !V_stristr( pPath, ".bsp" ) ) {
-			// isolate the search path from the base path
-			if ( !V_strnicmp( pPath, pBasePath, strlen( pBasePath ) ) ) {
-				// substitue the remote path
-				char szRemotePath[ MAX_PATH ];
-				V_strncpy( szRemotePath, pRemotePath, sizeof( szRemotePath ) );
-				V_strncat( szRemotePath, pPath + strlen( pBasePath ), sizeof( szRemotePath ) );
-
-				// no pack files are allowed on the fall through remote path
-				AddSearchPathInternal( szRemotePath, pathID, addType, false );
-			}
-		}
-	}
-
 	if ( currCount != m_SearchPaths.Count( ) ) {
-#if !defined( DEDICATED )
 		if ( IsDebug( ) ) {
 			// spew updated search paths
-			// PrintSearchPaths();
+			PrintSearchPaths();
 		}
-#endif
 	}
 }
 

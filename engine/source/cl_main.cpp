@@ -7,9 +7,9 @@
 // $NoKeywords: $
 //===========================================================================//
 
-// #include "GameEventManager.h"
+#include "GameEventManager.h"
 // #include "LoadScreenUpdate.h"
-// #include "LocalNetworkBackdoor.h"
+#include "LocalNetworkBackdoor.h"
 // #include "SoundEmitterSystem/isoundemittersystembase.h"
 #include "SourceAppInfo.h"
 // #include "cbenchmark.h"
@@ -17,16 +17,16 @@
 #include "cdll_engine_int.h"
 // #include "checksum_engine.h"
 // #include "cl_demo.h"
-// #include "cl_rcon.h"
+#include "cl_rcon.h"
 #include "cl_steamauth.h"
 #include "client_pch.h"
 // #include "con_nprint.h"
-// #include "console.h"
+#include "console.h"
 // #include "debugoverlay.h"
 // #include "decal.h"
-// #include "dt_recv_eng.h"
+#include "dt_recv_eng.h"
 // #include "engine/ivmodelinfo.h"
-// #include "enginethreads.h"
+#include "enginethreads.h"
 #include "filesystem/IQueuedLoader.h"
 #include "filesystem_engine.h"
 // #include "gl_lightmap.h"
@@ -34,7 +34,7 @@
 // #include "host_phonehome.h"
 // #include "host_saverestore.h"
 #include "host_state.h"
-// #include "icliententity.h"
+#include "icliententity.h"
 #include "iregistry.h"
 // #include "ispatialpartitioninternal.h"
 #include "ivideomode.h"
@@ -45,7 +45,7 @@
 // #include "sound.h"
 // #include "staticpropmgr.h"
 #include "steam/steam_api.h"
-// #include "sv_rcon.h"
+#include "sv_rcon.h"
 #include "sv_steamauth.h"
 #include "sys.h"
 #include "sys_dll.h"
@@ -77,6 +77,8 @@
 #include <materialsystem/imaterialsystem.h>
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "eiface.h"
+#include "snd_audio_source.h"
 #include "tier0/memdbgon.h"
 
 
@@ -289,13 +291,13 @@ void whitelist_f( const CCommand &args )
 ConCommand whitelist( "whitelist", whitelist_f );
 #endif
 
-// const CPrecacheUserData *CL_GetPrecacheUserData( INetworkStringTable *table, int index )
-// {
-// 	int			 testLength;
-// 	const CPrecacheUserData *data = ( CPrecacheUserData * )table->GetStringUserData( index, &testLength );
-// 	if ( data ) ErrorIfNot( testLength == sizeof( *data ), ( "CL_GetPrecacheUserData(%d,%d) - length (%d) invalid.", table->GetTableId( ), index, testLength ) );
-// 	return data;
-// }
+const CPrecacheUserData *CL_GetPrecacheUserData( INetworkStringTable *table, int index )
+{
+	int			 testLength;
+	const CPrecacheUserData *data = ( CPrecacheUserData * )table->GetStringUserData( index, &testLength );
+	if ( data ) ErrorIfNot( testLength == sizeof( *data ), ( "CL_GetPrecacheUserData(%d,%d) - length (%d) invalid.", table->GetTableId( ), index, testLength ) );
+	return data;
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: setup the demo flag, split from CL_IsHL2Demo so CL_IsHL2Demo can be inline
@@ -403,7 +405,8 @@ void CL_ReadPackets( bool bFinalTick )
 		cl.SetClientTickCount( cl.GetClientTickCount( ) + 1 );
 
 		// While clock correction is off, we have the old behavior of matching the client and server clocks.
-		// if ( !CClockDriftMgr::IsClockCorrectionEnabled( ) ) cl.SetServerTickCount( cl.GetClientTickCount( ) );
+		if ( !CClockDriftMgr::IsClockCorrectionEnabled( ) )
+			cl.SetServerTickCount( cl.GetClientTickCount( ) );
 
 		g_ClientGlobalVariables.tickcount = cl.GetClientTickCount( );
 		g_ClientGlobalVariables.curtime	  = cl.GetTime( );
@@ -420,7 +423,7 @@ void CL_ReadPackets( bool bFinalTick )
 	// } else if ( !cl_ignorepackets.GetInt( ) ) {
 	// 	tmZoneFiltered( TELEMETRY_LEVEL0, 50, TMZF_NONE, "ProcessSocket" );
 	// 	// process data from net socket
-	// TODO вернуть	NET_ProcessSocket( NS_CLIENT, &cl );
+	NET_ProcessSocket( NS_CLIENT, &cl );
 	// }
 
 	// check timeout, but not if running _DEBUG engine
@@ -428,16 +431,16 @@ void CL_ReadPackets( bool bFinalTick )
 	// Only check on final frame because that's when the server might send us a packet in single player.  This avoids
 	//  a bug where if you sit in the game code in the debugger then you get a timeout here on resuming the engine
 	//  because the timestep is > 1 tick because of the debugging delay but the server hasn't sent the next packet yet.  ywb 9/5/03
-	// if ( ( cl.m_NetChannel ? cl.m_NetChannel->IsTimedOut( ) : false ) && bFinalTick && !demoplayer->IsPlayingBack( ) && cl.IsConnected( ) ) {
-	// 	ConMsg( "\nServer connection timed out.\n" );
-	//
-	// 	// Show the vgui dialog on timeout
-	// 	COM_ExplainDisconnection( false, "Lost connection to server." );
-	// 	// if ( IsPC( ) ) EngineVGui( )->ShowErrorMessage( );
-	//
-	// 	Host_Disconnect( true, "Lost connection" );
-	// 	return;
-	// }
+	if ( ( cl.m_NetChannel ? cl.m_NetChannel->IsTimedOut( ) : false ) && bFinalTick && !demoplayer->IsPlayingBack( ) && cl.IsConnected( ) ) {
+		ConMsg( "\nServer connection timed out.\n" );
+
+		// Show the vgui dialog on timeout
+		COM_ExplainDisconnection( false, "Lost connection to server." );
+		// if ( IsPC( ) ) EngineVGui( )->ShowErrorMessage( );
+
+		Host_Disconnect( true, "Lost connection" );
+		return;
+	}
 #endif
 }
 
@@ -451,7 +454,7 @@ void CL_ClearState( void )
 	CL_HandlePureServerWhitelist( NULL, pFilesToReload );
 	CL_ReloadFilesInList( pFilesToReload );
 
-	// CL_ResetEntityBits( );
+//	CL_ResetEntityBits( );
 
 	// R_UnloadSkys( );
 
@@ -467,16 +470,12 @@ void CL_ClearState( void )
 			// CL_SetupMapName( modelloader->GetName( host_state.worldmodel ), mapname, sizeof( mapname ) );
 			// phonehome->Message( IPhoneHome::PHONE_MSG_MAPEND, mapname );
 		}
-		// audiosourcecache->LevelShutdown( );
+//		audiosourcecache->LevelShutdown( );
 		g_ClientDLL->LevelShutdown( );
 	}
 
-	// R_LevelShutdown( );
-	if ( IsX360( ) ) {
-		// Reset material system temporary memory (frees up memory for map loading)
-		bool bOnLevelShutdown = true;
-		// materials->ResetTempHWMemory( bOnLevelShutdown );
-	}
+	//  R_LevelShutdown( );
+
 
 	// if ( g_pLocalNetworkBackdoor ) g_pLocalNetworkBackdoor->ClearState( );
 
@@ -2544,7 +2543,152 @@ bool CClientState::HookClientStringTable( char const *tableName ) { throw std::l
 bool CClientState::InstallEngineStringTableCallback( char const *tableName ) { throw std::logic_error( "Not implemented" ); }
 void CClientState::StartUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
 
-void CClientState::CheckUpdatingSteamResources( ) { throw std::logic_error( "Not implemented" ); }
+void CClientState::CheckUpdatingSteamResources( ) {
+	VPROF_BUDGET( "CheckUpdatingSteamResources", VPROF_BUDGETGROUP_STEAM );
+
+	if ( m_bPrepareClientDLL )
+	{
+		float flPrepareProgress = 0.f;
+		char szMutableLevelName[ sizeof( m_szLevelBaseName ) ] = { 0 };
+		V_strncpy( szMutableLevelName, m_szLevelBaseName, sizeof( szMutableLevelName ) );
+
+		// if the game .dll doesn't support this call assume everything is prepared
+		IServerGameDLL::ePrepareLevelResourcesResult eResult = IServerGameDLL::ePrepareLevelResources_Prepared;
+		if ( g_iServerGameDLLVersion >= 10 )
+		{
+			eResult = serverGameDLL->AsyncPrepareLevelResources( szMutableLevelName, sizeof( szMutableLevelName ),
+				m_szLevelFileName, sizeof( m_szLevelFileName ), &flPrepareProgress );
+		}
+
+		switch ( eResult )
+		{
+		case IServerGameDLL::ePrepareLevelResources_InProgress:
+			if (!m_bShownSteamResourceUpdateProgress)
+			{
+				// make sure the loading dialog is up
+				// EngineVGui()->StartCustomProgress();
+				// EngineVGui()->ActivateGameUI();
+				m_bShownSteamResourceUpdateProgress = true;
+			}
+			// EngineVGui()->UpdateCustomProgressBar( flPrepareProgress, g_pVGuiLocalize->Find("#Valve_UpdatingSteamResources") );
+			break;
+		default:
+		case IServerGameDLL::ePrepareLevelResources_Prepared:
+			flPrepareProgress = 100.f;
+			m_bPrepareClientDLL = false;
+			m_bUpdateSteamResources = true;
+			break;
+		}
+	}
+
+	if (m_bUpdateSteamResources)
+	{
+		bool bComplete = false;
+		float flProgress = 0.0f;
+		g_pFileSystem->GetWaitForResourcesProgress(m_hWaitForResourcesHandle, &flProgress, &bComplete);
+
+		if (bComplete)
+		{
+			m_hWaitForResourcesHandle = NULL;
+			m_bUpdateSteamResources = false;
+			m_bDownloadResources = false;
+
+			if ( m_pDownloadableFileTable )
+			{
+				bool allowDownloads = true;
+				bool allowSoundDownloads = true;
+				bool allowNonMaps = true;
+				// if ( !Q_strcasecmp( cl_downloadfilter.GetString(), "none" ) )
+				// {
+				// 	allowDownloads = allowSoundDownloads = allowNonMaps = false;
+				// }
+				// else if ( !Q_strcasecmp( cl_downloadfilter.GetString(), "nosounds" ) )
+				// {
+				// 	allowSoundDownloads = false;
+				// }
+				// else if ( !Q_strcasecmp( cl_downloadfilter.GetString(), "mapsonly" ) )
+				// {
+				// 	allowNonMaps = false;
+				// }
+
+				if ( allowDownloads )
+				{
+					char extension[4];
+					for ( int i=0; i<m_pDownloadableFileTable->GetNumStrings(); ++i )
+					{
+						const char *fname = m_pDownloadableFileTable->GetString( i );
+
+						if ( !allowSoundDownloads )
+						{
+							Q_ExtractFileExtension( fname, extension, sizeof( extension ) );
+							if ( !Q_strcasecmp( extension, "wav" ) || !Q_strcasecmp( extension, "mp3" ) )
+							{
+								continue;
+							}
+						}
+
+						if ( !allowNonMaps )
+						{
+							// The user wants maps only.
+							Q_ExtractFileExtension( fname, extension, sizeof( extension ) );
+
+							// If the extension is not bsp, skip it.
+							if ( Q_strcasecmp( extension, "bsp" ) )
+							{
+								continue;
+							}
+						}
+
+						// CL_QueueDownload( fname );
+					}
+				}
+
+				// if ( CL_GetDownloadQueueSize() )
+				// {
+				// 	// make sure the loading dialog is up
+				// 	EngineVGui()->StartCustomProgress();
+				// 	EngineVGui()->ActivateGameUI();
+				// 	m_bDownloadResources = true;
+				// }
+				// else
+				// {
+				// 	m_bDownloadResources = false;
+				// 	FinishSignonState_New();
+				// }
+			}
+			else
+			{
+				Host_Error( "Invalid download file table." );
+			}
+		}
+		else if (flProgress > 0.0f)
+		{
+			if (!m_bShownSteamResourceUpdateProgress)
+			{
+				// make sure the loading dialog is up
+				// EngineVGui()->StartCustomProgress();
+				// EngineVGui()->ActivateGameUI();
+				m_bShownSteamResourceUpdateProgress = true;
+			}
+
+			// change it to be updating steam resources
+			// EngineVGui()->UpdateCustomProgressBar( flProgress, g_pVGuiLocalize->Find("#Valve_UpdatingSteamResources") );
+		}
+	}
+
+	if ( m_bDownloadResources )
+	{
+		// // Check on any HTTP downloads in progress
+		// bool stillDownloading = CL_DownloadUpdate();
+		//
+		// if ( !stillDownloading )
+		// {
+		// 	m_bDownloadResources = false;
+		// 	FinishSignonState_New();
+		// }
+	}
+
+}
 void CClientState::CheckFileCRCsWithServer( ) { throw std::logic_error( "Not implemented" ); }
 
 void CClientState::FinishSignonState_New( ) { throw std::logic_error( "Not implemented" ); }
@@ -2598,8 +2742,8 @@ void CClientState::RunFrame( )
 	tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s", __FUNCTION__ );
 
 	// Since cl_rate is a virtualized cvar, make sure to pickup changes in it.
-	// if ( m_NetChannel )
-	// 	m_NetChannel->SetDataRate( cl_rate->GetFloat( ) );
+	if ( m_NetChannel )
+		m_NetChannel->SetDataRate( cl_rate->GetFloat( ) );
 
 	ConsistencyCheck( false );
 

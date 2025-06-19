@@ -531,6 +531,13 @@ bool COloproxxAppSystemGroup::PreInit( )
 	if ( FileSystem_MountContent( fsInfo ) != FS_OK )
 		return false;
 
+	CFSSearchPathsInit searchPathsInit;
+	searchPathsInit.m_pFileSystem	= g_pFullFileSystem;
+	searchPathsInit.m_pDirectoryName = steamInfo.m_GameInfoPath;
+	searchPathsInit.m_bMountHDContent = true;
+	if (FileSystem_LoadSearchPaths( searchPathsInit ) != FS_OK )
+		return false;
+
 	if constexpr ( IsPC( ) || !IsX360( ) )
 	{
 		fsInfo.m_pFileSystem->AddSearchPath( "platform", "PLATFORM" );

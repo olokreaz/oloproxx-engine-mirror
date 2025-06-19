@@ -17,40 +17,40 @@
 
 // #include "LoadScreenUpdate.h"
 #include "cdll_int.h"
-// #include "datacache/idatacache.h"
+#include "datacache/idatacache.h"
  #include "eiface.h"
-// #include "enginethreads.h"
-// #include "gl_cvars.h"
+#include "enginethreads.h"
+#include "gl_cvars.h"
 // #include "host_jmp.h"
 #include "iengine.h"
 #include "ivideomode.h"
 #include "keys.h"
 // #include "master.h"
  #include "screen.h"
-// #include "server.h"
+#include "server.h"
 // #include "shadowmgr.h"
 #include "steam/steam_api.h"
-// #include "sv_filter.h"
-// #include "sv_log.h"
+#include "sv_filter.h"
+#include "sv_log.h"
 #include "sv_main.h"
 #include "tier2/tier2.h"
 // #include "vprof_engine.h"
-// #include "zone.h"
+#include "zone.h"
 
-// #if !defined SWDS
-// 	#include "sound.h"
-// 	#include "voice.h"
-// #endif
+#if !defined SWDS
+	#include "sound.h"
+	#include "voice.h"
+#endif
 
 #include "icvar.h"
 
-// #include "cl_pred.h"
+#include "cl_pred.h"
  #include "client.h"
  #include "cmodel_engine.h"
  #include "console.h"
 // #include "decal.h"
-// #include "gl_matsysiface.h"
-// #include "gl_shader.h"
+#include "gl_matsysiface.h"
+#include "gl_shader.h"
 #include "host.h"
 #include "sys.h"
 #include "sys_dll.h"
@@ -61,23 +61,23 @@
  #include "DownloadListGenerator.h"
 #include "GameEventManager.h"
  #include "MapReslistGenerator.h"
-// #include "bitbuf_errorhandler.h"
+#include "bitbuf_errorhandler.h"
 #include "cdll_engine_int.h"
 // #include "cl_demo.h"
 #include "cl_main.h"
 #include "const.h"
-// #include "download.h"
-// #include "dt_instrumentation.h"
-// #include "dt_instrumentation_server.h"
+#include "download.h"
+#include "dt_instrumentation.h"
+#include "dt_instrumentation_server.h"
 // #include "enginestats.h"
-#include "filesystem.h"
+// #include "filesystem.h"
 #include "filesystem_engine.h"
 // #include "hltvserver.h"
 // #include "hltvtest.h"
  #include "host_cmd.h"
 // #include "host_saverestore.h"
 #include "host_state.h"
-// #include "iprediction.h"
+#include "iprediction.h"
 // #include "l_studio.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "netmessages.h"
@@ -99,15 +99,15 @@
 // #include "vgui_baseui_interface.h"
 #endif
 // #include "DevShotGenerator.h"
- #include "MapReslistGenerator.h"
- #include "cvar.h"
+#include "MapReslistGenerator.h"
+#include "cvar.h"
 #include "filesystem/IQueuedLoader.h"
 // #include "ienginetoolinternal.h"
 #include "inputsystem/iinputsystem.h"
 // #include "profile.h"
 #include "saverestoretypes.h"
-// #include "snd_audio_source.h"
-// #include "soundservice.h"
+#include "snd_audio_source.h"
+#include "soundservice.h"
 #include "steam/isteamremotestorage.h"
 #include "sv_plugin.h"
 #include "sv_remoteaccess.h"	// NotifyDedicatedServerUI()
@@ -126,7 +126,15 @@
 	#endif
 #endif
 
+#include "cl_pred.h"
+#include "cmd.h"
 #include "common.h"
+#include "enginethreads.h"
+#include "gl_matsysiface.h"
+#include "net.h"
+#include "server.h"
+#include "sound.h"
+#include "sv_log.h"
 
 #include <eiface.h>
 #include <toolframework/itoolframework.h>
@@ -639,8 +647,7 @@ void Host_SetAudioState( const AudioState_t &audioState ) { memcpy( &s_AudioStat
 
 bool Host_IsSinglePlayerGame( void )
 {
-	// if ( sv.IsActive( ) ) return !sv.IsMultiplayer( );
-	// else return cl.m_nMaxClients == 1;
+	 if ( sv.IsActive( ) ) return !sv.IsMultiplayer( );
 	return false;
 }
 
@@ -797,7 +804,7 @@ void Host_Error( const char *error, ... )
 
 	Host_Disconnect( true, string );
 
-	// cl.demonum = -1;
+	cl.demonum = -1;
 
 	inerror = false;
 
@@ -2228,7 +2235,7 @@ void _Host_RunFrame_Client( bool framefinished )
 	CL_ReadPackets( framefinished );
 
 	cl.CheckUpdatingSteamResources( );
-	cl.CheckFileCRCsWithServer( );
+	// cl.CheckFileCRCsWithServer( );
 
 	// Resend connection request if needed.
 	cl.RunFrame( );
@@ -2522,7 +2529,7 @@ void Host_SetClientInSimulation( bool bInSimulation )
 
 static ConVar host_Sleep( "host_sleep", "0", FCVAR_CHEAT, "Force the host to sleep a certain number of milliseconds each frame." );
 extern ConVar sv_alternateticks;
-#define LOG_FRAME_OUTPUT 0
+#define LOG_FRAME_OUTPUT 1
 
 void _Host_RunFrame( float time )
 {
@@ -2553,25 +2560,24 @@ void _Host_RunFrame( float time )
 		// Slow down the playback?
 		// if ( g_iVCRPlaybackSleepInterval ) Sys_Sleep( g_iVCRPlaybackSleepInterval );
 		//
-		// MapReslistGenerator( ).RunFrame( );
+		MapReslistGenerator( ).RunFrame( );
 
 		static int lastrunoffsecond = -1;
 
-		if ( setjmp( host_enddemo ) ) return;	 // demo finished.
+		if ( setjmp( host_enddemo ) )
+			return;	 // demo finished.
 
 		// decide the simulation time
 		Host_AccumulateTime( time );
 		_Host_SetGlobalTime( );
 
-		// shouldrender = !sv.IsDedicated( );
+		shouldrender = !sv.IsDedicated( );
 
 		// FIXME:  Could track remainder as fractional ticks instead of msec
 		prevremainder = host_remainder;
 		if ( prevremainder < 0 ) prevremainder = 0;
 
-		// #if !defined( SWDS )
-		// 	if ( !demoplayer->IsPlaybackPaused( ) )
-		// #endif
+
 		{
 			host_remainder += host_frametime;
 		}
@@ -2583,8 +2589,8 @@ void _Host_RunFrame( float time )
 			// round to nearest even ending tick in alternate ticks mode so the last
 			// tick is always simulated prior to updating the network data
 			// NOTE: alternate ticks only applies in SP!!!
-			if ( Host_IsSinglePlayerGame( ) /*&& sv_alternateticks.GetBool( )*/ ) {
-				int startTick = /*g_ServerGlobalVariables.tickcount*/ 0;
+			if ( Host_IsSinglePlayerGame( ) && sv_alternateticks.GetBool( )) {
+				int startTick = g_ServerGlobalVariables.tickcount;
 				int endTick   = startTick + numticks;
 				endTick	      = AlignValue( endTick, 2 );
 				numticks      = endTick - startTick;
@@ -2606,14 +2612,15 @@ void _Host_RunFrame( float time )
 		g_HostTimes.StartFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
 		// process console commands
-		// Cbuf_Execute( );
+		Cbuf_Execute( );
 
 		// initialize networking for dedicated server after commandline & autoexec.cfg have been parsed
-		// if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) ) NET_SetMutiplayer( true );
+		if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) )
+			NET_SetMutiplayer( true );
 
 		g_HostTimes.EndFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
-		//  Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, remainder, host_frametime, host_time );
+		 Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, host_remainder, host_frametime, host_time );
 		g_ServerGlobalVariables.interpolation_amount = 0.0f;
 #ifndef SWDS
 		g_ClientGlobalVariables.interpolation_amount = 0.0f;
@@ -2639,7 +2646,8 @@ void _Host_RunFrame( float time )
 		// #endif
 		{
 #ifndef SWDS
-			if ( g_ClientDLL ) g_ClientDLL->IN_SetSampleTime( host_frametime );
+			if ( g_ClientDLL )
+				g_ClientDLL->IN_SetSampleTime( host_frametime );
 			g_ClientGlobalVariables.simTicksThisFrame = 1;
 #endif
 			cl.m_tickRemainder = host_remainder;
@@ -2661,13 +2669,14 @@ void _Host_RunFrame( float time )
 				else host_idealtime = 0.99 * host_idealtime + 0.01 * now;
 
 				// process any asynchronous network traffic (TCP), set net_time
-				// NET_RunFrame( now );
+				NET_RunFrame( now );
 
 				// Only send updates on final tick so we don't re-encode network data multiple times per frame unnecessarily
 				bool bFinalTick = ( tick == ( numticks - 1 ) );
 
 				// initialize networking for dedicated server after commandline & autoexec.cfg have been parsed
-				// if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) ) NET_SetMutiplayer( true );
+				if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) )
+					NET_SetMutiplayer( true );
 
 				// g_ServerGlobalVariables.tickcount = sv.m_nTickCount;
 				// NOTE:  Do we want do this at start or end of this loop?
@@ -2693,7 +2702,7 @@ void _Host_RunFrame( float time )
 				_Host_RunFrame_Server( bFinalTick );
 
 				// Additional networking ops for SPLITPACKET stuff (99.9% of the time this will be an empty list of work)
-				// NET_SendQueuedPackets( );
+				NET_SendQueuedPackets( );
 				//-------------------
 				//
 				// client operations
@@ -2718,20 +2727,14 @@ void _Host_RunFrame( float time )
 			// 	hltvtest->RunFrame( );
 			// }
 
-#if defined( REPLAY_ENABLED )
-			// run replay if active
-			if ( replay ) replay->RunFrame( );
 
-			// Update server-side replay history manager
-			if ( sv.IsDedicated( ) && g_pServerReplayContext && g_pServerReplayContext->IsInitialized( ) ) g_pServerReplayContext->Think( );
-#endif
 
 #ifndef SWDS
 			// This is a hack to let timedemo pull messages from the queue faster than every 15 msec
 			// Also when demoplayer is skipping packets to a certain tick we should process the queue
 			// as quickly as we can.
 			// if ( numticks == 0 && ( demoplayer->IsPlayingTimeDemo( ) || demoplayer->IsSkipping( ) ) )
-			_Host_RunFrame_Client( true );
+			//	_Host_RunFrame_Client( true );
 
 			tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "Host_SetClientInSimulation" );
 
@@ -2740,17 +2743,14 @@ void _Host_RunFrame( float time )
 			// Now allow for interpolation on client
 			g_ClientGlobalVariables.interpolation_amount = ( cl.m_tickRemainder / host_state.interval_per_tick );
 
-	#if defined( REPLAY_ENABLED )
-			// Update client-side replay history manager - called here since interpolation_amount is set
-			if ( g_pClientReplayContext && g_pClientReplayContext->IsInitialized( ) ) g_pClientReplayContext->Think( );
-	#endif
+
 
 			//-------------------
 			// Run prediction if it hasn't been run yet
 			//-------------------
 			// If we haven't predicted/simulated the player (multiplayer with prediction enabled and
 			//  not a listen server with zero frame lag, then go ahead and predict now
-			// CL_RunPrediction( PREDICTION_NORMAL );
+			CL_RunPrediction( PREDICTION_NORMAL );
 
 			CL_ApplyAddAngle( );
 
@@ -2761,10 +2761,7 @@ void _Host_RunFrame( float time )
 			// simulated during input gathering
 			CL_ExtraMouseUpdate( g_ClientGlobalVariables.frametime );
 #endif
-#if defined( REPLAY_ENABLED )
-			// Let the replay system think
-			if ( g_pReplay ) g_pReplay->Think( );
-#endif
+
 #if LOG_FRAME_OUTPUT
 			if ( !cl.IsPaused( ) || !sv.IsPaused( ) ) Msg( "=============SIM: CLIENT %5d + %d, SERVER %5d + %d\t REM: %.2f\n", cl.GetClientTickCount( ), numticks, sv.m_nTickCount, numticks, host_remainder * 1000.0f );
 #endif
@@ -2780,7 +2777,8 @@ void _Host_RunFrame( float time )
 		clientticks	   = numticks_last_frame;
 		cl.m_tickRemainder = host_remainder_last_frame;
 		cl.SetFrameTime( last_frame_time );
-		if ( g_ClientDLL ) g_ClientDLL->IN_SetSampleTime( last_frame_time );
+		if ( g_ClientDLL )
+			g_ClientDLL->IN_SetSampleTime( last_frame_time );
 
 		last_frame_time = host_frametime;
 
@@ -2793,19 +2791,20 @@ void _Host_RunFrame( float time )
 		// -------------------
 		for ( int tick = 0; tick < clientticks; tick++ ) {
 			// process any asynchronous network traffic (TCP), set net_time
-			// NET_RunFrame( Plat_FloatTime( ) );
+			NET_RunFrame( Plat_FloatTime( ) );
 
 			// Only send updates on final tick so we don't re-encode network data multiple times per frame unnecessarily
 			bool bFinalTick = ( tick == ( clientticks - 1 ) );
 
 			// initialize networking for dedicated server after commandline & autoexec.cfg have been parsed
-			// if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) ) NET_SetMutiplayer( true );
+			if ( NET_IsDedicated( ) && !NET_IsMultiplayer( ) )
+				NET_SetMutiplayer( true );
 			g_ClientGlobalVariables.tickcount = cl.GetClientTickCount( );
 
 			// Make sure state is correct
 			CL_CheckClientState( );
 			// Additional networking ops for SPLITPACKET stuff (99.9% of the time this will be an empty list of work)
-			// NET_SendQueuedPackets( );
+			NET_SendQueuedPackets( );
 			//-------------------
 			//
 			// client operations
@@ -2813,13 +2812,13 @@ void _Host_RunFrame( float time )
 			//-------------------
 			// if ( !sv.IsDedicated( ) )
 			_Host_RunFrame_Client( bFinalTick );
-			// toolframework->Think( bFinalTick );
+			toolframework->Think( bFinalTick );
 		}
 		// This is a hack to let timedemo pull messages from the queue faster than every 15 msec
 		// Also when demoplayer is skipping packets to a certain tick we should process the queue
 		// as quickly as we can.
 		// if ( clientticks == 0 && ( demoplayer->IsPlayingTimeDemo( ) || demoplayer->IsSkipping( ) ) )
-		_Host_RunFrame_Client( true );
+		//	_Host_RunFrame_Client( true );
 
 		// This causes cl.gettime() to return the true clock being used for rendering (tickcount * rate + remainder)
 		Host_SetClientInSimulation( false );
@@ -3010,7 +3009,7 @@ void Host_RunFrame( float time )
 
 	float fps = 1000 / ( time2 - timestart );
 
-	ConMsg( "host_profile : %i clients, %.1f msec, %.1f fps\n", /*sv.GetNumClients( )*/ 1, timetotal, fps );
+	ConMsg( "host_profile : %i clients, %.1f msec, %.1f fps\n", sv.GetNumClients( ), timetotal, fps );
 
 	timecount = 0;
 	timetotal = 0;
@@ -3382,15 +3381,15 @@ void Host_Init( bool bDedicated )
 	// From const.h, the loaded game .dll will give us the correct value which is transmitted to the client
 	host_state.interval_per_tick = DEFAULT_TICK_INTERVAL;
 	//
-	// InstallBitBufErrorHandler( );
+	InstallBitBufErrorHandler( );
 	//
-	// TRACEINIT( Memory_Init( ), Memory_Shutdown( ) );
+	Memory_Init( );
 	//
-	// TRACEINIT( Con_Init( ), Con_Shutdown( ) );
+	Con_Init( );
 	//
-	// TRACEINIT( Cbuf_Init( ), Cbuf_Shutdown( ) );
+	Cbuf_Init( ),
 	//
-	// TRACEINIT( Cmd_Init( ), Cmd_Shutdown( ) );
+	Cmd_Init( );
 
 	g_pCVar->Init( );    // So we can list cvars with "cvarlst"
 			     //
@@ -3419,21 +3418,15 @@ void Host_Init( bool bDedicated )
 		Sys_NoCrashDialog( );
 	}
 
-	// TRACEINIT( NET_Init( bDedicated ), NET_Shutdown( ) );
-	//
-	// TRACEINIT( g_GameEventManager.Init( ), g_GameEventManager.Shutdown( ) );
-	//
-	// TRACEINIT( sv.Init( bDedicated ), sv.Shutdown( ) );
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 	if ( Replay_IsSupportedModAndPlatform( ) ) TRACEINIT( ReplaySystem_Init( bDedicated ), ReplaySystem_Shutdown( ) );
-	// #endif
+	NET_Init( bDedicated );
 
-	//	if ( !CommandLine( )->FindParm( "-nogamedll" ) ) SV_InitGameDLL( );
+	g_GameEventManager.Init( );
+	sv.Init( bDedicated );
 
-	// TRACEINIT( g_Log.Init( ), g_Log.Shutdown( ) );
-	//
-	// TRACEINIT( HLTV_Init( ), HLTV_Shutdown( ) );
+	if ( !CommandLine( )->FindParm( "-nogamedll" ) )
+		SV_InitGameDLL( );
+
+	g_Log.Init( );
 
 	ConDMsg( "Heap: %5.2f Mb\n", host_parms.memsize / ( 1024.0f * 1024.0f ) );
 
@@ -3441,9 +3434,9 @@ void Host_Init( bool bDedicated )
 		CL_Init( );
 
 		// // NOTE: This depends on the mod search path being set up
-		// TRACEINIT( InitMaterialSystem( ), ShutdownMaterialSystem( ) );
+		// InitMaterialSystem( );
 		//
-		// TRACEINIT( modelloader->Init( ), modelloader->Shutdown( ) );
+		modelloader->Init( );
 		//
 		// TRACEINIT( StaticPropMgr( )->Init( ), StaticPropMgr( )->Shutdown( ) );
 		//
@@ -3456,7 +3449,7 @@ void Host_Init( bool bDedicated )
 
 		ClientDLL_Init( );
 
-		// TRACEINIT( SCR_Init( ), SCR_Shutdown( ) );
+//		SCR_Init( );
 		//
 		// TRACEINIT( R_Init( ), R_Shutdown( ) );
 		//
@@ -3465,9 +3458,9 @@ void Host_Init( bool bDedicated )
 		// // hookup interfaces
 		// EngineVGui( )->Connect( );
 	} else {
-		// TRACEINIT( InitMaterialSystem( ), ShutdownMaterialSystem( ) );
+//		InitMaterialSystem( );
 		//
-		// TRACEINIT( modelloader->Init( ), modelloader->Shutdown( ) );
+		modelloader->Init( );
 		//
 		// TRACEINIT( StaticPropMgr( )->Init( ), StaticPropMgr( )->Shutdown( ) );
 		//
@@ -3479,30 +3472,22 @@ void Host_Init( bool bDedicated )
 	}
 
 #ifndef SWDS
-	// Host_ReadConfiguration( );
-	// TRACEINIT( S_Init( ), S_Shutdown( ) );
+	Host_ReadConfiguration( );
+//	 S_Init( );
 #endif
 
 	// // Execute valve.rc
-	// Cbuf_AddText( "exec valve.rc\n" );
+	Cbuf_AddText( "exec valve.rc\n" );
 
-#if defined( REPLAY_ENABLED )
-	// Execute replay.cfg if this is TF and they want to use the replay system
-	if ( Replay_IsSupportedModAndPlatform( ) && CommandLine( )->CheckParm( "-replay" ) ) {
-		const char *pConfigName = CommandLine( )->ParmValue( "-replay", "replay.cfg" );
-		Cbuf_AddText( va( "exec %s\n", pConfigName ) );
-	}
-#endif
 
 	// Execute mod-specfic settings, without falling back based on search path.
 	// This lets us set overrides for games while letting mods of those games
 	// use the default settings.
 	if ( g_pFileSystem->FileExists( "//mod/cfg/modsettings.cfg" ) )
-		;
-	// Cbuf_AddText( "exec modsettings.cfg mod\n" );
+		Cbuf_AddText( "exec modsettings.cfg mod\n" );
 
 	// Mark DLL as active
-	//	eng->SetNextState( InEditMode() ? IEngine::DLL_PAUSED : IEngine::DLL_ACTIVE );
+		eng->SetNextState( InEditMode() ? IEngine::DLL_PAUSED : IEngine::DLL_ACTIVE );
 
 	// Deal with Gore Settings
 	Host_CheckGore( );
@@ -3513,13 +3498,13 @@ void Host_Init( bool bDedicated )
 	Host_InitProcessor( );
 
 	// Mark hunklevel at end of startup
-	// Hunk_AllocName( 0, "-HOST_HUNKLEVEL-" );
-	// host_hunklevel = Hunk_LowMark( );
+	Hunk_AllocName( 0, "-HOST_HUNKLEVEL-" );
+	host_hunklevel = Hunk_LowMark( );
 
 #ifdef SOURCE_MT
 	if ( CommandLine( )->FindParm( "-swapcores" ) ) {
-		// g_nMaterialSystemThread = 1;
-		// g_nServerThread		= 0;
+		g_nMaterialSystemThread = 1;
+		g_nServerThread		= 0;
 	}
 #endif
 
@@ -3540,7 +3525,7 @@ void Host_Init( bool bDedicated )
 	HostState_Init( );
 
 	// check for reslist generation
-	// if ( CommandLine( )->FindParm( "-makereslists" ) ) MapReslistGenerator( ).StartReslistGeneration( );
+	if ( CommandLine( )->FindParm( "-makereslists" ) ) MapReslistGenerator( ).StartReslistGeneration( );
 
 	// check for devshot generation
 	// if ( CommandLine( )->FindParm( "-makedevshots" ) ) DevShotGenerator( ).StartDevShotGeneration( );
@@ -3556,13 +3541,13 @@ void Host_Init( bool bDedicated )
 
 #ifndef SWDS
 	// Rebuild audio caches
-	// if ( !sv.IsDedicated( ) && S_IsInitted( ) ) {
-	// 	if ( !MapReslistGenerator( ).IsEnabled( ) ) {
-	// 		// only build caches if we aren't' generating reslists (you need reslists to make the caches)
-	// 		extern void CheckCacheBuild( );
-	// 		CheckCacheBuild( );
-	// 	}
-	// }
+	if ( !sv.IsDedicated( ) /*&& S_IsInitted( )*/ ) {
+		if ( !MapReslistGenerator( ).IsEnabled( ) ) {
+			// only build caches if we aren't' generating reslists (you need reslists to make the caches)
+			// extern void CheckCacheBuild( );
+			// CheckCacheBuild( );
+		}
+	}
 #endif
 
 	Host_PostInit( );
@@ -3959,8 +3944,10 @@ void Host_FreeStateAndWorld( bool server )
 	// HACKHACK: You can't clear the hunk unless the client data is free
 	// since this gets called by the server, it's necessary to wipe the client
 	// in case we are on a listen server
-	CL_ClearState( );
-
+	if ( server && !sv.IsDedicated() )
+	{
+		CL_ClearState();
+	}
 	// The world model relies on the low hunk, so we need to force it to unload
 	if ( host_state.worldmodel ) {
 		host_state.SetWorldModel( NULL );
@@ -4015,7 +4002,7 @@ void Host_Shutdown( void )
 	// phonehome->Shutdown( );
 
 	// Store active configuration settings
-	Host_WriteConfiguration( "xx.cfg", true );
+	Host_WriteConfiguration( "config.cfg", true );
 
 	// Disconnect from server
 	Host_Disconnect( true );
@@ -4030,7 +4017,7 @@ void Host_Shutdown( void )
 	if ( true ) {
 		// TRACESHUTDOWN( Decal_Shutdown( ) );
 
-		// R_Shutdown( );
+//		R_Shutdown( );
 		//
 		// TRACESHUTDOWN( SCR_Shutdown( ) );
 		//
@@ -4046,7 +4033,7 @@ void Host_Shutdown( void )
 		//
 		// // Model loader must shutdown before StudioRender
 		// // because it calls into StudioRender
-		// TRACESHUTDOWN( modelloader->Shutdown( ) );
+		modelloader->Shutdown( );
 		//
 		// TRACESHUTDOWN( ShutdownStudioRender( ) );
 		//
@@ -4058,24 +4045,24 @@ void Host_Shutdown( void )
 	{
 		// TRACESHUTDOWN( Decal_Shutdown( ) );
 		//
-		// TRACESHUTDOWN( modelloader->Shutdown( ) );
+		modelloader->Shutdown( );
 		//
 		// TRACESHUTDOWN( ShutdownStudioRender( ) );
 		//
 		// TRACESHUTDOWN( StaticPropMgr( )->Shutdown( ) );
 		//
-		// TRACESHUTDOWN( ShutdownMaterialSystem( ) );
+		// ShutdownMaterialSystem();
 	}
 
 #if defined( REPLAY_ENABLED )
 	if ( Replay_IsSupportedModAndPlatform( ) ) TRACESHUTDOWN( ReplaySystem_Shutdown( ) );
 #endif
 
-	// TRACESHUTDOWN( g_Log.Shutdown( ) );
+	g_Log.Shutdown( );
 
-	// TRACESHUTDOWN( g_GameEventManager.Shutdown( ) );
+	g_GameEventManager.Shutdown( );
 
-	// TRACESHUTDOWN( sv.Shutdown( ) );
+	sv.Shutdown( );
 
 	Key_Shutdown( );
 

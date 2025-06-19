@@ -76,7 +76,7 @@ extern	bool		host_initialized;		// true if into command execution
 extern	float		host_frametime;
 extern  float		host_frametime_unbounded;
 extern  float		host_frametime_stddeviation;
-extern	int			host_framecount;	// incremented every frame, never reset
+extern	int		host_framecount;		// incremented every frame, never reset
 extern	double		realtime;			// not bounded in any way, changed at
 // start of every frame, never reset
 void Host_Error (PRINTF_FORMAT_STRING const char *error, ...) FMTFUNCTION( 1, 2 );

@@ -43,6 +43,7 @@
 #include "iengine.h"
 #include "igame.h"
 #include "ivideomode.h"
+#include "net.h"
 #include "render.h"
 #include "sys_dll.h"
 #include "systeminformation.h"
@@ -745,7 +746,7 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 bool CEngineAPI::Connect( CreateInterfaceFn factory )
 {
 	// Store off the app system factory...
-	// g_AppSystemFactory = factory;
+	g_AppSystemFactory = factory;
 
 	if ( !BaseClass::Connect( factory ) ) return false;
 
@@ -763,16 +764,18 @@ void CEngineAPI::Disconnect( )
 {
 	g_pFileSystem = NULL;
 	BaseClass::Disconnect( );
-	// g_AppSystemFactory = NULL;
+	g_AppSystemFactory = NULL;
 }
 
 InitReturnVal_t CEngineAPI::Init( )
 {
 
-	if ( CommandLine( )->FindParm( "-sv_benchmark" ) != 0 ) Plat_SetBenchmarkMode( true );
+	if ( CommandLine( )->FindParm( "-sv_benchmark" ) != 0 )
+		Plat_SetBenchmarkMode( true );
 
 	InitReturnVal_t nRetVal = BaseClass::Init( );
-	if ( nRetVal != INIT_OK ) return nRetVal;
+	if ( nRetVal != INIT_OK )
+		return nRetVal;
 
 	m_bRunningSimulation = false;
 
@@ -782,7 +785,8 @@ InitReturnVal_t CEngineAPI::Init( )
 	// One-time setup
 	// FIXME: OnStartup + OnShutdown should be removed + moved into the launcher
 	// or the launcher code should be merged into the engine into the code in OnStartup/OnShutdown
-	if ( !OnStartup( m_StartupInfo.m_pInstance, m_StartupInfo.m_pGameDir ) ) return HandleSetModeError( );
+	if ( !OnStartup( m_StartupInfo.m_pInstance, m_StartupInfo.m_pGameDir ) )
+		return HandleSetModeError( );
 
 	return INIT_OK;
 }
@@ -790,7 +794,6 @@ void CEngineAPI::Shutdown( )
 {
 	VideoMode_Destroy( );
 	BaseClass::Shutdown( );
-	;
 }
 
 void CEngineAPI::SetEngineWindow( void *hWnd )
@@ -831,10 +834,12 @@ bool CEngineAPI::IsRunningSimulation( ) const { return ( eng->GetState( ) == IEn
 
 void CEngineAPI::ActivateSimulation( bool bActive )
 {
-	if ( ( eng->GetState( ) != IEngine::DLL_ACTIVE ) && ( eng->GetState( ) != IEngine::DLL_PAUSED ) ) return;
+	if ( ( eng->GetState( ) != IEngine::DLL_ACTIVE ) && ( eng->GetState( ) != IEngine::DLL_PAUSED ) )
+		return;
 
 	bool bCurrentlyActive = ( eng->GetState( ) != IEngine::DLL_PAUSED );
-	if ( bActive == bCurrentlyActive ) return;
+	if ( bActive == bCurrentlyActive )
+		return;
 
 	// FIXME: Should attachment/detachment be part of the state machine in IEngine?
 	if ( !bActive ) {
@@ -861,6 +866,8 @@ bool CEngineAPI::MainLoop( )
 	bool bIdle	= true;
 	long lIdleCount = 0;
 
+	NET_SetMutiplayer( true );
+
 	// Main message pump
 	while ( true ) {
 		// Pump messages unless someone wants to quit
@@ -873,25 +880,14 @@ bool CEngineAPI::MainLoop( )
 		}
 
 		// Pump the message loop
-		if ( !InEditMode( ) ) PumpMessages( );
-		else PumpMessagesEditMode( bIdle, lIdleCount );
+		// if ( !InEditMode( ) )
+		PumpMessages( );
+		// else PumpMessagesEditMode( bIdle, lIdleCount );
 
 		// Run engine frame + hammer frame
-		if ( !InEditMode( ) ) {
-			VCRSyncToken( "Frame" );
-
-			// Deactivate edit mode shaders
-			// ActivateEditModeShaders( false );
-
-			eng->Frame( );
-
-			// // Reactivate edit mode shaders (in Edit mode only...)
-			// ActivateEditModeShaders( true );
-		}
-
-		// if (InEditMode()) {
-		// 	g_pHammer->RunFrame();
-		// }
+		VCRSyncToken( "Frame" );
+		eng->Frame( );
+		FrameMark;
 	}
 
 	return false;
@@ -1013,7 +1009,8 @@ bool CEngineAPI::GameInit( const char *pModName, const char *pGameDir )
 	int refreshrate;
 	game->GetDesktopInfo( width, height, refreshrate );
 
-	if ( !videomode || !videomode->CreateGameWindow( width / 2, height / 2, bWindowed ) ) return false;
+	if ( !videomode || !videomode->CreateGameWindow( width / 2, height / 2, bWindowed ) )
+		return false;
 
 	return true;
 }
@@ -1159,10 +1156,6 @@ bool CModAppSystemGroup::Create( )
 			return AddLegacySystems( );
 	}
 
-	// !TODO пофиксить ServerDLL_Load:
-	// !при неудачной загрузки интерфейсов,
-	// !модуль выгружается,
-	// !и мы обращаемся в уже выгруженую память
 	IServerDLLSharedAppSystems *serverSharedSystems = ( IServerDLLSharedAppSystems * )g_ServerFactory( SERVER_DLL_SHARED_APPSYSTEMS, NULL );
 	if ( !serverSharedSystems ) {
 		Assert( !"Expected both game and client .dlls to have or not have shared app systems interfaces!!!" );

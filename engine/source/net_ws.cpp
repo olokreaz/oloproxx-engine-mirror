@@ -176,7 +176,7 @@ static bool net_multiplayer = false; // if true, configured for Multiplayer
 static bool net_noip = false;	// Disable IP support, can't switch to MP mode
 static bool net_nodns = false;       // Disable DNS request to avoid long timeouts
 static bool net_notcp = true;	// Disable TCP support
-static bool net_nohltv = false;      // disable HLTV support
+static bool net_nohltv = true;      // disable HLTV support
 static bool net_dedicated = false;   // true is dedicated system
 static int net_error = 0;	    // global error code updated with NET_GetLastError()
 
@@ -1686,7 +1686,7 @@ void NET_ProcessSocket(int sock, IConnectionlessPacketHandler *handler) {
   // now get datagrams from sockets
   NetScratchBuffer_t *scratch = g_NetScratchBuffers.Pop();
   if (!scratch) {
-    scratch = new NetScratchBuffer_t;
+    scratch = (NetScratchBuffer_t*)MemAlloc_AllocAligned( sizeof(NetScratchBuffer_t), 16 );
   }
   while ((packet = NET_GetPacket(sock, scratch->data)) != NULL) {
     if (Filter_ShouldDiscard(packet->from)) // filtering is done by network layer

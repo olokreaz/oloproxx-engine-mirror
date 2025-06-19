@@ -184,22 +184,17 @@ void HostState_ChangeLevelMP( char const *pNewLevel, char const *pLandmarkName )
 // shutdown the game as soon as possible
 void HostState_GameShutdown( )
 {
-	// Steam3Server( ).NotifyOfLevelChange( );
+	Steam3Server( ).NotifyOfLevelChange( );
 
 	// This will get called during shutdown, ignore it.
-	if ( g_HostState.m_currentState != HS_SHUTDOWN && g_HostState.m_currentState != HS_RESTART && g_HostState.m_currentState != HS_GAME_SHUTDOWN ) g_HostState.SetNextState( HS_GAME_SHUTDOWN );
+	if ( g_HostState.m_currentState != HS_SHUTDOWN && g_HostState.m_currentState != HS_RESTART && g_HostState.m_currentState != HS_GAME_SHUTDOWN )
+		g_HostState.SetNextState( HS_GAME_SHUTDOWN );
 }
 
 // shutdown the engine/program as soon as possible
 void HostState_Shutdown( )
 {
-#if defined( REPLAY_ENABLED )
-	// If we're recording the game, finalize the replay so players can download it.
-	if ( sv.IsDedicated( ) && g_pReplay && g_pReplay->IsRecording( ) ) {
-		// Stop recording and publish all blocks/session info data synchronously.
-		g_pReplay->SV_EndRecordingSession( true );
-	}
-#endif
+
 
 	g_HostState.SetNextState( HS_SHUTDOWN );
 }
@@ -284,23 +279,28 @@ void CHostState::State_NewGame( )
 {
 	CETWScope timer( "CHostState::State_NewGame" );
 
-	if ( Host_ValidGame( ) ) {
+	if ( Host_ValidGame( ) )
+	{
 		// Demand load game .dll if running with -nogamedll flag, etc.
-//		if ( !serverGameClients ) SV_InitGameDLL( );
+		if ( !serverGameClients )
+			SV_InitGameDLL( );
 
-		// if ( !serverGameClients ) {
-		// 	Warning( "Can't start game, no valid server.dll loaded\n" );
-		// } else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) ) {
-		// 	// succesfully started the new game
-		// 	SetState( HS_RUN, true );
-		// 	return;
-		// }
+		if ( !serverGameClients )
+		{
+			Warning( "Can't start game, no valid server.dll loaded\n" );
+		}
+		else if ( Host_NewGame( m_levelName, false, m_bBackgroundLevel ) )
+		{
+			// succesfully started the new game
+			SetState( HS_RUN, true );
+			return;
+		}
 	}
 
 	// SCR_EndLoadingPlaque( );
 
 	// new game failed
-	// GameShutdown( );
+	GameShutdown( );
 	// run the server at the console
 	SetState( HS_RUN, true );
 }
@@ -373,23 +373,23 @@ void CHostState::State_ChangeLevelSP( )
 
 static bool IsClientActive( )
 {
-	// if ( !sv.IsActive( ) ) return cl.IsActive( );
-	//
-	// for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 	CGameClient *pClient = sv.Client( i );
-	// 	if ( pClient->IsActive( ) ) return true;
-	// }
+	if ( !sv.IsActive( ) ) return cl.IsActive( );
+
+	for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
+		CGameClient *pClient = sv.Client( i );
+		if ( pClient->IsActive( ) ) return true;
+	}
 	return false;
 }
 
 static bool IsClientConnected( )
 {
-	// if ( !sv.IsActive( ) ) return cl.IsConnected( );
-	//
-	// for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 	CGameClient *pClient = sv.Client( i );
-	// 	if ( pClient->IsConnected( ) ) return true;
-	// }
+	if ( !sv.IsActive( ) ) return cl.IsConnected( );
+
+	for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
+		CGameClient *pClient = sv.Client( i );
+		if ( pClient->IsConnected( ) ) return true;
+	}
 	return false;
 }
 

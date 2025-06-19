@@ -86,7 +86,6 @@ static void	  posix_signal_handler( int i ) { siglongjmp( g_mark, -1 ); }
 
 #endif	  // POSIX
 
-
 extern "C" void __cdecl FailSafe( unsigned int uStructuredExceptionCode, struct _EXCEPTION_POINTERS *pExceptionInfo )
 {
 	// Nothing, this just catches a crash when creating the comment block
@@ -149,16 +148,20 @@ public:
 		{
 			Q_memset( m_errorText, 0x00, sizeof( m_errorText ) );
 
-			if ( pchSysErrorText ) {
+			if ( pchSysErrorText )
+			{
 				CommentCat( "Sys_Error( " );
 				CommentCat( pchSysErrorText );
 
 				// Trim trailing \n.
 				int len = V_strlen( m_errorText );
-				if ( len > 0 && m_errorText[ len - 1 ] == '\n' ) m_errorText[ len - 1 ] = 0;
+				if ( len > 0 && m_errorText[ len - 1 ] == '\n' )
+					m_errorText[ len - 1 ] = 0;
 
 				CommentCat( " )\n" );
-			} else {
+			}
+			else
+			{
 				CommentCat( "Crash\n" );
 			}
 			CommentPrintf( "Uptime( %f )\n", Plat_FloatTime( ) );
@@ -181,18 +184,19 @@ public:
 				// CommentPrintf( "memallocfail? = %u\nActive: %s\nSpawnCount %d MapLoad Count %d\nError count %d, end demo %d, abort count %d\n",
 				// 	       MemAlloc_MemoryAllocFailed( ),
 				// 	       ( game && game->IsActiveApp( ) ) ? "active" : "inactive",
-					       // gHostSpawnCount,
-					       // g_nMapLoadCount,
-					       // g_HostErrorCount,
-					       // g_HostEndDemo,
-					       // g_HostServerAbortCount );
+				// gHostSpawnCount,
+				// g_nMapLoadCount,
+				// g_HostErrorCount,
+				// g_HostEndDemo,
+				// g_HostServerAbortCount );
 
 				// Latch in case extended stuff below crashes
 				Steam_SetMiniDumpComment( );
 
 			// Add user comment strings. 4096 is just a large sanity number we should
 			//  never ever reach (currently our minidump supports 32 of these.)
-			for ( int i = 0; i < 4096; i++ ) {
+			for ( int i = 0; i < 4096; i++ )
+			{
 				// const char *pUserStreamInfo = MinidumpUserStreamInfoGet( i );
 				// if ( !pUserStreamInfo ) break;
 				//
@@ -200,12 +204,14 @@ public:
 			}
 
 			bool bExtendedSpew = /*sys_minidumpexpandedspew.GetBool( );*/ false;
-			if ( bExtendedSpew ) {
+			if ( bExtendedSpew )
+			{
 				BuildCommentExtended( );
 				Steam_SetMiniDumpComment( );
 
 #if defined( LINUX )
-				if ( bRealCrash ) {
+				if ( bRealCrash )
+				{
 					// bRealCrash is set when we're actually making a comment for a dump or error.
 					AddFileToComment( "/proc/meminfo" );
 					AddFileToComment( "/proc/self/status" );
@@ -225,7 +231,8 @@ public:
 #ifdef IS_WINDOWS_PC
 		_set_se_translator( curfilter );
 #elif defined( POSIX )
-		if ( bRealCrash ) signal( SIGSEGV, curfilter );
+		if ( bRealCrash )
+			signal( SIGSEGV, curfilter );
 #endif
 	}
 
@@ -238,7 +245,8 @@ public:
 		ZeroMemory( &memStat, sizeof( MEMORYSTATUSEX ) );
 		memStat.dwLength = sizeof( MEMORYSTATUSEX );
 
-		if ( GlobalMemoryStatusEx( &memStat ) ) {
+		if ( GlobalMemoryStatusEx( &memStat ) )
+		{
 			CommentPrintf( "\nMemory\nmemusage( %d %% )\ntotalPhysical Mb(%.2f)\nfreePhysical Mb(%.2f)\ntotalPaging Mb(%.2f)\nfreePaging Mb(%.2f)\ntotalVirtualMem Mb(%.2f)\nfreeVirtualMem Mb(%.2f)\nextendedVirtualFree Mb(%.2f)\n",
 				       memStat.dwMemoryLoad,
 				       ( double )memStat.ullTotalPhys / MbDiv,
@@ -251,7 +259,8 @@ public:
 		}
 
 		HINSTANCE hInst = LoadLibrary( "Psapi.dll" );
-		if ( hInst ) {
+		if ( hInst )
+		{
 			// typedef BOOL( WINAPI * GetProcessMemoryInfoFn )( HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD );
 			// GetProcessMemoryInfoFn fn = ( GetProcessMemoryInfoFn )GetProcAddress( hInst, "GetProcessMemoryInfo" );
 			// if ( fn ) {
@@ -292,12 +301,14 @@ public:
 	#undef _XTAG
 		};
 
-		for ( size_t i = 0; i < Q_ARRAYSIZE( s_ctl_names ); i++ ) {
+		for ( size_t i = 0; i < Q_ARRAYSIZE( s_ctl_names ); i++ )
+		{
 			uint64_t val   = 0;
 			size_t	 len   = sizeof( val );
 			int	 mib[] = { CTL_HW, s_ctl_names[ i ].ctl };
 
-			if ( sysctl( mib, Q_ARRAYSIZE( mib ), &val, &len, NULL, 0 ) == 0 ) CommentPrintf( " %s: %d\n", s_ctl_names[ i ].name, val );
+			if ( sysctl( mib, Q_ARRAYSIZE( mib ), &val, &len, NULL, 0 ) == 0 )
+				CommentPrintf( " %s: %d\n", s_ctl_names[ i ].name, val );
 		}
 
 #endif
@@ -305,41 +316,55 @@ public:
 
 	void BuildCommentExtended( )
 	{
-		try {
+		try
+		{
 			CommentCat( "\nConVars (non-default)\n\n" );
 			CommentPrintf( "%s %s %s\n", "var", "value", "default" );
 
-			for ( const ConCommandBase *var = g_pCVar->GetCommands( ); var; var = var->GetNext( ) ) {
-				if ( var->IsCommand( ) ) continue;
+			for ( const ConCommandBase *var = g_pCVar->GetCommands( ); var; var = var->GetNext( ) )
+			{
+				if ( var->IsCommand( ) )
+					continue;
 
 				ConVar *pCvar = ( ConVar * )var;
-				if ( pCvar->IsFlagSet( FCVAR_SERVER_CANNOT_QUERY | FCVAR_PROTECTED ) ) continue;
+				if ( pCvar->IsFlagSet( FCVAR_SERVER_CANNOT_QUERY | FCVAR_PROTECTED ) )
+					continue;
 
-				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) ) {
+				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) )
+				{
 					char var1[ MAX_OSPATH ];
 					char var2[ MAX_OSPATH ];
 
 					Q_strncpy( var1, Host_CleanupConVarStringValue( pCvar->GetString( ) ), sizeof( var1 ) );
 					Q_strncpy( var2, Host_CleanupConVarStringValue( pCvar->GetDefault( ) ), sizeof( var2 ) );
 
-					if ( !Q_stricmp( var1, var2 ) ) continue;
-				} else {
-					if ( pCvar->GetFloat( ) == Q_atof( pCvar->GetDefault( ) ) ) continue;
+					if ( !Q_stricmp( var1, var2 ) )
+						continue;
+				}
+				else
+				{
+					if ( pCvar->GetFloat( ) == Q_atof( pCvar->GetDefault( ) ) )
+						continue;
 				}
 
-				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) ) CommentPrintf( "%s '%s' '%s'\n", pCvar->GetName( ), Host_CleanupConVarStringValue( pCvar->GetString( ) ), pCvar->GetDefault( ) );
-				else CommentPrintf( "%s '%f' '%f'\n", pCvar->GetName( ), pCvar->GetFloat( ), Q_atof( pCvar->GetDefault( ) ) );
+				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) )
+					CommentPrintf( "%s '%s' '%s'\n", pCvar->GetName( ), Host_CleanupConVarStringValue( pCvar->GetString( ) ), pCvar->GetDefault( ) );
+				else
+					CommentPrintf( "%s '%f' '%f'\n", pCvar->GetName( ), pCvar->GetFloat( ), Q_atof( pCvar->GetDefault( ) ) );
 			}
 
 			CommentCat( "\nConsole History (reversed)\n\n" );
 
 			// Get console
 			int len = V_strlen( m_errorText );
-			if ( len < sizeof( m_errorText ) ) {
+			if ( len < sizeof( m_errorText ) )
+			{
 				// GetSpew( m_errorText + len, sizeof( m_errorText ) - len - 1 );
 				m_errorText[ sizeof( m_errorText ) - 1 ] = 0;
 			}
-		} catch ( ... ) {
+		}
+		catch ( ... )
+		{
 			CommentCat( "Exception thrown building console/convar history.\n" );
 		}
 	}
@@ -353,16 +378,19 @@ public:
 		int nStart  = Q_strlen( m_errorText );
 		int nMaxLen = sizeof( m_errorText ) - nStart - 1;
 
-		if ( nMaxLen > 0 ) {
+		if ( nMaxLen > 0 )
+		{
 			FILE *fh = fopen( filename, "r" );
 
-			if ( fh ) {
+			if ( fh )
+			{
 				size_t ret = fread( m_errorText + nStart, 1, nMaxLen, fh );
 				fclose( fh );
 
 				// Replace tab characters with spaces.
 				for ( size_t i = 0; i < ret; i++ )
-					if ( m_errorText[ nStart + i ] == '\t' ) m_errorText[ nStart + i ] = ' ';
+					if ( m_errorText[ nStart + i ] == '\t' )
+						m_errorText[ nStart + i ] = ' ';
 			}
 
 			// Entire buffer should have been zeroed out, but just super sure...
@@ -442,8 +470,10 @@ void Sys_ShutdownArgv( void );
 //-----------------------------------------------------------------------------
 int Sys_CompareFileTime( long ft1, long ft2 )
 {
-	if ( ft1 < ft2 ) return -1;
-	else if ( ft1 > ft2 ) return 1;
+	if ( ft1 < ft2 )
+		return -1;
+	else if ( ft1 > ft2 )
+		return 1;
 
 	return 0;
 }
@@ -465,15 +495,19 @@ void Sys_mkdir( const char *path )
 	// Remove any terminal backslash or /
 	Q_strncpy( testpath, path, sizeof( testpath ) );
 	int nLen = Q_strlen( testpath );
-	if ( ( nLen > 0 ) && IsSlash( testpath[ nLen - 1 ] ) ) testpath[ nLen - 1 ] = 0;
+	if ( ( nLen > 0 ) && IsSlash( testpath[ nLen - 1 ] ) )
+		testpath[ nLen - 1 ] = 0;
 
 	// Look for URL
 	const char *pPathID = "MOD";
-	if ( IsSlash( testpath[ 0 ] ) && IsSlash( testpath[ 1 ] ) ) pPathID = NULL;
+	if ( IsSlash( testpath[ 0 ] ) && IsSlash( testpath[ 1 ] ) )
+		pPathID = NULL;
 
-	if ( g_pFileSystem->FileExists( testpath, pPathID ) ) {
+	if ( g_pFileSystem->FileExists( testpath, pPathID ) )
+	{
 		// if there is a file of the same name as the directory we want to make, just kill it
-		if ( !g_pFileSystem->IsDirectory( testpath, pPathID ) ) g_pFileSystem->RemoveFile( testpath, pPathID );
+		if ( !g_pFileSystem->IsDirectory( testpath, pPathID ) )
+			g_pFileSystem->RemoveFile( testpath, pPathID );
 	}
 
 	g_pFileSystem->CreateDirHierarchy( path, pPathID );
@@ -487,13 +521,15 @@ void Sys_mkdir( const char *path )
 //-----------------------------------------------------------------------------
 const char *Sys_FindFirst( const char *path, char *basename, int namelength )
 {
-	if ( g_hfind != FILESYSTEM_INVALID_FIND_HANDLE ) {
+	if ( g_hfind != FILESYSTEM_INVALID_FIND_HANDLE )
+	{
 		Sys_Error( "Sys_FindFirst without close" );
 		g_pFileSystem->FindClose( g_hfind );
 	}
 
 	const char *psz = g_pFileSystem->FindFirst( path, &g_hfind );
-	if ( basename && psz ) Q_FileBase( psz, basename, namelength );
+	if ( basename && psz )
+		Q_FileBase( psz, basename, namelength );
 
 	return psz;
 }
@@ -503,13 +539,15 @@ const char *Sys_FindFirst( const char *path, char *basename, int namelength )
 //-----------------------------------------------------------------------------
 const char *Sys_FindFirstEx( const char *pWildcard, const char *pPathID, char *basename, int namelength )
 {
-	if ( g_hfind != FILESYSTEM_INVALID_FIND_HANDLE ) {
+	if ( g_hfind != FILESYSTEM_INVALID_FIND_HANDLE )
+	{
 		Sys_Error( "Sys_FindFirst without close" );
 		g_pFileSystem->FindClose( g_hfind );
 	}
 
 	const char *psz = g_pFileSystem->FindFirstEx( pWildcard, pPathID, &g_hfind );
-	if ( basename && psz ) Q_FileBase( psz, basename, namelength );
+	if ( basename && psz )
+		Q_FileBase( psz, basename, namelength );
 
 	return psz;
 }
@@ -522,7 +560,8 @@ const char *Sys_FindFirstEx( const char *pWildcard, const char *pPathID, char *b
 const char *Sys_FindNext( char *basename, int namelength )
 {
 	const char *psz = g_pFileSystem->FindNext( g_hfind );
-	if ( basename && psz ) Q_FileBase( psz, basename, namelength );
+	if ( basename && psz )
+		Q_FileBase( psz, basename, namelength );
 
 	return psz;
 }
@@ -534,7 +573,8 @@ const char *Sys_FindNext( char *basename, int namelength )
 
 void Sys_FindClose( void )
 {
-	if ( FILESYSTEM_INVALID_FIND_HANDLE != g_hfind ) {
+	if ( FILESYSTEM_INVALID_FIND_HANDLE != g_hfind )
+	{
 		g_pFileSystem->FindClose( g_hfind );
 		g_hfind = FILESYSTEM_INVALID_FIND_HANDLE;
 	}
@@ -570,7 +610,8 @@ void Sys_Printf( char *fmt, ... )
 	Q_vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
-	if ( developer.GetInt( ) ) {
+	if ( developer.GetInt( ) )
+	{
 #ifdef _WIN32
 		wchar_t unicode[ 2048 ];
 		::MultiByteToWideChar( CP_UTF8, 0, text, -1, unicode, sizeof( unicode ) / sizeof( wchar_t ) );
@@ -582,14 +623,16 @@ void Sys_Printf( char *fmt, ... )
 #endif
 	}
 
-	if ( s_bIsDedicated ) printf( "%s", text );
+	if ( s_bIsDedicated )
+		printf( "%s", text );
 }
 
 bool Sys_MessageBox( const char *title, const char *info, bool bShowOkAndCancel )
 {
 #ifdef _WIN32
 
-	if ( IDOK == ::MessageBox( NULL, title, info, MB_ICONEXCLAMATION | ( bShowOkAndCancel ? MB_OKCANCEL : MB_OK ) ) ) return true;
+	if ( IDOK == ::MessageBox( NULL, title, info, MB_ICONEXCLAMATION | ( bShowOkAndCancel ? MB_OKCANCEL : MB_OK ) ) )
+		return true;
 	return false;
 
 #elif defined( USE_SDL )
@@ -597,9 +640,9 @@ bool Sys_MessageBox( const char *title, const char *info, bool bShowOkAndCancel 
 	int			 buttonid	= 0;
 	SDL_MessageBoxData	 messageboxdata = { 0 };
 	SDL_MessageBoxButtonData buttondata[]	= {
-		  {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "OK"    },
-		  {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel"},
-	  };
+		  { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "OK"     },
+		  { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel" },
+	};
 
 	messageboxdata.window	  = GetAssertDialogParent( );
 	messageboxdata.title	  = title;
@@ -630,15 +673,18 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 
 	Q_vsnprintf( text, sizeof( text ), error, argsList );
 
-	if ( bReentry ) {
+	if ( bReentry )
+	{
 		fprintf( stderr, "%s\n", text );
 		return;
 	}
 
 	bReentry = true;
 
-	if ( s_bIsDedicated ) printf( "%s\n", text );
-	else Sys_Printf( "%s\n", text );
+	if ( s_bIsDedicated )
+		printf( "%s\n", text );
+	else
+		Sys_Printf( "%s\n", text );
 
 	// Write the error to the log and ensure the log contents get written to disk
 	// g_Log.Printf( "Engine error: %s\n", text );
@@ -647,10 +693,12 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 	g_bInErrorExit = true;
 
 #if !defined( SWDS )
-	if ( IsPC( ) && videomode ) videomode->Shutdown( );
+	if ( IsPC( ) && videomode )
+		videomode->Shutdown( );
 #endif
 
-	if ( IsPC( ) && !CommandLine( )->FindParm( "-makereslists" ) && !CommandLine( )->FindParm( "-nomessagebox" ) && !CommandLine( )->FindParm( "-nocrashdialog" ) ) {
+	if ( IsPC( ) && !CommandLine( )->FindParm( "-makereslists" ) && !CommandLine( )->FindParm( "-nomessagebox" ) && !CommandLine( )->FindParm( "-nocrashdialog" ) )
+	{
 #ifdef _WIN32
 		::MessageBox( NULL, text, "Engine Error", MB_OK | MB_TOPMOST );
 #elif defined( USE_SDL )
@@ -658,19 +706,23 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 #endif
 	}
 
-	if ( IsPC( ) ) DebuggerBreakIfDebugging( );
-	else if ( !IsRetail( ) ) DebuggerBreak( );
+	if ( IsPC( ) )
+		DebuggerBreakIfDebugging( );
+	else if ( !IsRetail( ) )
+		DebuggerBreak( );
 
 #if !defined( _X360 )
 
 	BuildMinidumpComment( text, true );
 	g_bUpdateMinidumpComment = false;
 
-	if ( bMinidump && !Plat_IsInDebugSession( ) && !CommandLine( )->FindParm( "-nominidumps" ) ) {
+	if ( bMinidump && !Plat_IsInDebugSession( ) && !CommandLine( )->FindParm( "-nominidumps" ) )
+	{
 	#if defined( WIN32 )
 		// MiniDumpWrite() has problems capturing the calling thread's context
 		// unless it is called with an exception context.  So fake an exception.
-		__try {
+		__try
+		{
 			RaiseException( 0,			     // dwExceptionCode
 					EXCEPTION_NONCONTINUABLE,    // dwExceptionFlags
 					0,			     // nNumberOfArguments,
@@ -681,14 +733,15 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 		}
 		// Write the minidump from inside the filter (GetExceptionInformation() is only
 		// valid in the filter)
-		__except ( SteamAPI_WriteMiniDump( 0, GetExceptionInformation( ), build_number( ) ), EXCEPTION_EXECUTE_HANDLER ) {
+		__except ( SteamAPI_WriteMiniDump( 0, GetExceptionInformation( ), build_number( ) ), EXCEPTION_EXECUTE_HANDLER )
+		{
 
 			// We always get here because the above filter evaluates to EXCEPTION_EXECUTE_HANDLER
 		}
 	#elif defined( POSIX )
 		// Doing this doesn't quite work the way we want because there is no "crashing" thread
 		// and we see "No thread was identified as the cause of the crash; No signature could be created because we do not know which thread crashed" on the back end
-		//SteamAPI_WriteMiniDump( 0, NULL, build_number() );
+		// SteamAPI_WriteMiniDump( 0, NULL, build_number() );
 		printf( "\n ##### Sys_Error: %s", text );
 		fflush( stdout );
 
@@ -767,9 +820,8 @@ void Sys_Sleep( int msec )
 BOOL WINAPI DllMain( HANDLE hInst, ULONG ulInit, LPVOID lpReserved )
 {
 	InitCRTMemDebug( );
-	if ( ulInit == DLL_PROCESS_ATTACH ) {
-	} else if ( ulInit == DLL_PROCESS_DETACH ) {
-	}
+	if ( ulInit == DLL_PROCESS_ATTACH ) {}
+	else if ( ulInit == DLL_PROCESS_DETACH ) {}
 
 	return TRUE;
 }
@@ -782,7 +834,8 @@ BOOL WINAPI DllMain( HANDLE hInst, ULONG ulInit, LPVOID lpReserved )
 void Sys_InitMemory( void )
 {
 	// Allow overrides
-	if ( CommandLine( )->FindParm( "-minmemory" ) ) {
+	if ( CommandLine( )->FindParm( "-minmemory" ) )
+	{
 		host_parms.memsize = MINIMUM_WIN_MEMORY;
 		return;
 	}
@@ -792,55 +845,74 @@ void Sys_InitMemory( void )
 #ifdef _WIN32
 	#if ( _MSC_VER > 1200 )
 	// MSVC 6.0 doesn't support GlobalMemoryStatusEx()
-	if ( IsPC( ) ) {
+	if ( IsPC( ) )
+	{
 		OSVERSIONINFOEX osvi;
 		ZeroMemory( &osvi, sizeof( OSVERSIONINFOEX ) );
 		osvi.dwOSVersionInfoSize = sizeof( OSVERSIONINFOEX );
 
-		if ( GetVersionEx( ( OSVERSIONINFO * )&osvi ) ) {
-			if ( osvi.dwPlatformId >= VER_PLATFORM_WIN32_NT && osvi.dwMajorVersion >= 5 ) {
+		if ( GetVersionEx( ( OSVERSIONINFO * )&osvi ) )
+		{
+			if ( osvi.dwPlatformId >= VER_PLATFORM_WIN32_NT && osvi.dwMajorVersion >= 5 )
+			{
 				MEMORYSTATUSEX memStat;
 				ZeroMemory( &memStat, sizeof( MEMORYSTATUSEX ) );
 				memStat.dwLength = sizeof( MEMORYSTATUSEX );
-				if ( GlobalMemoryStatusEx( &memStat ) ) {
-					if ( memStat.ullTotalPhys > 0xFFFFFFFFUL ) host_parms.memsize = 0xFFFFFFFFUL;
-					else host_parms.memsize = memStat.ullTotalPhys;
+				if ( GlobalMemoryStatusEx( &memStat ) )
+				{
+					if ( memStat.ullTotalPhys > 0xFFFFFFFFUL )
+						host_parms.memsize = 0xFFFFFFFFUL;
+					else
+						host_parms.memsize = memStat.ullTotalPhys;
 				}
 			}
 		}
 	}
 	#endif	  // (_MSC_VER > 1200)
 
-	if ( !IsX360( ) ) {
-		if ( host_parms.memsize == 0 ) {
+	if ( !IsX360( ) )
+	{
+		if ( host_parms.memsize == 0 )
+		{
 			MEMORYSTATUS lpBuffer;
 			// Get OS Memory status
 			lpBuffer.dwLength = sizeof( MEMORYSTATUS );
 			GlobalMemoryStatus( &lpBuffer );
 
-			if ( lpBuffer.dwTotalPhys <= 0 ) host_parms.memsize = MAXIMUM_WIN_MEMORY;
-			else host_parms.memsize = lpBuffer.dwTotalPhys;
+			if ( lpBuffer.dwTotalPhys <= 0 )
+				host_parms.memsize = MAXIMUM_WIN_MEMORY;
+			else
+				host_parms.memsize = lpBuffer.dwTotalPhys;
 		}
-		if ( host_parms.memsize < ONE_HUNDRED_TWENTY_EIGHT_MB ) Sys_Error( "Available memory less than 128MB!!! %i\n", host_parms.memsize );
+		if ( host_parms.memsize < ONE_HUNDRED_TWENTY_EIGHT_MB )
+			Sys_Error( "Available memory less than 128MB!!! %i\n", host_parms.memsize );
 
 		// take one quarter the physical memory
-		if ( host_parms.memsize <= 512 * 1024 * 1024 ) {
+		if ( host_parms.memsize <= 512 * 1024 * 1024 )
+		{
 			host_parms.memsize >>= 2;
 			// Apply cap of 64MB for 512MB systems
 			// this keeps the code the same as HL2 gold
 			// but allows us to use more memory on 1GB+ systems
-			if ( host_parms.memsize > MAXIMUM_DEDICATED_MEMORY ) host_parms.memsize = MAXIMUM_DEDICATED_MEMORY;
-		} else {
+			if ( host_parms.memsize > MAXIMUM_DEDICATED_MEMORY )
+				host_parms.memsize = MAXIMUM_DEDICATED_MEMORY;
+		}
+		else
+		{
 			// just take one quarter, no cap
 			host_parms.memsize >>= 2;
 		}
 
 		// At least MINIMUM_WIN_MEMORY mb, even if we have to swap a lot.
-		if ( host_parms.memsize < MINIMUM_WIN_MEMORY ) host_parms.memsize = MINIMUM_WIN_MEMORY;
+		if ( host_parms.memsize < MINIMUM_WIN_MEMORY )
+			host_parms.memsize = MINIMUM_WIN_MEMORY;
 
 		// Apply cap
-		if ( host_parms.memsize > MAXIMUM_WIN_MEMORY ) host_parms.memsize = MAXIMUM_WIN_MEMORY;
-	} else {
+		if ( host_parms.memsize > MAXIMUM_WIN_MEMORY )
+			host_parms.memsize = MAXIMUM_WIN_MEMORY;
+	}
+	else
+	{
 		host_parms.memsize = 128 * 1024 * 1024;
 	}
 #elif defined( POSIX )
@@ -851,25 +923,31 @@ void Sys_InitMemory( void )
 	u_int  namelen	= sizeof( mib ) / sizeof( mib[ 0 ] );
 	size_t len	= sizeof( memsize );
 
-	if ( sysctl( mib, namelen, &memsize, &len, NULL, 0 ) < 0 ) memsize = ONE_HUNDRED_TWENTY_EIGHT_MB;
+	if ( sysctl( mib, namelen, &memsize, &len, NULL, 0 ) < 0 )
+		memsize = ONE_HUNDRED_TWENTY_EIGHT_MB;
 	#elif defined( LINUX )
 	const int fd = open( "/proc/meminfo", O_RDONLY );
-	if ( fd < 0 ) Sys_Error( "Can't open /proc/meminfo (%s)!\n", strerror( errno ) );
+	if ( fd < 0 )
+		Sys_Error( "Can't open /proc/meminfo (%s)!\n", strerror( errno ) );
 
 	char	      buf[ 1024 * 16 ];
 	const ssize_t br = read( fd, buf, sizeof( buf ) );
 	close( fd );
-	if ( br < 0 ) Sys_Error( "Can't read /proc/meminfo (%s)!\n", strerror( errno ) );
+	if ( br < 0 )
+		Sys_Error( "Can't read /proc/meminfo (%s)!\n", strerror( errno ) );
 	buf[ br ] = '\0';
 
 	// Split up the buffer by lines...
 	char *line = buf;
-	for ( char *ptr = buf; *ptr; ptr++ ) {
-		if ( *ptr == '\n' ) {
+	for ( char *ptr = buf; *ptr; ptr++ )
+	{
+		if ( *ptr == '\n' )
+		{
 			// we've got a complete line.
 			*ptr		       = '\0';
 			unsigned long long ull = 0;
-			if ( sscanf( line, "MemTotal: %llu kB", &ull ) == 1 ) {
+			if ( sscanf( line, "MemTotal: %llu kB", &ull ) == 1 )
+			{
 				// found it!
 				memsize = ( ( uint64_t )ull ) * 1024;
 				break;
@@ -882,28 +960,37 @@ void Sys_InitMemory( void )
 		#error Write me.
 	#endif
 
-	if ( memsize > 0xFFFFFFFFUL ) host_parms.memsize = 0xFFFFFFFFUL;
-	else host_parms.memsize = memsize;
+	if ( memsize > 0xFFFFFFFFUL )
+		host_parms.memsize = 0xFFFFFFFFUL;
+	else
+		host_parms.memsize = memsize;
 
-	if ( host_parms.memsize < ONE_HUNDRED_TWENTY_EIGHT_MB ) Sys_Error( "Available memory less than 128MB!!! %i\n", host_parms.memsize );
+	if ( host_parms.memsize < ONE_HUNDRED_TWENTY_EIGHT_MB )
+		Sys_Error( "Available memory less than 128MB!!! %i\n", host_parms.memsize );
 
 	// take one quarter the physical memory
-	if ( host_parms.memsize <= 512 * 1024 * 1024 ) {
+	if ( host_parms.memsize <= 512 * 1024 * 1024 )
+	{
 		host_parms.memsize >>= 2;
 		// Apply cap of 64MB for 512MB systems
 		// this keeps the code the same as HL2 gold
 		// but allows us to use more memory on 1GB+ systems
-		if ( host_parms.memsize > MAXIMUM_DEDICATED_MEMORY ) host_parms.memsize = MAXIMUM_DEDICATED_MEMORY;
-	} else {
+		if ( host_parms.memsize > MAXIMUM_DEDICATED_MEMORY )
+			host_parms.memsize = MAXIMUM_DEDICATED_MEMORY;
+	}
+	else
+	{
 		// just take one quarter, no cap
 		host_parms.memsize >>= 2;
 	}
 
 	// At least MINIMUM_WIN_MEMORY mb, even if we have to swap a lot.
-	if ( host_parms.memsize < MINIMUM_WIN_MEMORY ) host_parms.memsize = MINIMUM_WIN_MEMORY;
+	if ( host_parms.memsize < MINIMUM_WIN_MEMORY )
+		host_parms.memsize = MINIMUM_WIN_MEMORY;
 
 	// Apply cap
-	if ( host_parms.memsize > MAXIMUM_WIN_MEMORY ) host_parms.memsize = MAXIMUM_WIN_MEMORY;
+	if ( host_parms.memsize > MAXIMUM_WIN_MEMORY )
+		host_parms.memsize = MAXIMUM_WIN_MEMORY;
 
 #else
 	#error Write me.
@@ -947,10 +1034,12 @@ static void AddSpewRecord( char const *pMsg )
 	AUTO_LOCK( g_SpewMutex );
 
 	static bool s_bReentrancyGuard = false;
-	if ( s_bReentrancyGuard ) return;
+	if ( s_bReentrancyGuard )
+		return;
 	s_bReentrancyGuard = true;
 
-	if ( g_SpewHistory.Count( ) > sys_minidumpspewlines.GetInt( ) ) g_SpewHistory.Remove( g_SpewHistory.Head( ) );
+	if ( g_SpewHistory.Count( ) > sys_minidumpspewlines.GetInt( ) )
+		g_SpewHistory.Remove( g_SpewHistory.Head( ) );
 
 	int i = g_SpewHistory.AddToTail( );
 	g_SpewHistory[ i ].Format( "%d(%f):  %s", g_nSpewLines++, Plat_FloatTime( ), pMsg );
@@ -968,18 +1057,21 @@ void GetSpew( char *buf, size_t buflen )
 	int   remainder = ( int )buflen - 1;
 
 	// Walk backward(
-	for ( int i = g_SpewHistory.Tail( ); i != g_SpewHistory.InvalidIndex( ); i = g_SpewHistory.Previous( i ) ) {
+	for ( int i = g_SpewHistory.Tail( ); i != g_SpewHistory.InvalidIndex( ); i = g_SpewHistory.Previous( i ) )
+	{
 		const CUtlString &rec	 = g_SpewHistory[ i ];
 		int		  len	 = rec.Length( );
 		int		  tocopy = MIN( len, remainder );
 
-		if ( tocopy <= 0 ) break;
+		if ( tocopy <= 0 )
+			break;
 
 		Q_memcpy( pcur, rec.String( ), tocopy );
 		remainder -= tocopy;
 		pcur += tocopy;
 
-		if ( remainder <= 0 ) break;
+		if ( remainder <= 0 )
+			break;
 	}
 	*pcur = 0;
 }
@@ -1001,49 +1093,63 @@ SpewRetval_t Sys_SpewFunc( SpewType_t spewType, const char *pMsg )
 	// for understanding slowdowns.
 	ETWMark1I( pMsg, spewType );
 
-	if ( !suppress ) {
+	if ( !suppress )
+	{
 		// If this is a dedicated server, then we have taken over its spew function, but we still
 		// want its vgui console to show the spew, so pass it into the dedicated server.
 		// if ( dedicated ) dedicated->Sys_Printf( ( char * )pMsg );
 
-		if ( spew_consolelog_to_debugstring.GetBool( ) ) Plat_DebugString( pMsg );
+		if ( spew_consolelog_to_debugstring.GetBool( ) )
+			Plat_DebugString( pMsg );
 
-		if ( g_bTextMode ) printf( "%s", pMsg );
+		if ( g_bTextMode )
+			printf( "%s", pMsg );
 
-		if ( ( spewType != SPEW_LOG ) /* || ( sv.GetMaxClients( ) == 1 )*/ ) {
+		if ( ( spewType != SPEW_LOG ) /* || ( sv.GetMaxClients( ) == 1 )*/ )
+		{
 			Color color;
-			switch ( spewType ) {
+			switch ( spewType )
+			{
 #ifndef SWDS
 				case SPEW_WARNING: {
 					color.SetColor( 255, 90, 90, 255 );
-				} break;
+				}
+				break;
 				case SPEW_ASSERT: {
 					color.SetColor( 255, 20, 20, 255 );
-				} break;
+				}
+				break;
 				case SPEW_ERROR: {
 					color.SetColor( 20, 70, 255, 255 );
-				} break;
+				}
+				break;
 #endif
 				default: {
 					color = *GetSpewOutputColor( );
-				} break;
+				}
+				break;
 			}
 			// Con_ColorPrintf( color, "%s", pMsg );
-
-		} else {
+		}
+		else
+		{
 			/*g_Log.Printf( "%s", pMsg );*/
 		}
 	}
 
 	g_bInSpew = false;
 
-	if ( spewType == SPEW_ERROR ) {
+	if ( spewType == SPEW_ERROR )
+	{
 		Sys_Error( "%s", pMsg );
 		return SPEW_ABORT;
 	}
-	if ( spewType == SPEW_ASSERT ) {
-		if ( CommandLine( )->FindParm( "-noassert" ) == 0 ) return SPEW_DEBUGGER;
-		else return SPEW_CONTINUE;
+	if ( spewType == SPEW_ASSERT )
+	{
+		if ( CommandLine( )->FindParm( "-noassert" ) == 0 )
+			return SPEW_DEBUGGER;
+		else
+			return SPEW_CONTINUE;
 	}
 	return SPEW_CONTINUE;
 }
@@ -1068,13 +1174,16 @@ void *GameFactory( const char *pName, int *pReturnCode )
 
 	// first ask the app factory
 	pRetVal = g_AppSystemFactory( pName, pReturnCode );
-	if ( pRetVal ) return pRetVal;
+	if ( pRetVal )
+		return pRetVal;
 
 #ifndef SWDS
 	// now ask the client dll
-	if ( ClientDLL_GetFactory( ) ) {
+	if ( ClientDLL_GetFactory( ) )
+	{
 		pRetVal = ClientDLL_GetFactory( )( pName, pReturnCode );
-		if ( pRetVal ) return pRetVal;
+		if ( pRetVal )
+			return pRetVal;
 	}
 
 	// gameui.dll
@@ -1102,7 +1211,8 @@ CreateInterfaceFn g_GameSystemFactory = GameFactory;
 int Sys_InitGame( CreateInterfaceFn appSystemFactory, const char *pBaseDir, void *pwnd, int bIsDedicated )
 {
 #ifdef BENCHMARK
-	if ( bIsDedicated ) Error( "Dedicated server isn't supported by this benchmark!" );
+	if ( bIsDedicated )
+		Error( "Dedicated server isn't supported by this benchmark!" );
 #endif
 
 	extern void InitMathlib( void );
@@ -1139,12 +1249,16 @@ int Sys_InitGame( CreateInterfaceFn appSystemFactory, const char *pBaseDir, void
 	host_parms.basedir = s_pBaseDir;
 
 #ifndef _X360
-	if ( CommandLine( )->FindParm( "-pidfile" ) ) {
+	if ( CommandLine( )->FindParm( "-pidfile" ) )
+	{
 		FileHandle_t pidFile = g_pFileSystem->Open( CommandLine( )->ParmValue( "-pidfile", "srcds.pid" ), "w+" );
-		if ( pidFile ) {
+		if ( pidFile )
+		{
 			g_pFileSystem->FPrintf( pidFile, "%i\n", getpid( ) );
 			g_pFileSystem->Close( pidFile );
-		} else {
+		}
+		else
+		{
 			Warning( "Unable to open pidfile (%s)\n", CommandLine( )->CheckParm( "-pidfile" ) );
 		}
 	}
@@ -1154,7 +1268,8 @@ int Sys_InitGame( CreateInterfaceFn appSystemFactory, const char *pBaseDir, void
 	Sys_Init( );
 
 #if defined( _DEBUG )
-	if ( IsPC( ) ) {
+	if ( IsPC( ) )
+	{
 		if ( !CommandLine( )->FindParm( "-nodttest" ) && !CommandLine( )->FindParm( "-dti" ) )
 			;
 		// RunDataTableTest( );
@@ -1168,7 +1283,8 @@ int Sys_InitGame( CreateInterfaceFn appSystemFactory, const char *pBaseDir, void
 
 	Host_Init( s_bIsDedicated );
 
-	if ( !host_initialized ) return 0;
+	if ( !host_initialized )
+		return 0;
 
 	Sys_InitAuthentication( );
 
@@ -1211,7 +1327,8 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 	CSysModule *pDLL = NULL;
 
 	// check signature, don't let users with modified binaries connect to secure servers, they will get VAC banned
-	if ( !Host_AllowLoadModule( szDllFilename, "GAMEBIN", true, bIsServerOnly ) ) {
+	if ( !Host_AllowLoadModule( szDllFilename, "GAMEBIN", true, bIsServerOnly ) )
+	{
 		// not supposed to load this but we will anyway
 		Host_DisallowSecureServers( );
 		Host_AllowLoadModule( szDllFilename, "GAMEBIN", true, bIsServerOnly );
@@ -1219,7 +1336,8 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 	// Load DLL, ignore if cannot
 	// ensures that the game.dll is running under Steam
 	// this will have to be undone when we want mods to be able to run
-	if ( ( pDLL = g_pFileSystem->LoadModule( szDllFilename, "GAMEBIN", false ) ) == NULL ) {
+	if ( ( pDLL = g_pFileSystem->LoadModule( szDllFilename, "GAMEBIN", false ) ) == NULL )
+	{
 		ConMsg( "Failed to load %s\n", szDllFilename );
 		goto IgnoreThisDLL;
 	}
@@ -1227,45 +1345,43 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 	// Load interface factory and any interfaces exported by the game .dll
 	// g_iServerGameDLLVersion = 0;
 	g_ServerFactory = Sys_GetFactory( pDLL );
-	if ( g_ServerFactory ) {
+	if ( g_ServerFactory )
+	{
 		// Figure out latest version we understand
 		// g_iServerGameDLLVersion = INTERFACEVERSION_SERVERGAMEDLL_INT;
 
 		// Scan for most recent version the game DLL understands.
-		for ( ;; ) {
-			serverGameDLL = ( IServerGameDLL * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEDLL, NULL );
-			if ( serverGameDLL ) break;
+		serverGameDLL = ( IServerGameDLL * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEDLL, NULL );
+		if ( !serverGameDLL )
+		{
+			ConMsg( "Could not get IServerGameDLL interface from library %s", szDllFilename );
+			goto IgnoreThisDLL;
 		}
 
 		serverGameEnts = ( IServerGameEnts * )g_ServerFactory( INTERFACEVERSION_SERVERGAMEENTS, NULL );
-		if ( !serverGameEnts ) {
+		if ( !serverGameEnts )
+		{
 			ConMsg( "Could not get IServerGameEnts interface from library %s", szDllFilename );
 			goto IgnoreThisDLL;
 		}
 
 		serverGameClients = ( IServerGameClients * )g_ServerFactory( INTERFACEVERSION_SERVERGAMECLIENTS, NULL );
-		if ( serverGameClients ) {
-			g_iServerGameClientsVersion = 4;
-		} else {
-			// Try the previous version.
-			const char *pINTERFACEVERSION_SERVERGAMECLIENTS_V3 = "ServerGameClients003";
-			serverGameClients				   = ( IServerGameClients * )g_ServerFactory( pINTERFACEVERSION_SERVERGAMECLIENTS_V3, NULL );
-			if ( serverGameClients ) {
-				g_iServerGameClientsVersion = 3;
-			} else {
-				ConMsg( "Could not get IServerGameClients interface from library %s", szDllFilename );
-				goto IgnoreThisDLL;
-			}
+		if (!serverGameClients)
+		{
+			ConMsg( "Could not get IServerGameClients interface from library %s", szDllFilename );
+			goto IgnoreThisDLL;
 		}
-		// serverGameDirector = ( IHLTVDirector * )g_ServerFactory( INTERFACEVERSION_HLTVDIRECTOR, NULL );
-		// if ( !serverGameDirector ) {
-		// 	ConMsg( "Could not get IHLTVDirector interface from library %s", szDllFilename );
-		// 	// this is not a critical
-		// }
-		//
+
 		serverGameTags = ( IServerGameTags * )g_ServerFactory( INTERFACEVERSION_SERVERGAMETAGS, NULL );
+		if ( !serverGameTags )
+		{
+			ConMsg( "Could not get IServerGameTags interface from library %s", szDllFilename );
+			goto IgnoreThisDLL;
+		}
 		// // Possible that this is NULL - optional interface
-	} else {
+	}
+	else
+	{
 		ConMsg( "Could not find factory interface in library %s", szDllFilename );
 		goto IgnoreThisDLL;
 	}
@@ -1274,9 +1390,11 @@ static bool LoadThisDll( char *szDllFilename, bool bIsServerOnly )
 	return true;
 
 IgnoreThisDLL:
-	if ( pDLL != NULL ) {
+	if ( pDLL != NULL )
+	{
+		g_ServerFactory = NULL;
 		g_pFileSystem->UnloadModule( pDLL );
-		serverGameDLL	  = NULL;
+		serverGameDLL = NULL;
 		// serverGameEnts	  = NULL;
 		// serverGameClients = NULL;
 	}
@@ -1299,7 +1417,8 @@ void LoadEntityDLLs( const char *szBaseDir, bool bIsServerOnly )
 	// Listing file for this game.
 	KeyValues *modinfo = new KeyValues( "modinfo" );
 	MEM_ALLOC_CREDIT( );
-	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) ) {
+	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+	{
 		Q_strncpy( gmodinfo.szInfo, modinfo->GetString( "url_info" ), sizeof( gmodinfo.szInfo ) );
 		Q_strncpy( gmodinfo.szDL, modinfo->GetString( "url_dl" ), sizeof( gmodinfo.szDL ) );
 		gmodinfo.version = modinfo->GetInt( "version" );
@@ -1313,7 +1432,10 @@ void LoadEntityDLLs( const char *szBaseDir, bool bIsServerOnly )
 	// Load the game .dll
 	LoadThisDll( "server" DLL_EXT_STRING, bIsServerOnly );
 
-	if ( serverGameDLL ) Msg( "server%s loaded for \"%s\"\n", DLL_EXT_STRING, ( char * )serverGameDLL->GetGameDescription( ) );
+	if ( serverGameDLL )
+		Msg( "server"  DLL_EXT_STRING " loaded for \"%s\"\n", ( char * )serverGameDLL->GetGameDescription( ) );
+	else
+		Error("can load server" DLL_EXT_STRING "!");
 }
 
 //-----------------------------------------------------------------------------
@@ -1332,7 +1454,8 @@ void Sys_GetRegKeyValueUnderRoot( HKEY rootKey, const char *pszSubKey, const cha
 	// Copying a string to itself is both unnecessary and illegal.
 	// Address sanitizer prohibits this so we have to fix this in order
 	// to continue testing with it.
-	if ( pszReturnString != pszDefaultValue ) {
+	if ( pszReturnString != pszDefaultValue )
+	{
 		// Assume the worst
 		Q_strncpy( pszReturnString, pszDefaultValue, nReturnLength );
 	}
@@ -1352,22 +1475,28 @@ void Sys_GetRegKeyValueUnderRoot( HKEY rootKey, const char *pszSubKey, const cha
 		return;
 
 	// First time, just set to Valve default
-	if ( dwDisposition == REG_CREATED_NEW_KEY ) {
+	if ( dwDisposition == REG_CREATED_NEW_KEY )
+	{
 		// Just Set the Values according to the defaults
 		lResult = VCRHook_RegSetValueEx( hKey, pszElement, 0, REG_SZ, ( CONST BYTE * )pszDefaultValue, Q_strlen( pszDefaultValue ) + 1 );
-	} else {
+	}
+	else
+	{
 		// We opened the existing key. Now go ahead and find out how big the key is.
 		dwSize	= nReturnLength;
 		lResult = VCRHook_RegQueryValueEx( hKey, pszElement, 0, &dwType, ( unsigned char * )szBuff, &dwSize );
 
 		// Success?
-		if ( lResult == ERROR_SUCCESS ) {
+		if ( lResult == ERROR_SUCCESS )
+		{
 			// Only copy strings, and only copy as much data as requested.
-			if ( dwType == REG_SZ ) {
+			if ( dwType == REG_SZ )
+			{
 				Q_strncpy( pszReturnString, szBuff, nReturnLength );
 				pszReturnString[ nReturnLength - 1 ] = '\0';
 			}
-		} else
+		}
+		else
 		// Didn't find it, so write out new value
 		{
 			// Just Set the Values according to the defaults
@@ -1409,10 +1538,13 @@ void Sys_GetRegKeyValueUnderRootInt( HKEY rootKey, const char *pszSubKey, const 
 		return;
 
 	// First time, just set to Valve default
-	if ( dwDisposition == REG_CREATED_NEW_KEY ) {
+	if ( dwDisposition == REG_CREATED_NEW_KEY )
+	{
 		// Just Set the Values according to the defaults
 		lResult = VCRHook_RegSetValueEx( hKey, pszElement, 0, REG_DWORD, ( CONST BYTE * )&lDefaultValue, sizeof( DWORD ) );
-	} else {
+	}
+	else
+	{
 		// We opened the existing key. Now go ahead and find out how big the key is.
 		dwSize	= sizeof( DWORD );
 		lResult = VCRHook_RegQueryValueEx( hKey, pszElement, 0, &dwType, ( unsigned char * )plReturnValue, &dwSize );
@@ -1434,10 +1566,10 @@ void Sys_SetRegKeyValueUnderRoot( HKEY rootKey, const char *pszSubKey, const cha
 {
 	LONG lResult;	 // Registry function result code
 	HKEY hKey;	 // Handle of opened/created key
-	//char szBuff[128];       // Temp. buffer
+	// char szBuff[128];       // Temp. buffer
 	ULONG dwDisposition;	// Type of key opening event
-	//DWORD dwType;           // Type of key
-	//DWORD dwSize;           // Size of element data
+	// DWORD dwType;           // Type of key
+	// DWORD dwSize;           // Size of element data
 
 	// Create it if it doesn't exist.  (Create opens the key otherwise)
 	lResult = VCRHook_RegCreateKeyEx( rootKey,		      // handle of open key
@@ -1454,10 +1586,13 @@ void Sys_SetRegKeyValueUnderRoot( HKEY rootKey, const char *pszSubKey, const cha
 		return;
 
 	// First time, just set to Valve default
-	if ( dwDisposition == REG_CREATED_NEW_KEY ) {
+	if ( dwDisposition == REG_CREATED_NEW_KEY )
+	{
 		// Just Set the Values according to the defaults
 		lResult = VCRHook_RegSetValueEx( hKey, pszElement, 0, REG_SZ, ( CONST BYTE * )pszValue, Q_strlen( pszValue ) + 1 );
-	} else {
+	}
+	else
+	{
 		/*
 		// FIXE:  We might want to support a mode where we only create this key, we don't overwrite values already present
 		// We opened the existing key. Now go ahead and find out how big the key is.
@@ -1493,9 +1628,10 @@ void Sys_GetRegKeyValue( const char *pszSubKey, const char *pszElement, OUT_Z_CA
 #if defined( _WIN32 )
 	Sys_GetRegKeyValueUnderRoot( HKEY_CURRENT_USER, pszSubKey, pszElement, pszReturnString, nReturnLength, pszDefaultValue );
 #else
-	//hushed Assert( !"Impl me" );
-	// Copying a string to itself is both unnecessary and illegal.
-	if ( pszReturnString != pszDefaultValue ) Q_strncpy( pszReturnString, pszDefaultValue, nReturnLength );
+	// hushed Assert( !"Impl me" );
+	//  Copying a string to itself is both unnecessary and illegal.
+	if ( pszReturnString != pszDefaultValue )
+		Q_strncpy( pszReturnString, pszDefaultValue, nReturnLength );
 #endif
 }
 
@@ -1504,7 +1640,7 @@ void Sys_GetRegKeyValueInt( const char *pszSubKey, const char *pszElement, long 
 #if defined( _WIN32 )
 	Sys_GetRegKeyValueUnderRootInt( HKEY_CURRENT_USER, pszSubKey, pszElement, plReturnValue, lDefaultValue );
 #else
-	//hushed Assert( !"Impl me" );
+	// hushed Assert( !"Impl me" );
 	*plReturnValue = lDefaultValue;
 #endif
 }
@@ -1514,7 +1650,7 @@ void Sys_SetRegKeyValue( const char *pszSubKey, const char *pszElement, const ch
 #if defined( _WIN32 )
 	Sys_SetRegKeyValueUnderRoot( HKEY_CURRENT_USER, pszSubKey, pszElement, pszValue );
 #else
-	//hushed Assert( !"Impl me" );
+	// hushed Assert( !"Impl me" );
 #endif
 }
 
@@ -1523,7 +1659,8 @@ void Sys_SetRegKeyValue( const char *pszSubKey, const char *pszElement, const ch
 void Sys_CreateFileAssociations( int count, FileAssociationInfo *list )
 {
 #if defined( _WIN32 )
-	if ( IsX360( ) ) return;
+	if ( IsX360( ) )
+		return;
 
 	char appname[ 512 ];
 
@@ -1542,14 +1679,16 @@ void Sys_CreateFileAssociations( int count, FileAssociationInfo *list )
 	// HKEY_CLASSES_ROOT/Applications/hl2.exe/shell/open/command == "u:\tf2\hl2.exe" "%1" quoted
 	Sys_SetRegKeyValueUnderRoot( HKEY_CLASSES_ROOT, va( "Applications\\%s\\shell\\open\\command", base_exe_name ), "", quoted_appname_with_arg );
 
-	for ( int i = 0; i < count; i++ ) {
+	for ( int i = 0; i < count; i++ )
+	{
 		FileAssociationInfo *fa = &list[ i ];
 		char		     binding[ 32 ];
 		binding[ 0 ] = 0;
 		// Create file association for our .exe
 		// HKEY_CLASSES_ROOT/.dem == "Valve.Source"
 		Sys_GetRegKeyValueUnderRoot( HKEY_CLASSES_ROOT, fa->extension, "", binding, sizeof( binding ), "" );
-		if ( Q_strlen( binding ) == 0 ) Sys_SetRegKeyValueUnderRoot( HKEY_CLASSES_ROOT, fa->extension, "", SOURCE_ENGINE_APP_CLASS );
+		if ( Q_strlen( binding ) == 0 )
+			Sys_SetRegKeyValueUnderRoot( HKEY_CLASSES_ROOT, fa->extension, "", SOURCE_ENGINE_APP_CLASS );
 	}
 #endif
 }
@@ -1565,15 +1704,16 @@ void Sys_TestSendKey( const char *pKey )
 {
 #if defined( _WIN32 ) && !defined( USE_SDL ) && !defined( _XBOX ) && !defined( DEDICATED )
 	int key = pKey[ 0 ];
-	if ( pKey[ 0 ] == '\\' && pKey[ 1 ] == 'r' ) key = VK_RETURN;
+	if ( pKey[ 0 ] == '\\' && pKey[ 1 ] == 'r' )
+		key = VK_RETURN;
 
 	HWND hWnd = ( HWND )game->GetMainWindow( );
 	PostMessageA( hWnd, WM_KEYDOWN, key, 0 );
 	PostMessageA( hWnd, WM_KEYUP, key, 0 );
 
-	//void Key_Event (int key, bool down);
-	//Key_Event( key, 1 );
-	//Key_Event( key, 0 );
+	// void Key_Event (int key, bool down);
+	// Key_Event( key, 1 );
+	// Key_Event( key, 0 );
 #endif
 }
 
@@ -1584,11 +1724,12 @@ void Sys_OutputDebugString( const char *msg ) { Plat_DebugString( msg ); }
 //-----------------------------------------------------------------------------
 void UnloadEntityDLLs( void )
 {
-	if ( !g_GameDLL ) return;
+	if ( !g_GameDLL )
+		return;
 
 	// Unlink the cvars associated with game DLL
 	FileSystem_UnloadModule( g_GameDLL );
-	g_GameDLL = NULL;
+	g_GameDLL     = NULL;
 	serverGameDLL = NULL;
 	// serverGameEnts = NULL;
 	// erverGameClients = NULL;
@@ -1613,24 +1754,6 @@ CON_COMMAND( star_memory, "Dump memory stats" )
 #endif
 }
 
-// void SeedRandomNumberGenerator( bool random_invariant )
-// {
-// 	if ( !random_invariant ) {
-// 		long iSeed;
-// 		g_pVCR->Hook_Time( &iSeed );
-// 		float	   flAppTime = Plat_FloatTime( );
-// 		ThreadId_t threadId  = ThreadGetCurrentId( );
-//
-// 		iSeed ^= ( *( ( int * )&flAppTime ) );
-// 		iSeed ^= threadId;
-//
-// 		RandomSeed( iSeed );
-// 	} else {
-// 		// Make those random numbers the same every time!
-// 		RandomSeed( 0 );
-// 	}
-// }
-
 static bool s_bAllow3DNow = true;
 static bool s_bAllowSSE2  = true;
 
@@ -1648,15 +1771,12 @@ void BuildMinidumpComment( char const *pchSysErrorText, bool bRealCrash )
 	// Uncomment this code if you are testing max minidump comment length issues
 	// It allows you to asked for a dummy comment of a certain length
 	*/
-	int nCommentLength = CommandLine()->ParmValue( "-commentlen", 0 );
+	int nCommentLength = CommandLine( )->ParmValue( "-commentlen", 0 );
 	if ( nCommentLength > 0 )
 	{
-		nCommentLength = MIN( nCommentLength, 128*1024 );
-		char *cbuf = new char[ nCommentLength + 1 ];
-		for ( int i = 0; i < nCommentLength; ++i )
-		{
-			cbuf[ i ] = (char)('0' + (i % 10));
-		}
+		nCommentLength = MIN( nCommentLength, 128 * 1024 );
+		char *cbuf     = new char[ nCommentLength + 1 ];
+		for ( int i = 0; i < nCommentLength; ++i ) cbuf[ i ] = ( char )( '0' + ( i % 10 ) );
 		cbuf[ nCommentLength ] = 0;
 		SteamAPI_SetMiniDumpComment( cbuf );
 		delete[] cbuf;

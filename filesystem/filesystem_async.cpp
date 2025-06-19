@@ -420,7 +420,8 @@ public:
 
 	virtual void DoCleanup( )
 	{
-		if ( m_pData && m_bFreeMemory ) delete[] ( char * )m_pData;
+		if ( m_pData && m_bFreeMemory )
+			free( (void*)m_pData);
 	}
 
 protected:

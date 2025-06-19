@@ -54,6 +54,7 @@ set_src_and_include( SOURCE
                      console
                      
                      checksum_engine
+                     bitbuf_errorhandler
                      
                      DownloadListGenerator
                      MapReslistGenerator
