@@ -53,11 +53,11 @@
 #include <engine_launcher_api.h>
 #include <filesystem_init.h>
 
-#include "vulkansystem/ivulkansystem.h"
+#include "vulkansystem/IRenderBackend.h"
 
 #include <materialsystem/imaterialsystem.h>
 
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -386,7 +386,7 @@ void TryToLoadSteamOverlayDLL( )
 
 DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, char* lpCmdLine, int nCmdShow )
 {
-	TracyMessageL( "LauncherMain()" );
+
 
 	CommandLine( )->CreateCmdLine( IsPC( ) ? VCRHook_GetCommandLine( ) : lpCmdLine );
 
@@ -448,7 +448,7 @@ bool COloproxxAppSystemGroup::Create( )
 		{ "config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
 		    { "inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
 		     { "materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION },
-		{ "vulkansystem" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
+		{ "vulkanbackend" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
 		    { "engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
 		     { "",				   ""				      }
 	};

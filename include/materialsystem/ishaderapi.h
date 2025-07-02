@@ -16,10 +16,11 @@
 #pragma once
 #endif
 
-#include <shaderapi/shareddefs.h>
-#include <shaderapi/ishadershadow.h>
-#include <shaderapi/ishaderdynamic.h>
+#include "tier0/platform.h"
 
+#include <shaderapi/ishaderdynamic.h>
+#include <shaderapi/ishadershadow.h>
+#include <shaderapi/shareddefs.h>
 
 //-----------------------------------------------------------------------------
 // forward declarations

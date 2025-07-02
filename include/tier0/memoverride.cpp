@@ -36,7 +36,7 @@
 #include <stdio.h>
 #include "memdbgoff.h"
 
-#include <tracy/Tracy.hpp>
+
 
 #if POSIX
 #define __cdecl
@@ -161,7 +161,7 @@ ALLOC_CALL void *malloc( size_t nSize )
 
 FREE_CALL void free( void *pMem )
 {
-	// TracyFree( pMem );
+	//
 	g_pMemAlloc->Free(pMem);
 }
 

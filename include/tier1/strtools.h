@@ -11,8 +11,8 @@
 
 #include "tier0/platform.h"
 
-#include <ctype.h>
-#include <stdarg.h>
+#include <cctype>
+#include <cstdarg>
 #ifdef _WIN32
 	#pragma once
 #elif POSIX
@@ -21,8 +21,9 @@
 	#include <wctype.h>
 #endif
 
-#include <stdlib.h>
-#include <string.h>
+#include <cstdlib>
+#include <cstring>
+#include <cx_fnv1.h>
 
 class CUtlBuffer;
 class CUtlString;
@@ -1139,6 +1140,7 @@ size_t Q_URLDecode( OUT_CAP( nDecodeDestLen ) char *pchDecodeDest, int nDecodeDe
 	#define Q_GenerateUniqueName	  V_GenerateUniqueName
 	#define Q_MakeRelativePath	  V_MakeRelativePath
 	#define Q_qsort_s		  V_qsort_s
+	#define Q_hash( str ) cx::fnv1(str)
 
 #endif	  // !defined( VSTDLIB_DLL_EXPORT )
 

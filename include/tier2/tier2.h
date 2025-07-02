@@ -27,7 +27,7 @@ class INetworkSystem;
 class IP4;
 class IMdlLib;
 class IQueuedLoader;
-class IVulkanSystem;
+class IRenderBackend;
 
 //-----------------------------------------------------------------------------
 // These tier2 libraries must be set by any users of this library.
@@ -38,7 +38,7 @@ class IVulkanSystem;
 extern IFileSystem		     *g_pFullFileSystem;
 extern IMaterialSystem		     *materials;
 extern IMaterialSystem		     *g_pMaterialSystem;
-extern IVulkanSystem		     *g_pVulkanSystem;
+extern IRenderBackend		     *g_pVulkanSystem;
 extern IInputSystem		     *g_pInputSystem;
 extern INetworkSystem		     *g_pNetworkSystem;
 extern IMaterialSystemHardwareConfig *g_pMaterialSystemHardwareConfig;

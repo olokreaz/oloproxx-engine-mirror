@@ -23,8 +23,7 @@ create_target( TARGET_NAME vpklib
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/vpklib ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
                INCLUDE
-               LIBS
-               PRIVATE
+               LIBS tier0 tier1
                )
 
 

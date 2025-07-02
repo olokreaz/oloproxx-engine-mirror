@@ -941,7 +941,7 @@ bool Map_CheckForHDR( model_t *pModel, const char *pLoadName )
 		bHasHDR = false;
 	}
 
-	bool bEnableHDR = bHasHDR && g_pMaterialSystemHardwareConfig->GetDXSupportLevel( ) >= 90;
+	bool bEnableHDR = bHasHDR && g_pMaterialSystemHardwareConfig->GetVKSupportVersion( ) >= 90;
 
 	EnableHDR( bEnableHDR );
 
@@ -3933,7 +3933,7 @@ void MarkWaterSurfaces_r( mnode_t *node )
 static int SurfFlagsToSortGroup( SurfaceHandle_t surfID, int flags )
 {
 	// If we're on the low end, stick everything into the same sort group
-	if ( g_pMaterialSystemHardwareConfig->GetDXSupportLevel( ) < 80 )
+	if ( g_pMaterialSystemHardwareConfig->GetVKSupportVersion( ) < 80 )
 		return MAT_SORT_GROUP_STRICTLY_ABOVEWATER;
 
 	if ( flags & SURFDRAW_WATERSURFACE )
@@ -5444,8 +5444,8 @@ void CModelLoader::InternalUpdateDynamicModels( bool bIgnoreTime )
 	UpdateDynamicModelLoadQueue( );
 
 #ifdef _DEBUG
-	// extern CNetworkStringTableContainer *networkStringTableContainerServer;
-	// bool				     bPrevStringTableLockState = networkStringTableContainerServer->Lock( false );
+	extern CNetworkStringTableContainer *networkStringTableContainerServer;
+	bool				     bPrevStringTableLockState = networkStringTableContainerServer->Lock( false );
 #endif
 
 	// Scan for models to unload. TODO: accelerate with a "models to potentially unload" list?
@@ -5513,7 +5513,7 @@ void CModelLoader::InternalUpdateDynamicModels( bool bIgnoreTime )
 	}
 
 #ifdef _DEBUG
-	//networkStringTableContainerServer->Lock( bPrevStringTableLockState );
+	networkStringTableContainerServer->Lock( bPrevStringTableLockState );
 #endif
 }
 

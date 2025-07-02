@@ -29,13 +29,15 @@
 
 // Undefine this if using a compiler lacking threadsafe RTTI (like vc6)
 #ifndef COMPILER_MSVC
-	// #define MEM_DEBUG_CLASSNAME 1
+	#define MEM_DEBUG_CLASSNAME 1
 #endif
 
 #include <stddef.h>
 #if defined( OSX )
 	#include <malloc/malloc.h>
 #endif
+
+#include <rebind/name.hpp>
 
 #include "tier0/mem.h"
 
@@ -334,7 +336,10 @@ class CMemAllocAttributeAlloction
 public:
 	CMemAllocAttributeAlloction( const char *pszFile, int line ) { MemAlloc_PushAllocDbgInfo( pszFile, line ); }
 
-	~CMemAllocAttributeAlloction( ) { MemAlloc_PopAllocDbgInfo( ); }
+	~CMemAllocAttributeAlloction( )
+	{
+		MemAlloc_PopAllocDbgInfo( );
+	}
 };
 
 	#define MEM_ALLOC_CREDIT( ) MEM_ALLOC_CREDIT_( __FILE__ )
@@ -351,8 +356,8 @@ public:
 		// Note: typeid().name() is not threadsafe, so if the project needs to access it in multiple threads
 		// simultaneously, it'll need a mutex.
 		#if defined( _CPPRTTI ) && defined( MEM_DEBUG_CLASSNAME )
-			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( NAMEOF_FULL( *this ).c_str(  ) )
-			#define MEM_ALLOC_CLASSNAME( type ) ( typeid( ( type * )( 0 ) ).name( ) )
+			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( rebind::type_name<decltype(*this)>.data(  ) )
+			#define MEM_ALLOC_CLASSNAME( type ) ( rebind::type_name<decltype(( type * )( 0 ) )>.data(  ) )
 		#else
 			#define MEM_ALLOC_CREDIT_CLASS( )   MEM_ALLOC_CREDIT_( __FILE__ )
 			#define MEM_ALLOC_CLASSNAME( type ) ( __FILE__ )

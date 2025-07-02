@@ -26,7 +26,7 @@
 
 #include "host.h"
 #include "host_state.h"
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -178,7 +178,7 @@ bool CEngine::FilterTime( float dt )
 //-----------------------------------------------------------------------------
 void CEngine::Frame( void )
 {
-	ZoneScoped;
+
 	// yield the CPU for a little while when paused, minimized, or not the focus
 	// FIXME:  Move this to main windows message pump?
 	if ( IsPC( ) && !game->IsActiveApp( ) ) {

@@ -42,7 +42,7 @@ typedef void *HDC;
 
 #include "sysexternal.h"
 
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -385,7 +385,7 @@ void CVideoMode_Common::ResetCurrentModeForNewResolution( int nWidth, int nHeigh
 //-----------------------------------------------------------------------------
 bool CVideoMode_Common::CreateGameWindow( int nWidth, int nHeight, bool bWindowed )
 {
-	ZoneScoped;
+
 
 	// This allows you to have a window of any size.
 	// Requires you to set both width and height for the window and
@@ -563,7 +563,7 @@ void CVideoMode_Common::SetupStartupGraphic( )
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupVideo( )
 {
-	ZoneScoped;
+
 
 	// render an avi, if we have one
 	if ( !m_bPlayedStartupVideo && !InEditMode( ) /*&& !ShouldForceVRActive()*/ ) {
@@ -577,7 +577,7 @@ void CVideoMode_Common::DrawStartupVideo( )
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupGraphic( )
 {
-	ZoneScoped;
+
 	if ( IsX360( ) ) return;
 
 	char debugstartup = CommandLine( )->FindParm( "-debugstartupscreen" );

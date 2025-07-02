@@ -80,7 +80,7 @@ set_src_and_include( SOURCE
                      
                      networkstringtable
                      networkstringtableserver
-                     networkstringtableclient v
+                     networkstringtableclient
                      
                      LocalNetworkBackdoor
                      clockdriftmgr
@@ -104,7 +104,7 @@ set_src_and_include( SOURCE
                      cl_rcon
                      cl_main
                      cl_pred
-                     
+                     cl_parse_event
                      cl_bounded_cvars
                      cl_localnetworkbackdoor
                      cl_ents_parse
@@ -146,10 +146,16 @@ set_src_and_include( AUDIO
                      snd_dma
                      )
 
+create_config( CONFIG_NAME engine
+               VERSION 1 0 0
+               CFGS
+               "ENGINE_NAME=\"oloproxx engine\""
+               )
+
 create_target( TARGET_NAME engine
                TARGET_TYPE "dll"
                NAME engine
-               VERSION 1 0 0
+#               VERSION 1 0 0
                SOURCE ${SOURCE} ${AUDIO}
                ${BASE_DIR}/common/steamid.cpp
                ${BASE_DIR}/common/netmessages.cpp
@@ -171,9 +177,12 @@ create_target( TARGET_NAME engine
                #[[          ]] ${PUBLIC_DIR}/tier0
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${BASE_DIR}/common
-               LIBS tier0 tier1 tier2 tier3 steam_api mathlib vstdlib appframework
+               LIBS
+               PRIVATE tier0 tier1 tier2 tier3 steam_api mathlib vstdlib appframework
                PRIVATE ws2_32 user32 WinInet
                PRIVATE cryptopp::cryptopp
                PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
-               DEPENDS vulkansystem materialsystem unicode client server
+               PUBLIC engine_config
+               DEPENDS vulkanbackend materialsystem unicode client server
                )
+

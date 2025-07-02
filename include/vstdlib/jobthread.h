@@ -36,7 +36,7 @@
 
 #include "vstdlib/vstdlib.h"
 
-#include <tracy/Tracy.hpp>
+
 
 #ifndef JOBTHREAD_H
 	#define JOBTHREAD_H
@@ -791,7 +791,7 @@ public:
 
 	void Run( ITEM_TYPE *pItems, unsigned nItems, int nMaxParallel = INT_MAX, IThreadPool *pThreadPool = NULL )
 	{
-		ZoneScoped; ZoneNameF( "Run %s %d", m_szDescription, nItems );
+
 		// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "Run %s %d", m_szDescription, nItems );
 
 		if ( nItems == 0 ) return;
@@ -839,7 +839,7 @@ public:
 private:
 	void DoExecute( )
 	{
-		ZoneScoped; ZoneNameF( "DoExecute %s", m_szDescription );
+
 		// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "DoExecute %s", m_szDescription );
 
 		if ( m_pItems < m_pLimit ) {
@@ -927,7 +927,7 @@ public:
 private:
 	void DoExecute( )
 	{
-		ZoneScoped; ZoneNameF( "DoExecute %s", m_szDescription );
+
 		// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "DoExecute %s", m_szDescription );
 
 		m_ItemProcessor.Begin( );
@@ -1015,7 +1015,7 @@ protected:
 private:
 	void DoExecute( )
 	{
-		ZoneScoped; ZoneNameF( "DoExecute %s", m_szDescription );
+
 		// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "DoExecute %s", m_szDescription );
 
 		static_cast< Derived * >( this )->OnBegin( );
@@ -1124,7 +1124,7 @@ inline JobStatus_t CJob::Execute( )
 {
 	if ( IsFinished( ) ) return m_status;
 
-	ZoneScoped; ZoneNameF( "%s %s %d", __FUNCTION__, Describe( ), m_status );
+
 	// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s %s %d", __FUNCTION__, Describe( ), m_status );
 
 	AUTO_LOCK( m_mutex );
@@ -1162,7 +1162,7 @@ inline JobStatus_t CJob::Execute( )
 
 inline JobStatus_t CJob::TryExecute( )
 {
-	ZoneScoped; ZoneNameF( "%s %s %d", __FUNCTION__, Describe( ), m_status );
+
 	// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s %s %d", __FUNCTION__, Describe( ), m_status );
 
 	// TryLock() would only fail if another thread has entered
@@ -1181,7 +1181,7 @@ inline JobStatus_t CJob::Abort( bool bDiscard )
 {
 	if ( IsFinished( ) ) return m_status;
 
-	ZoneScoped; ZoneNameF( "%s %s %d", __FUNCTION__, Describe( ), m_status );
+
 	// tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s %s %d", __FUNCTION__, Describe( ), m_status );
 
 	AUTO_LOCK( m_mutex );

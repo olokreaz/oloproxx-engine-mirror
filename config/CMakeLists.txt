@@ -1,7 +1,7 @@
 cmake_minimum_required( VERSION 3.22 )
 project( config )
 
-find_package( Tracy CONFIG REQUIRED )
+
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
@@ -28,6 +28,6 @@ create_target( TARGET_NAME config
                LIBS
                PRIVATE appframework
                PRIVATE tier0 tier1 tier2 tier3
-               PRIVATE Tracy::TracyClient
+               PRIVATE
                DEFINES
                )

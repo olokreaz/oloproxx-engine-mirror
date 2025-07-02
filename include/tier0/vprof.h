@@ -218,7 +218,7 @@
 
 #else
 
-#define	VPROF( name )									((void)0)
+#define	VPROF( name )				((void)0)	// Msg("VPROF: %s\n", __FILE__ ":" __LINE__AS_STRING )				// ((void)0)
 #define	VPROF_ASSERT_ACCOUNTED( name )					((void)0)
 #define	VPROF_( name, detail, group, bAssertAccounted, budgetFlags )	((void)0)
 #define VPROF_BUDGET( name, group )						((void)0)

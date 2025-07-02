@@ -113,7 +113,7 @@ void CQueuedPacketSender::Shutdown()
 	m_bThreadShouldExit = true;
 	m_hThreadEvent.Set();
 	
-	Join(); // Wait for the thread to exit.
+	Join(5000); // Wait for the thread to exit.
 
 	while ( m_QueuedPackets.Count() > 0 )
 	{

@@ -15,6 +15,7 @@ create_target( TARGET_NAME tier3
                SOURCE ${SOURCE}
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier3
+               LIBS tier0 tier1
                )
 
 

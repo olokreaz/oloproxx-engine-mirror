@@ -93,7 +93,7 @@ TabWidth: 8
 SpacesBeforeTrailingComments: 4
 InsertBraces: false
 
-ColumnLimit: 250
+ColumnLimit: 160
 CompactNamespaces: true
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
 ContinuationIndentWidth: 16

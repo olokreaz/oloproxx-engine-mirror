@@ -1035,7 +1035,7 @@ void CGameServer::Shutdown( void )
 
 	Steam3Server().Shutdown();
 
-	if ( serverGameDLL && g_iServerGameDLLVersion >= 7 )
+	if ( serverGameDLL)
 	{
 		serverGameDLL->GameServerSteamAPIShutdown();
 	}
@@ -2838,7 +2838,7 @@ void SV_SendClientUpdates( bool bIsSimulating, bool bSendDuringPause )
 
 void SV_Frame( bool finalTick )
 {
-	ZoneScoped;
+
 	VPROF( "SV_Frame" );
 
 	if ( serverGameDLL && finalTick )

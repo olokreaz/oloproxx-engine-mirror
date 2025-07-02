@@ -4,7 +4,7 @@
 //
 // $NoKeywords: $
 //=============================================================================//
-#include <tracy/Tracy.hpp>
+
 #include "host_state.h"
 #include "client.h"
 #include "eiface.h"
@@ -496,7 +496,6 @@ void CHostState::State_Restart( void )
 //-----------------------------------------------------------------------------
 void CHostState::FrameUpdate( float time )
 {
-	ZoneScoped;
 	// CCS_Tick( time );
 
 #if _DEBUG

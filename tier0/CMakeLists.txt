@@ -18,13 +18,15 @@ find_package( alpaca REQUIRED CONFIG )
 #[[ ============== PARSER/FORMATER ============== ]]
 find_package( ctre CONFIG REQUIRED )
 find_package( fmt CONFIG REQUIRED )
-find_package( nameof CONFIG REQUIRED )
 
-#[[ ============== IO ============== ]]
+
 find_path( FASTIO_INCLUDE_DIRS "fast_io.h" )
+find_path( REBIND_INCLUDE_DIRS "rebind/core.hpp" )
+find_path( CONSTEXPR_INCLUDE_DIRS "cx_algorithm.h" )
+
 
 # this is heuristically generated, and may not be correct
-find_package( Tracy CONFIG REQUIRED )
+
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
@@ -32,13 +34,14 @@ set_src_and_include( SOURCE
                      #[[######################]]
                      ############################################################################################################
                      # Common
+                     pch_tier0
                      annotations
                      basetypes
                      commonmacros
-                     cpumonitoring
                      dbg
                      dbgflag
                      dynfunction
+                     vprof
                      etwprof
                      EventMasks
                      EventModes
@@ -48,11 +51,9 @@ set_src_and_include( SOURCE
                      IOCTLCodes
                      K8PerformanceCounters
                      l2cache
-                     mem memalloc memdbgoff memdbgon memoverride memvirt minidump
                      P4PerformanceCounters
                      P5P6PerformanceCounters
                      platform
-                     # pmc360
                      PMELib
                      pointeroverride
                      progressbar
@@ -60,46 +61,25 @@ set_src_and_include( SOURCE
                      stacktools
                      systeminformation
                      testthread
-                     threadtools
-                     threadtools
                      tmapi_dummy
-                     tslist
                      type_traits
-                     validator
-                     valobject
                      valve_minmax_off valve_off
                      valve_minmax_on valve_on
                      vcr_shared
                      vcrmode
-                     vprof
                      vprof_telemetry
                      wchartypes
-                     # xbox_codeline_defines
-                     
-                     ############################################################################################################
-                     
                      assert_dialog
                      commandline
                      cpu
-                     #                     cpu_posix
                      cpu_usage
                      cpumonitoring
-                     dbg
-                     dynfunction
-                     etwprof
                      extendedtrace
                      ExtendedTrace
-                     fasttimer
-                     mem mem_helpers mem_impl_type memdbg meminit memstd memvalidate minidump
-                     pch_tier0
-                     platform
+                     mem memalloc memdbgoff memdbgon memoverride memvirt minidump mem_helpers mem_impl_type memdbg meminit memstd memvalidate
                      pme
-                     PMELib
-                     progressbar
                      resource
                      security
-                     stacktools
-                     systeminformation
                      thread
                      threadtools
                      tier0_strtools
@@ -119,10 +99,11 @@ create_target( TARGET_NAME tier0
                INCLUDE
                PUBLIC
                PRIVATE ${FASTIO_INCLUDE_DIRS}
+               PUBLIC ${REBIND_INCLUDE_DIRS} ${CONSTEXPR_INCLUDE_DIRS}
                LIBS ws2_32
-               PUBLIC Tracy::TracyClient nameof::nameof
+               PUBLIC
                DEFINES
-               PUBLIC TRACY_ENABLE TRACY_CALLSTACK
+               PUBLIC
                )
 
 target_sources( tier0 PRIVATE

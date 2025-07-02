@@ -107,7 +107,7 @@ public:
 
 	// This here should be the major item looked at when checking for compat
 	// from anywhere other than the material system	shaders
-	DEFCONFIGMETHOD( int, GetDXSupportLevel( ), 98 );
+	DEFCONFIGMETHOD( int, GetVKSupportVersion( ), 98 );
 	virtual const char *GetShaderDLLName( ) const = 0;
 
 	virtual bool ReadPixelsFromFrontBuffer( ) const = 0;

@@ -30,7 +30,7 @@
 #include <vulkan/vulkan.hpp>
 #include <vulkan/vulkan_win32.h>
 
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -101,7 +101,7 @@ void CRender::InitVulkanInstance( )
 
 void CRender::PreInit( CreateInterfaceFn pfnConfigFactory )
 {
-	ZoneScoped;
+
 	Assert( pfnConfigFactory );
 
 	m_pClientConfig = ( IConfig* )pfnConfigFactory( CLIENTCONFIG_INTERFACE_VERSION, nullptr );

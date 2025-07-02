@@ -2111,7 +2111,7 @@ void CL_SetSteamCrashComment( )
 
 	const char *dxlevel = "Unk";
 	int	    nDxLevel;
-	if ( g_pMaterialSystemHardwareConfig ) nDxLevel = g_pMaterialSystemHardwareConfig->GetDXSupportLevel( );
+	if ( g_pMaterialSystemHardwareConfig ) nDxLevel = g_pMaterialSystemHardwareConfig->GetVKSupportVersion( );
 	if ( g_pMaterialSystemHardwareConfig ) dxlevel = COM_DXLevelToString( nDxLevel );
 
 	// Make a string out of the high part and low parts of driver version

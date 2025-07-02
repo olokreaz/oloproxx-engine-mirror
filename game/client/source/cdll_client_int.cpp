@@ -31,7 +31,7 @@
 // HPE_END
 //=============================================================================
 
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -1769,28 +1769,28 @@ void OnRenderEnd( )
 
 void CClient::FrameStageNotify( ClientFrameStage_t curStage )
 {
-	ZoneScoped;
+
 	g_CurFrameStage = curStage;
 
 	switch ( curStage ) {
 		default:		 break;
 
 		case FRAME_RENDER_START: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_RENDER_START" );
+
 
 			// Last thing before rendering, run simulation.
 			OnRenderStart( );
 		} break;
 
 		case FRAME_RENDER_END: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_RENDER_END" );
+
 			OnRenderEnd( );
 
 			// PREDICTION_SPEWVALUECHANGES( );
 		} break;
 
 		case FRAME_NET_UPDATE_START: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_NET_UPDATE_START" );
+
 			// disabled all recomputations while we update entities
 			// C_BaseEntity::EnableAbsRecomputations( false );
 			// C_BaseEntity::SetAbsQueriesValid( false );
@@ -1800,7 +1800,7 @@ void CClient::FrameStageNotify( ClientFrameStage_t curStage )
 			// PREDICTION_STARTTRACKVALUE( "netupdate" );
 		} break;
 		case FRAME_NET_UPDATE_END: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_NET_UPDATE_END" );
+
 			ProcessCacheUsedMaterials( );
 
 			// reenable abs recomputation since now all entities have been updated
@@ -1811,18 +1811,18 @@ void CClient::FrameStageNotify( ClientFrameStage_t curStage )
 			// PREDICTION_ENDTRACKVALUE( );
 		} break;
 		case FRAME_NET_UPDATE_POSTDATAUPDATE_START: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_NET_UPDATE_POSTDATAUPDATE_START" );
+
 			// PREDICTION_STARTTRACKVALUE( "postdataupdate" );
 		} break;
 		case FRAME_NET_UPDATE_POSTDATAUPDATE_END: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_NET_UPDATE_POSTDATAUPDATE_END" );
+
 			// PREDICTION_ENDTRACKVALUE( );
 			// Let prediction copy off pristine data
 			// prediction->PostEntityPacketReceived( );
 			// HLTVCamera( )->PostEntityPacketReceived( );
 		} break;
 		case FRAME_START: {
-			TracyMessageL( "CClient::FrameStageNotify FRAME_START" );
+
 			// Mark the frame as open for client fx additions
 			// SetFXCreationAllowed( true );
 			// SetBeamCreationAllowed( true );

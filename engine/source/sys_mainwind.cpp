@@ -70,7 +70,7 @@
 
 #include "common.h"
 
-#include <tracy/Tracy.hpp>
+
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "iconfig.h"
@@ -710,7 +710,7 @@ static void DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( void )
 
 bool CGame::CreateGameWindow( void )
 {
-	ZoneScoped;
+
 	// get the window name
 	char windowName[ 256 ];
 	windowName[ 0 ] = 0;
@@ -1147,7 +1147,7 @@ bool CGame::Shutdown( void )
 
 bool CGame::LoadUnicode( void )
 {
-	ZoneScoped;
+
 #ifdef WIN32
 	m_hUnicodeModule = Sys_LoadModule( "unicode" );
 	if ( !m_hUnicodeModule ) {

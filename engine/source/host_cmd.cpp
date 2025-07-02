@@ -72,11 +72,16 @@
 	#define _stat stat
 #endif
 
-// memdbgon must be the last include file in a .cpp file!!!
+#include "GameEventManager.h"
 #include "client.h"
 #include "eiface.h"
 #include "net.h"
+#include "profile.h"
 #include "server.h"
+#include "vengineserver_impl.h"
+
+// memdbgon must be the last include file in a .cpp file!!!
+#include "networkstringtableserver.h"
 #include "tier0/memdbgon.h"
 
 #define STEAM_PREFIX "STEAM_"
@@ -177,11 +182,11 @@ uint GetSteamAppID( )
 			bHaveValidSteamInterface = true;
 			sunAppID		 = Steam3Client( ).SteamUtils( )->GetAppID( );
 		}
-		// if ( Steam3Server( ).SteamGameServerUtils( ) )
-		// {
-		// 	bHaveValidSteamInterface = true;
-		// 	sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
-		// }
+		if ( Steam3Server( ).SteamGameServerUtils( ) )
+		{
+			bHaveValidSteamInterface = true;
+			sunAppID		 = Steam3Server( ).SteamGameServerUtils( )->GetAppID( );
+		}
 
 		if ( !sunAppID )
 			sunAppID = 215;	   // defaults to Source SDK Base (215) if no steam.inf can be found.
@@ -192,11 +197,10 @@ uint GetSteamAppID( )
 
 EUniverse GetSteamUniverse( )
 {
-// 	if ( Steam3Client( ).SteamUtils( ) )
-// 		return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
-// 	if ( Steam3Server( ).SteamGameServerUtils( ) )
-// 		return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
-//
+	if ( Steam3Client( ).SteamUtils( ) )
+		return Steam3Client( ).SteamUtils( )->GetConnectedUniverse( );
+	if ( Steam3Server( ).SteamGameServerUtils( ) )
+		return Steam3Server( ).SteamGameServerUtils( )->GetConnectedUniverse( );
 	return k_EUniverseInvalid;
 }
 
@@ -222,11 +226,13 @@ void Host_Quit_f( const CCommand &args )
 		return;
 	}
 
-	// if ( !EngineTool_CheckQuitHandlers( ) ) return;
+	// if ( !EngineTool_CheckQuitHandlers( ) )
+	// 	return;
 #endif
 
-	// IGameEvent *event = g_GameEventManager.CreateEvent( "host_quit" );
-	// if ( event ) g_GameEventManager.FireEventClientSide( event );
+	IGameEvent *event = g_GameEventManager.CreateEvent( "host_quit" );
+	if ( event )
+		g_GameEventManager.FireEventClientSide( event );
 
 	HostState_Shutdown( );
 }
@@ -236,15 +242,12 @@ void Host_Quit_f( const CCommand &args )
 //-----------------------------------------------------------------------------
 CON_COMMAND( _restart, "Shutdown and restart the engine." )
 {
-	/*
+
 	// FIXME:  How to handle restarts?
 #ifndef SWDS
-	if ( !EngineTool_CheckQuitHandlers() )
-	{
-		return;
-	}
+	// if ( !EngineTool_CheckQuitHandlers( ) )
+	// 	return;
 #endif
-	*/
 
 	HostState_Restart( );
 }
@@ -283,7 +286,7 @@ Print client info to console
 */
 void Host_Status_PrintClient( IClient *client, bool bShowAddress, void ( *print )( const char *fmt, ... ) )
 {
-	// INetChannelInfo *nci = client->GetNetChannel( );
+	INetChannelInfo *nci = client->GetNetChannel( );
 
 	const char *state = "challenging";
 	if ( client->IsActive( ) )
@@ -295,22 +298,26 @@ void Host_Status_PrintClient( IClient *client, bool bShowAddress, void ( *print 
 
 	CStatusLineBuilder builder;
 	builder.AddColumnText( "#", STATUS_COLUMN_LENGTH_LINEPREFIX );
-	// builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_USERID_STR "i", client->GetUserID( ) ), STATUS_COLUMN_LENGTH_USERID );
-	// builder.AddColumnText( va( "\"%s\"", client->GetClientName( ) ), STATUS_COLUMN_LENGTH_NAME );
+	builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_USERID_STR "i", client->GetUserID( ) ), STATUS_COLUMN_LENGTH_USERID );
+	builder.AddColumnText( va( "\"%s\"", client->GetClientName( ) ), STATUS_COLUMN_LENGTH_NAME );
 	builder.AddColumnText( client->GetNetworkIDString( ), STATUS_COLUMN_LENGTH_STEAMID );
 
-	// if ( nci != NULL ) {
-	// 	builder.AddColumnText( COM_FormatSeconds( nci->GetTimeConnected( ) ), STATUS_COLUMN_LENGTH_TIME );
-	// 	builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_PING_STR "i", ( int )( 1000.0f * nci->GetAvgLatency( FLOW_OUTGOING ) ) ), STATUS_COLUMN_LENGTH_PING );
-	// 	builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_LOSS_STR "i", ( int )( 100.0f * nci->GetAvgLoss( FLOW_INCOMING ) ) ), STATUS_COLUMN_LENGTH_LOSS );
-	// 	builder.AddColumnText( state, STATUS_COLUMN_LENGTH_STATE );
-	// 	if ( bShowAddress ) builder.AddColumnText( nci->GetAddress( ), STATUS_COLUMN_LENGTH_ADDR );
-	// } else {
-	builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_TIME );
-	builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_PING );
-	builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_LOSS );
-	builder.AddColumnText( state, STATUS_COLUMN_LENGTH_STATE );
-	// }
+	if ( nci != NULL )
+	{
+		builder.AddColumnText( COM_FormatSeconds( nci->GetTimeConnected( ) ), STATUS_COLUMN_LENGTH_TIME );
+		builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_PING_STR "i", ( int )( 1000.0f * nci->GetAvgLatency( FLOW_OUTGOING ) ) ), STATUS_COLUMN_LENGTH_PING );
+		builder.AddColumnText( va( "%" STATUS_COLUMN_LENGTH_LOSS_STR "i", ( int )( 100.0f * nci->GetAvgLoss( FLOW_INCOMING ) ) ), STATUS_COLUMN_LENGTH_LOSS );
+		builder.AddColumnText( state, STATUS_COLUMN_LENGTH_STATE );
+		if ( bShowAddress )
+			builder.AddColumnText( nci->GetAddress( ), STATUS_COLUMN_LENGTH_ADDR );
+	}
+	else
+	{
+		builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_TIME );
+		builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_PING );
+		builder.InsertEmptyColumn( STATUS_COLUMN_LENGTH_LOSS );
+		builder.AddColumnText( state, STATUS_COLUMN_LENGTH_STATE );
+	}
 
 	print( "%s\n", builder.GetLine( ) );
 }
@@ -406,7 +413,7 @@ CON_COMMAND( status, "Display map and connection status." )
 				sPublicIPInfo.Format( "  (public ip: %s)", addr.ToString( true ) );
 			}
 		}
-		// print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
+		print( "udp/ip  : %s:%i%s\n", net_local_adr.ToString( true ), sv.GetUDPPort( ), sPublicIPInfo.String( ) );
 
 		if ( !Steam3Server( ).BLanOnly( ) )
 		{
@@ -446,9 +453,9 @@ CON_COMMAND( status, "Display map and connection status." )
 	print( "players : %i humans, %i bots (%i max)\n", nHumans, nBots, sv.GetMaxClients( ) );
 	// 	// ============================================================
 	//
-	// 	print( "edicts  : %d used of %d max\n", sv.num_edicts - sv.free_edicts, sv.max_edicts );
+	print( "edicts  : %d used of %d max\n", sv.num_edicts - sv.free_edicts, sv.max_edicts );
 	//
-	if ( /*( g_iServerGameDLLVersion >= 10 ) && */serverGameDLL )
+	if ( serverGameDLL )
 		serverGameDLL->Status( print );
 	//
 	// 	// Early exit for this server.
@@ -483,15 +490,17 @@ CON_COMMAND( status, "Display map and connection status." )
 	if ( cmd_source == src_command )
 		header.AddColumnText( "adr", STATUS_COLUMN_LENGTH_ADDR );
 	//
-	// 	print( "%s\n", header.GetLine( ) );
-	//
-	// 	for ( j = 0; j < sv.GetClientCount( ); j++ ) {
-	// 		client = sv.GetClient( j );
-	//
-	// 		if ( !client->IsConnected( ) ) continue;    // not connected yet, maybe challenging
-	//
-	// 		Host_Status_PrintClient( client, ( cmd_source == src_command ), print );
-	// 	}
+	print( "%s\n", header.GetLine( ) );
+
+	for ( j = 0; j < sv.GetClientCount( ); j++ )
+	{
+		client = sv.GetClient( j );
+
+		if ( !client->IsConnected( ) )
+			continue;    // not connected yet, maybe challenging
+
+		Host_Status_PrintClient( client, ( cmd_source == src_command ), print );
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -499,152 +508,130 @@ CON_COMMAND( status, "Display map and connection status." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( ping, "Display ping to server." )
 {
-	// if ( cmd_source == src_command ) {
-	// 	Cmd_ForwardToServer( args );
-	// 	return;
-	// }
-	// // limit this to once per 5 seconds
-	// LIMIT_PER_CLIENT_COMMAND_EXECUTION_ONCE_PER_INTERVAL( 5.0 );
-	//
-	// host_client->ClientPrintf( "Client ping times:\n" );
-	//
-	// for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 	IClient *client = sv.GetClient( i );
-	//
-	// 	if ( !client->IsConnected( ) || client->IsFakeClient( ) ) continue;
-	//
-	// 	host_client->ClientPrintf( "%4.0f ms : %s\n", 1000.0f * client->GetNetChannel( )->GetAvgLatency( FLOW_OUTGOING ), client->GetClientName( ) );
-	// }
+	if ( cmd_source == src_command )
+	{
+		Cmd_ForwardToServer( args );
+		return;
+	}
+	// limit this to once per 5 seconds
+	LIMIT_PER_CLIENT_COMMAND_EXECUTION_ONCE_PER_INTERVAL( 5.0 );
+
+	host_client->ClientPrintf( "Client ping times:\n" );
+
+	for ( int i = 0; i < sv.GetClientCount( ); i++ )
+	{
+		IClient *client = sv.GetClient( i );
+
+		if ( !client->IsConnected( ) || client->IsFakeClient( ) )
+			continue;
+
+		host_client->ClientPrintf( "%4.0f ms : %s\n", 1000.0f * client->GetNetChannel( )->GetAvgLatency( FLOW_OUTGOING ), client->GetClientName( ) );
+	}
 }
 
-bool CL_HL2Demo_MapCheck( const char *name )
-{
-	// if ( IsPC( ) && CL_IsHL2Demo( ) && !sv.IsDedicated( ) ) {
-	// 	if ( !Q_stricmp( name, "d1_trainstation_01" ) || !Q_stricmp( name, "d1_trainstation_02" ) || !Q_stricmp( name, "d1_town_01" ) || !Q_stricmp( name, "d1_town_01a" ) || !Q_stricmp( name, "d1_town_02" ) || !Q_stricmp( name, "d1_town_03" )
-	// 	     || !Q_stricmp( name, "background01" ) || !Q_stricmp( name, "background03" ) ) {
-	// 		return true;
-	// 	}
-	// 	return false;
-	// }
+bool CL_HL2Demo_MapCheck( const char *name ) { return true; }
 
-	return true;
-}
-
-bool CL_PortalDemo_MapCheck( const char *name )
-{
-	// if ( IsPC( ) && CL_IsPortalDemo( ) && !sv.IsDedicated( ) ) {
-	// 	if ( !Q_stricmp( name, "testchmb_a_00" ) || !Q_stricmp( name, "testchmb_a_01" ) || !Q_stricmp( name, "testchmb_a_02" ) || !Q_stricmp( name, "testchmb_a_03" ) || !Q_stricmp( name, "testchmb_a_04" )
-	// 	     || !Q_stricmp( name, "testchmb_a_05" ) || !Q_stricmp( name, "testchmb_a_06" ) || !Q_stricmp( name, "background1" ) ) {
-	// 		return true;
-	// 	}
-	// 	return false;
-	// }
-
-	return true;
-}
+bool CL_PortalDemo_MapCheck( const char *name ) { return true; }
 
 int _Host_Map_f_CompletionFunc( char const *cmdname, char const *partial, char commands[ COMMAND_COMPLETION_MAXITEMS ][ COMMAND_COMPLETION_ITEM_LENGTH ] );
 
 // Note, leaves name alone if no match possible
 static bool Host_Map_Helper_FuzzyName( const CCommand &args, char *name, size_t bufsize )
 {
-	// char	   commands[ COMMAND_COMPLETION_MAXITEMS ][ COMMAND_COMPLETION_ITEM_LENGTH ];
-	// CUtlString argv0;
-	// argv0 = args.Arg( 0 );
-	// argv0 += " ";
-	//
-	// if ( _Host_Map_f_CompletionFunc( argv0, args.ArgS( ), commands ) > 0 ) {
-	// 	Q_strncpy( name, &commands[ 0 ][ argv0.Length( ) ], bufsize );
-	// 	return true;
-	// }
+	char	   commands[ COMMAND_COMPLETION_MAXITEMS ][ COMMAND_COMPLETION_ITEM_LENGTH ];
+	CUtlString argv0;
+	argv0 = args.Arg( 0 );
+	argv0 += " ";
+
+	if ( _Host_Map_f_CompletionFunc( argv0, args.ArgS( ), commands ) > 0 )
+	{
+		Q_strncpy( name, &commands[ 0 ][ argv0.Length( ) ], bufsize );
+		return true;
+	}
 	return false;
 }
 
 void Host_Map_Helper( const CCommand &args, bool bEditmode, bool bBackground, bool bCommentary )
 {
-	// 	if ( cmd_source != src_command ) return;
-	// 	if ( args.ArgC( ) < 2 ) {
-	// 		Warning( "No map specified\n" );
-	// 		return;
-	// 	}
-	//
-	// 	const char *pszReason = NULL;
-	// 	if ( ( g_iServerGameDLLVersion >= 10 ) && !serverGameDLL->IsManualMapChangeOkay( &pszReason ) ) {
-	// 		if ( pszReason && pszReason[ 0 ] ) Warning( "%s\n", pszReason );
-	// 		return;
-	// 	}
-	//
-	// 	char szMapName[ MAX_QPATH ] = { 0 };
-	// 	V_strncpy( szMapName, args[ 1 ], sizeof( szMapName ) );
-	//
-	// 	// Call find map, proceed for any value besides NotFound
-	// 	IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szMapName, sizeof( szMapName ) );
-	// 	if ( eResult == IVEngineServer::eFindMap_NotFound ) {
-	// 		Warning( "map load failed: %s not found or invalid\n", args[ 1 ] );
-	// 		return;
-	// 	}
-	//
-	// 	COM_TimestampedLog( "*** Map Load: %s", szMapName );
-	//
-	// 	// There is a precision issue here, as described Bruce Dawson's blog.
-	// 	// In our case, we don't care because we're looking for anything on the order of second precision, which
-	// 	// covers runtime up to around 4 months.
-	// 	static ConVarRef dev_loadtime_map_start( "dev_loadtime_map_start" );
-	// 	dev_loadtime_map_start.SetValue( ( float )Plat_FloatTime( ) );
-	//
-	// 	// If I was in edit mode reload config file
-	// 	// to overwrite WC edit key bindings
-	// #if !defined( SWDS )
-	// 	if ( !bEditmode ) {
-	// 		if ( g_bInEditMode ) {
-	// 			// Re-read config from disk
-	// 			Host_ReadConfiguration( );
-	// 			g_bInEditMode = false;
-	// 		}
-	// 	} else {
-	// 		g_bInEditMode = true;
-	// 	}
-	//
-	// 	g_bInCommentaryMode = bCommentary;
-	// #endif
-	//
-	// 	if ( !CL_HL2Demo_MapCheck( szMapName ) ) {
-	// 		Warning( "map load failed: %s not found or invalid\n", szMapName );
-	// 		return;
-	// 	}
-	//
-	// 	if ( !CL_PortalDemo_MapCheck( szMapName ) ) {
-	// 		Warning( "map load failed: %s not found or invalid\n", szMapName );
-	// 		return;
-	// 	}
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 	// If we're recording the game, finalize the replay so players can download it.
-	// 	if ( g_pReplay && g_pReplay->IsRecording( ) ) g_pReplay->SV_EndRecordingSession( );
-	// #endif
-	//
-	// 	// Stop demo loop
-	// 	cl.demonum = -1;
-	//
-	// 	Host_Disconnect( false );    // stop old game
-	//
-	// 	HostState_NewGame( szMapName, false, bBackground );
-	//
-	// 	if ( args.ArgC( ) == 10 ) {
-	// 		if ( Q_stricmp( args[ 2 ], "setpos" ) == 0 && Q_stricmp( args[ 6 ], "setang" ) == 0 ) {
-	// 			Vector newpos;
-	// 			newpos.x = atof( args[ 3 ] );
-	// 			newpos.y = atof( args[ 4 ] );
-	// 			newpos.z = atof( args[ 5 ] );
-	//
-	// 			QAngle newangle;
-	// 			newangle.x = atof( args[ 7 ] );
-	// 			newangle.y = atof( args[ 8 ] );
-	// 			newangle.z = atof( args[ 9 ] );
-	//
-	// 			HostState_SetSpawnPoint( newpos, newangle );
-	// 		}
-	// 	}
+	if ( cmd_source != src_command )
+		return;
+	if ( args.ArgC( ) < 2 )
+	{
+		Warning( "No map specified\n" );
+		return;
+	}
+
+	const char *pszReason = NULL;
+	if ( ( g_iServerGameDLLVersion >= 10 ) && !serverGameDLL->IsManualMapChangeOkay( &pszReason ) )
+	{
+		if ( pszReason && pszReason[ 0 ] )
+			Warning( "%s\n", pszReason );
+		return;
+	}
+
+	char szMapName[ MAX_QPATH ] = { 0 };
+	V_strncpy( szMapName, args[ 1 ], sizeof( szMapName ) );
+
+	// Call find map, proceed for any value besides NotFound
+	IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szMapName, sizeof( szMapName ) );
+	if ( eResult == IVEngineServer::eFindMap_NotFound )
+	{
+		Warning( "map load failed: %s not found or invalid\n", args[ 1 ] );
+		return;
+	}
+
+	COM_TimestampedLog( "*** Map Load: %s", szMapName );
+
+	// There is a precision issue here, as described Bruce Dawson's blog.
+	// In our case, we don't care because we're looking for anything on the order of second precision, which
+	// covers runtime up to around 4 months.
+	static ConVarRef dev_loadtime_map_start( "dev_loadtime_map_start" );
+	dev_loadtime_map_start.SetValue( ( float )Plat_FloatTime( ) );
+
+	// If I was in edit mode reload config file
+	// to overwrite WC edit key bindings
+#if !defined( SWDS )
+	if ( !bEditmode )
+	{
+		if ( g_bInEditMode )
+		{
+			// Re-read config from disk
+			Host_ReadConfiguration( );
+			g_bInEditMode = false;
+		}
+	}
+	else
+	{
+		g_bInEditMode = true;
+	}
+
+	g_bInCommentaryMode = bCommentary;
+#endif
+
+	// Stop demo loop
+	cl.demonum = -1;
+
+	Host_Disconnect( false );    // stop old game
+
+	HostState_NewGame( szMapName, false, bBackground );
+
+	if ( args.ArgC( ) == 10 )
+	{
+		if ( Q_stricmp( args[ 2 ], "setpos" ) == 0 && Q_stricmp( args[ 6 ], "setang" ) == 0 )
+		{
+			Vector newpos;
+			newpos.x = atof( args[ 3 ] );
+			newpos.y = atof( args[ 4 ] );
+			newpos.z = atof( args[ 5 ] );
+
+			QAngle newangle;
+			newangle.x = atof( args[ 7 ] );
+			newangle.y = atof( args[ 8 ] );
+			newangle.z = atof( args[ 9 ] );
+
+			HostState_SetSpawnPoint( newpos, newangle );
+		}
+	}
 }
 
 /*
@@ -682,32 +669,32 @@ void Host_Map_Commentary_f( const CCommand &args ) { Host_Map_Helper( args, fals
 //-----------------------------------------------------------------------------
 CON_COMMAND( restart, "Restart the game on the same level (add setpos to jump to current view position on restart)." )
 {
-	// 	if (
-	// #if !defined( SWDS )
-	// 			demoplayer->IsPlayingBack( ) ||
-	// #endif
-	// 			!sv.IsActive( ) )
-	// 		return;
-	//
-	// 	if ( sv.IsMultiplayer( ) ) return;
-	//
-	// 	if ( cmd_source != src_command ) return;
-	//
-	// 	bool bRememberLocation = ( args.ArgC( ) == 2 && !Q_stricmp( args[ 1 ], "setpos" ) );
-	//
-	// 	Host_Disconnect( false );    // stop old game
-	//
-	// 	if ( !CL_HL2Demo_MapCheck( sv.GetMapName( ) ) ) {
-	// 		Warning( "map load failed: %s not found or invalid\n", sv.GetMapName( ) );
-	// 		return;
-	// 	}
-	//
-	// 	if ( !CL_PortalDemo_MapCheck( sv.GetMapName( ) ) ) {
-	// 		Warning( "map load failed: %s not found or invalid\n", sv.GetMapName( ) );
-	// 		return;
-	// 	}
-	//
-	// 	HostState_NewGame( sv.GetMapName( ), bRememberLocation, false );
+	if ( !sv.IsActive( ) )
+		return;
+
+	if ( sv.IsMultiplayer( ) )
+		return;
+
+	if ( cmd_source != src_command )
+		return;
+
+	bool bRememberLocation = ( args.ArgC( ) == 2 && !Q_stricmp( args[ 1 ], "setpos" ) );
+
+	Host_Disconnect( false );    // stop old game
+
+	if ( !CL_HL2Demo_MapCheck( sv.GetMapName( ) ) )
+	{
+		Warning( "map load failed: %s not found or invalid\n", sv.GetMapName( ) );
+		return;
+	}
+
+	if ( !CL_PortalDemo_MapCheck( sv.GetMapName( ) ) )
+	{
+		Warning( "map load failed: %s not found or invalid\n", sv.GetMapName( ) );
+		return;
+	}
+
+	HostState_NewGame( sv.GetMapName( ), bRememberLocation, false );
 }
 
 //-----------------------------------------------------------------------------
@@ -715,33 +702,30 @@ CON_COMMAND( restart, "Restart the game on the same level (add setpos to jump to
 //-----------------------------------------------------------------------------
 CON_COMMAND( reload, "Reload the most recent saved game (add setpos to jump to current view position on reload)." )
 {
+	const char *pSaveName;
+	char	    name[ MAX_OSPATH ];
+
+	if ( !sv.IsActive( ) )
+		return;
+
+	if ( sv.IsMultiplayer( ) )
+		return;
+
+	if ( cmd_source != src_command )
+		return;
+
+	bool remember_location = false;
+	if ( args.ArgC( ) == 2 && !Q_stricmp( args[ 1 ], "setpos" ) )
+		remember_location = true;
+
+	// See if there is a most recently saved game
+	// Restart that game if there is
+	// Otherwise, restart the starting game map
 	// #ifndef SWDS
-	// 	const char *pSaveName;
-	// 	char	    name[ MAX_OSPATH ];
-	// #endif
-	//
-	// 	if (
-	// #if !defined( SWDS )
-	// 			demoplayer->IsPlayingBack( ) ||
-	// #endif
-	// 			!sv.IsActive( ) )
-	// 		return;
-	//
-	// 	if ( sv.IsMultiplayer( ) ) return;
-	//
-	// 	if ( cmd_source != src_command ) return;
-	//
-	// 	bool remember_location = false;
-	// 	if ( args.ArgC( ) == 2 && !Q_stricmp( args[ 1 ], "setpos" ) ) remember_location = true;
-	//
-	// 	// See if there is a most recently saved game
-	// 	// Restart that game if there is
-	// 	// Otherwise, restart the starting game map
-	// #ifndef SWDS
-	// 	pSaveName = saverestore->FindRecentSave( name, sizeof( name ) );
+	// 	// pSaveName = saverestore->FindRecentSave( name, sizeof( name ) );
 	//
 	// 	// Put up loading plaque
-	// 	SCR_BeginLoadingPlaque( );
+	// 	// SCR_BeginLoadingPlaque( );
 	//
 	// 	Host_Disconnect( false );    // stop old game
 	//
@@ -749,19 +733,9 @@ CON_COMMAND( reload, "Reload the most recent saved game (add setpos to jump to c
 	// 		HostState_LoadGame( pSaveName, remember_location );
 	// 	} else
 	// #endif
-	// 	{
-	// 		if ( !CL_HL2Demo_MapCheck( host_map.GetString( ) ) ) {
-	// 			Warning( "map load failed: %s not found or invalid\n", host_map.GetString( ) );
-	// 			return;
-	// 		}
-	//
-	// 		if ( !CL_PortalDemo_MapCheck( host_map.GetString( ) ) ) {
-	// 			Warning( "map load failed: %s not found or invalid\n", host_map.GetString( ) );
-	// 			return;
-	// 		}
-	//
-	// 		HostState_NewGame( host_map.GetString( ), remember_location, false );
-	// 	}
+	{
+		HostState_NewGame( host_map.GetString( ), remember_location, false );
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -770,44 +744,39 @@ CON_COMMAND( reload, "Reload the most recent saved game (add setpos to jump to c
 //-----------------------------------------------------------------------------
 void Host_Changelevel_f( const CCommand &args )
 {
-	// if ( args.ArgC( ) < 2 ) {
-	// 	ConMsg( "changelevel <levelname> : continue game on a new level\n" );
-	// 	return;
-	// }
-	//
-	// if ( !sv.IsActive( ) ) {
-	// 	ConMsg( "Can't changelevel, not running server\n" );
-	// 	return;
-	// }
-	//
-	// char szName[ MAX_PATH ] = { 0 };
-	// V_strncpy( szName, args[ 1 ], sizeof( szName ) );
-	//
-	// // Call find map to attempt to resolve fuzzy/non-canonical map names
-	// IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szName, sizeof( szName ) );
-	// if ( eResult == IVEngineServer::eFindMap_NotFound ) {
-	// 	// Warn, but but proceed even if the map is not found, such that we hit the proper server_levelchange_failed
-	// 	// codepath and event later on.
-	// 	Warning( "Failed to find map %s\n", args[ 1 ] );
-	// }
-	//
-	// if ( !CL_HL2Demo_MapCheck( szName ) ) {
-	// 	Warning( "changelevel failed: %s not found\n", szName );
-	// 	return;
-	// }
-	//
-	// if ( !CL_PortalDemo_MapCheck( szName ) ) {
-	// 	Warning( "changelevel failed: %s not found\n", szName );
-	// 	return;
-	// }
-	//
-	// const char *pszReason = NULL;
-	// if ( ( g_iServerGameDLLVersion >= 10 ) && !serverGameDLL->IsManualMapChangeOkay( &pszReason ) ) {
-	// 	if ( pszReason && pszReason[ 0 ] ) Warning( "%s", pszReason );
-	// 	return;
-	// }
-	//
-	// HostState_ChangeLevelMP( szName, args[ 2 ] );
+	if ( args.ArgC( ) < 2 )
+	{
+		ConMsg( "changelevel <levelname> : continue game on a new level\n" );
+		return;
+	}
+
+	if ( !sv.IsActive( ) )
+	{
+		ConMsg( "Can't changelevel, not running server\n" );
+		return;
+	}
+
+	char szName[ MAX_PATH ] = { 0 };
+	V_strncpy( szName, args[ 1 ], sizeof( szName ) );
+
+	// Call find map to attempt to resolve fuzzy/non-canonical map names
+	IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szName, sizeof( szName ) );
+	if ( eResult == IVEngineServer::eFindMap_NotFound )
+	{
+		// Warn, but but proceed even if the map is not found, such that we hit the proper server_levelchange_failed
+		// codepath and event later on.
+		Warning( "Failed to find map %s\n", args[ 1 ] );
+	}
+
+	const char *pszReason = NULL;
+	if ( ( g_iServerGameDLLVersion >= 10 ) && !serverGameDLL->IsManualMapChangeOkay( &pszReason ) )
+	{
+		if ( pszReason && pszReason[ 0 ] )
+			Warning( "%s", pszReason );
+		return;
+	}
+
+	HostState_ChangeLevelMP( szName, args[ 2 ] );
 }
 
 //-----------------------------------------------------------------------------
@@ -815,56 +784,23 @@ void Host_Changelevel_f( const CCommand &args )
 //-----------------------------------------------------------------------------
 void Host_Changelevel2_f( const CCommand &args )
 {
-	// 	if ( args.ArgC( ) < 2 ) {
-	// 		ConMsg( "changelevel2 <levelname> : continue game on a new level in the unit\n" );
-	// 		return;
-	// 	}
-	//
-	// 	if ( !sv.IsActive( ) || sv.IsMultiplayer( ) ) {
-	// 		ConMsg( "Can't changelevel2, not in a single-player map\n" );
-	// 		return;
-	// 	}
-	//
-	// 	char szName[ MAX_PATH ] = { 0 };
-	// 	V_strncpy( szName, args[ 1 ], sizeof( szName ) );
-	// 	IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szName, sizeof( szName ) );
-	// 	if ( eResult == IVEngineServer::eFindMap_NotFound ) {
-	// 		if ( !CL_IsHL2Demo( ) || ( CL_IsHL2Demo( ) && !( !Q_stricmp( szName, "d1_trainstation_03" ) || !Q_stricmp( szName, "d1_town_02a" ) ) ) ) {
-	// 			Warning( "changelevel2 failed: %s not found\n", szName );
-	// 			return;
-	// 		}
-	// 	}
-	//
-	// #if !defined( SWDS )
-	// 	// needs to be before CL_HL2Demo_MapCheck() check as d1_trainstation_03 isn't a valid map
-	// 	if ( IsPC( ) && CL_IsHL2Demo( ) && !sv.IsDedicated( ) && !Q_stricmp( szName, "d1_trainstation_03" ) ) {
-	// 		void CL_DemoTransitionFromTrainstation( );
-	// 		CL_DemoTransitionFromTrainstation( );
-	// 		return;
-	// 	}
-	//
-	// 	// needs to be before CL_HL2Demo_MapCheck() check as d1_trainstation_03 isn't a valid map
-	// 	if ( IsPC( ) && CL_IsHL2Demo( ) && !sv.IsDedicated( ) && !Q_stricmp( szName, "d1_town_02a" ) && !Q_stricmp( args[ 2 ], "d1_town_02_02a" ) ) {
-	// 		void CL_DemoTransitionFromRavenholm( );
-	// 		CL_DemoTransitionFromRavenholm( );
-	// 		return;
-	// 	}
-	//
-	// 	if ( IsPC( ) && CL_IsPortalDemo( ) && !sv.IsDedicated( ) && !Q_stricmp( szName, "testchmb_a_07" ) ) {
-	// 		void CL_DemoTransitionFromTestChmb( );
-	// 		CL_DemoTransitionFromTestChmb( );
-	// 		return;
-	// 	}
-	//
-	// #endif
-	//
-	// 	// allow a level transition to d1_trainstation_03 so the Host_Changelevel() can act on it
-	// 	if ( !CL_HL2Demo_MapCheck( szName ) ) {
-	// 		Warning( "changelevel failed: %s not found\n", szName );
-	// 		return;
-	// 	}
-	//
-	// 	HostState_ChangeLevelSP( szName, args[ 2 ] );
+	if ( args.ArgC( ) < 2 )
+	{
+		ConMsg( "changelevel2 <levelname> : continue game on a new level in the unit\n" );
+		return;
+	}
+
+	if ( !sv.IsActive( ) || sv.IsMultiplayer( ) )
+	{
+		ConMsg( "Can't changelevel2, not in a single-player map\n" );
+		return;
+	}
+
+	char szName[ MAX_PATH ] = { 0 };
+	V_strncpy( szName, args[ 1 ], sizeof( szName ) );
+	IVEngineServer::eFindMapResult eResult = g_pVEngineServer->FindMap( szName, sizeof( szName ) );
+
+	HostState_ChangeLevelSP( szName, args[ 2 ] );
 }
 
 //-----------------------------------------------------------------------------
@@ -875,25 +811,17 @@ void Host_Disconnect( bool bShowMainMenu, const char *pszReason )
 	if ( IsX360( ) )
 		g_pQueuedLoader->EndMapLoading( false );
 
-#ifndef SWDS
-	if ( !sv.IsDedicated( ) ) cl.Disconnect( pszReason, bShowMainMenu );
-#endif
+	if ( !sv.IsDedicated( ) )
+		cl.Disconnect( pszReason, bShowMainMenu );
+
 	Host_AllowQueuedMaterialSystem( false );
 	HostState_GameShutdown( );
 }
 
 void Disconnect( )
 {
-	// cl.demonum = -1;
+	cl.demonum = -1;
 	Host_Disconnect( true );
-
-#if defined( REPLAY_ENABLED )
-	// Finalize the recording replay on the server, if is recording.
-	// NOTE: We don't want this in Host_Disconnect() as that would be called more
-	// than necessary.
-	if ( g_pReplay && g_pReplay->IsReplayEnabled( ) && sv.IsDedicated( ) )
-		g_pReplay->SV_EndRecordingSession( );
-#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -924,11 +852,12 @@ CON_COMMAND( version, "Print version info string." )
 	ConMsg( "Network PatchVersion: %8s   # Determines client and server compatibility\n", GetSteamInfIDVersionInfo( ).szVersionString );
 	ConMsg( "Protocol version:     %8d   # High level network protocol version\n", PROTOCOL_VERSION );
 
-	// if ( sv.IsDedicated( ) || serverGameDLL ) {
-	// 	ConMsg( "Server version:       %8i\n", GetSteamInfIDVersionInfo( ).ServerVersion );
-	// 	ConMsg( "Server AppID:         %8i\n", GetSteamInfIDVersionInfo( ).ServerAppID );
-	// }
-	if ( !/*sv.IsDedicated( )*/ false )
+	if ( sv.IsDedicated( ) || serverGameDLL )
+	{
+		ConMsg( "Server version:       %8i\n", GetSteamInfIDVersionInfo( ).ServerVersion );
+		ConMsg( "Server AppID:         %8i\n", GetSteamInfIDVersionInfo( ).ServerAppID );
+	}
+	if ( !sv.IsDedicated( ) )
 	{
 		ConMsg( "Client version:       %8i\n", GetSteamInfIDVersionInfo( ).ClientVersion );
 		ConMsg( "Client AppID:         %8i\n", GetSteamInfIDVersionInfo( ).AppID );
@@ -940,24 +869,28 @@ CON_COMMAND( version, "Print version info string." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( pause, "Toggle the server pause state." )
 {
-	// #ifndef SWDS
-	// 	if ( !sv.IsDedicated( ) ) {
-	// 		if ( !cl.m_szLevelFileName[ 0 ] ) return;
-	// 	}
-	// #endif
-	//
-	// 	if ( cmd_source == src_command ) {
-	// 		Cmd_ForwardToServer( args );
-	// 		return;
-	// 	}
-	//
-	// 	if ( !sv.IsPausable( ) ) return;
-	//
-	// 	// toggle paused state
-	// 	sv.SetPaused( !sv.IsPaused( ) );
-	//
-	// 	// send text messaage who paused the game
-	// 	sv.BroadcastPrintf( "%s %s the game\n", host_client->GetClientName( ), sv.IsPaused( ) ? "paused" : "unpaused" );
+#ifndef SWDS
+	if ( !sv.IsDedicated( ) )
+	{
+		if ( !cl.m_szLevelFileName[ 0 ] )
+			return;
+	}
+#endif
+
+	if ( cmd_source == src_command )
+	{
+		Cmd_ForwardToServer( args );
+		return;
+	}
+
+	if ( !sv.IsPausable( ) )
+		return;
+
+	// toggle paused state
+	sv.SetPaused( !sv.IsPaused( ) );
+
+	// send text messaage who paused the game
+	sv.BroadcastPrintf( "%s %s the game\n", host_client->GetClientName( ), sv.IsPaused( ) ? "paused" : "unpaused" );
 }
 
 //-----------------------------------------------------------------------------
@@ -965,16 +898,18 @@ CON_COMMAND( pause, "Toggle the server pause state." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( setpause, "Set the pause state of the server." )
 {
-	// #ifndef SWDS
-	// 	if ( !cl.m_szLevelFileName[ 0 ] ) return;
-	// #endif
-	//
-	// 	if ( cmd_source == src_command ) {
-	// 		Cmd_ForwardToServer( args );
-	// 		return;
-	// 	}
-	//
-	// 	sv.SetPaused( true );
+#ifndef SWDS
+	if ( !cl.m_szLevelFileName[ 0 ] )
+		return;
+#endif
+
+	if ( cmd_source == src_command )
+	{
+		Cmd_ForwardToServer( args );
+		return;
+	}
+
+	sv.SetPaused( true );
 }
 
 //-----------------------------------------------------------------------------
@@ -982,16 +917,18 @@ CON_COMMAND( setpause, "Set the pause state of the server." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( unpause, "Unpause the game." )
 {
-	// #ifndef SWDS
-	// 	if ( !cl.m_szLevelFileName[ 0 ] ) return;
-	// #endif
-	//
-	// 	if ( cmd_source == src_command ) {
-	// 		Cmd_ForwardToServer( args );
-	// 		return;
-	// 	}
-	//
-	// 	sv.SetPaused( false );
+#ifndef SWDS
+	if ( !cl.m_szLevelFileName[ 0 ] )
+		return;
+#endif
+
+	if ( cmd_source == src_command )
+	{
+		Cmd_ForwardToServer( args );
+		return;
+	}
+
+	sv.SetPaused( false );
 }
 
 // No non-testing use for this at the moment, though server mods in public will expose similar functionality
@@ -1023,25 +960,29 @@ CON_COMMAND( clientcmd, "Send a clientside command to a player by userid" )
 	}
 
 	// find client
-	// IClient *client = NULL;
-	// for ( int i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 	IClient *searchclient = sv.GetClient( i );
-	//
-	// 	if ( !searchclient->IsConnected( ) ) continue;
-	//
-	// 	if ( userid != -1 && searchclient->GetUserID( ) == userid ) {
-	// 		client = searchclient;
-	// 		break;
-	// 	}
-	// }
+	IClient *client = NULL;
+	for ( int i = 0; i < sv.GetClientCount( ); i++ )
+	{
+		IClient *searchclient = sv.GetClient( i );
 
-	// if ( !client ) {
-	// 	ConMsg( "userid \"%d\" not found\n", userid );
-	// 	return;
-	// }
+		if ( !searchclient->IsConnected( ) )
+			continue;
 
-	// NET_StringCmd cmdMsg( commandString );
-	// client->SendNetMsg( cmdMsg, true );
+		if ( userid != -1 && searchclient->GetUserID( ) == userid )
+		{
+			client = searchclient;
+			break;
+		}
+	}
+
+	if ( !client )
+	{
+		ConMsg( "userid \"%d\" not found\n", userid );
+		return;
+	}
+
+	NET_StringCmd cmdMsg( commandString );
+	client->SendNetMsg( cmdMsg, true );
 }
 #endif	  // defined( STAGING_ONLY ) || defined( _DEBUG )
 
@@ -1178,61 +1119,71 @@ Kicks a user off of the server using their name
 */
 CON_COMMAND( kick, "Kick a player by name." )
 {
-		char	*who	 = NULL;
-		char	*pszName = NULL;
-		IClient *client	 = NULL;
-		int	 i	 = 0;
-		char	 name[ 64 ];
+	char	*who	 = NULL;
+	char	*pszName = NULL;
+	IClient *client	 = NULL;
+	int	 i	 = 0;
+	char	 name[ 64 ];
 
-		if ( args.ArgC( ) <= 1 ) {
-			ConMsg( "Usage:  kick < name >\n" );
-			return;
+	if ( args.ArgC( ) <= 1 )
+	{
+		ConMsg( "Usage:  kick < name >\n" );
+		return;
+	}
+
+	// copy the name to a local buffer
+	memset( name, 0, sizeof( name ) );
+	Q_strncpy( name, args.ArgS( ), sizeof( name ) );
+	pszName = name;
+
+	// safety check
+	if ( pszName && pszName[ 0 ] != 0 )
+	{
+		// HACK-HACK
+		//  check for the name surrounded by quotes (comes in this way from rcon)
+		int len = Q_strlen( pszName ) - 1;    // (minus one since we start at 0)
+		if ( pszName[ 0 ] == '"' && pszName[ len ] == '"' )
+		{
+			// get rid of the quotes at the beginning and end
+			pszName[ len ] = 0;
+			pszName++;
 		}
 
-		// copy the name to a local buffer
-		memset( name, 0, sizeof( name ) );
-		Q_strncpy( name, args.ArgS( ), sizeof( name ) );
-		pszName = name;
+		for ( i = 0; i < sv.GetClientCount( ); i++ )
+		{
+			client = sv.GetClient( i );
 
-		// safety check
-		if ( pszName && pszName[ 0 ] != 0 ) {
-			//HACK-HACK
-			// check for the name surrounded by quotes (comes in this way from rcon)
-			int len = Q_strlen( pszName ) - 1;    // (minus one since we start at 0)
-			if ( pszName[ 0 ] == '"' && pszName[ len ] == '"' ) {
-				// get rid of the quotes at the beginning and end
-				pszName[ len ] = 0;
-				pszName++;
-			}
+			if ( !client->IsConnected( ) )
+				continue;
 
-			for ( i = 0; i < sv.GetClientCount( ); i++ ) {
-				client = sv.GetClient( i );
+			if ( client->IsHLTV( ) )
+				continue;
 
-				if ( !client->IsConnected( ) ) continue;
-
-	#if defined( REPLAY_ENABLED )
-				if ( client->IsReplay( ) ) continue;
-	#endif
-
-				if ( client->IsHLTV( ) ) continue;
-
-				// found!
-				if ( Q_strcasecmp( client->GetClientName( ), pszName ) == 0 ) break;
-			}
-
-			// now kick them
-			if ( i < sv.GetClientCount( ) ) {
-				if ( cmd_source != src_command ) who = host_client->m_Name;
-
-				// can't kick yourself!
-				if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) ) return;
-
-				if ( who ) client->Disconnect( "Kicked by %s", who );
-				else client->Disconnect( KICKED_BY_CONSOLE );
-			} else {
-				ConMsg( "name \"%s\" not found\n", pszName );
-			}
+			// found!
+			if ( Q_strcasecmp( client->GetClientName( ), pszName ) == 0 )
+				break;
 		}
+
+		// now kick them
+		if ( i < sv.GetClientCount( ) )
+		{
+			if ( cmd_source != src_command )
+				who = host_client->m_Name;
+
+			// can't kick yourself!
+			if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) )
+				return;
+
+			if ( who )
+				client->Disconnect( "Kicked by %s", who );
+			else
+				client->Disconnect( KICKED_BY_CONSOLE );
+		}
+		else
+		{
+			ConMsg( "name \"%s\" not found\n", pszName );
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -1240,37 +1191,42 @@ CON_COMMAND( kick, "Kick a player by name." )
 //-----------------------------------------------------------------------------
 CON_COMMAND( kickall, "Kicks everybody connected with a message." )
 {
-	// 	char	*who	= NULL;
-	// 	IClient *client = NULL;
-	// 	int	 i	= 0;
-	// 	char	 szMessage[ 128 ];
-	//
-	// 	// copy the message to a local buffer
-	// 	memset( szMessage, 0, sizeof( szMessage ) );
-	// 	V_strcpy_safe( szMessage, args.ArgS( ) );
-	//
-	// 	if ( cmd_source != src_command ) who = host_client->m_Name;
-	//
-	// 	for ( i = 0; i < sv.GetClientCount( ); i++ ) {
-	// 		client = sv.GetClient( i );
-	//
-	// 		if ( !client->IsConnected( ) ) continue;
-	//
-	// 		// can't kick yourself!
-	// 		if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) ) continue;
-	//
-	// #if defined( REPLAY_ENABLED )
-	// 		if ( client->IsReplay( ) ) continue;
-	// #endif
-	//
-	// 		if ( client->IsHLTV( ) ) continue;
-	//
-	// 		if ( who )
-	// 			if ( szMessage[ 0 ] ) client->Disconnect( "Kicked by %s : %s", who, szMessage );
-	// 			else client->Disconnect( "Kicked by %s", who );
-	// 		else if ( szMessage[ 0 ] ) client->Disconnect( "%s", szMessage );
-	// 		else client->Disconnect( KICKED_BY_CONSOLE );
-	// 	}
+	char	*who	= NULL;
+	IClient *client = NULL;
+	int	 i	= 0;
+	char	 szMessage[ 128 ];
+
+	// copy the message to a local buffer
+	memset( szMessage, 0, sizeof( szMessage ) );
+	V_strcpy_safe( szMessage, args.ArgS( ) );
+
+	if ( cmd_source != src_command )
+		who = host_client->m_Name;
+
+	for ( i = 0; i < sv.GetClientCount( ); i++ )
+	{
+		client = sv.GetClient( i );
+
+		if ( !client->IsConnected( ) )
+			continue;
+
+		// can't kick yourself!
+		if ( cmd_source != src_command && host_client == client && !sv.IsDedicated( ) )
+			continue;
+
+		if ( client->IsHLTV( ) )
+			continue;
+
+		if ( who )
+			if ( szMessage[ 0 ] )
+				client->Disconnect( "Kicked by %s : %s", who, szMessage );
+			else
+				client->Disconnect( "Kicked by %s", who );
+		else if ( szMessage[ 0 ] )
+			client->Disconnect( "%s", szMessage );
+		else
+			client->Disconnect( KICKED_BY_CONSOLE );
+	}
 }
 
 /*
@@ -1706,10 +1662,10 @@ CON_COMMAND_F( multvar, "Multiply specified convar value.", FCVAR_DONTRECORD )
 //-----------------------------------------------------------------------------
 CON_COMMAND( dumpstringtables, "Print string tables to console." )
 {
-	// 	SV_PrintStringTables( );
-	// #ifndef SWDS
-	// 	CL_PrintStringTables( );
-	// #endif
+		SV_PrintStringTables( );
+	#ifndef SWDS
+		// CL_PrintStringTables( );
+	#endif
 }
 
 // Register shared commands

@@ -33,7 +33,8 @@ inline void ServiceJobAndRelease( CJob *pJob, int iThread = -1 )
 {
 	// TryLock() would only fail if another thread has entered
 	// Execute() or Abort()
-	if ( !pJob->IsFinished( ) && pJob->TryLock( ) ) {
+	if ( !pJob->IsFinished( ) && pJob->TryLock( ) )
+	{
 		// ...service the request
 		pJob->SetServiceThread( iThread );
 		pJob->Execute( );
@@ -63,9 +64,11 @@ public:
 
 	CJob *PrePush( )
 	{
-		if ( m_nItems >= m_nMaxItems ) {
+		if ( m_nItems >= m_nMaxItems )
+		{
 			CJob *pOverflowJob;
-			if ( Pop( &pOverflowJob ) ) return pOverflowJob;
+			if ( Pop( &pOverflowJob ) )
+				return pOverflowJob;
 		}
 		return NULL;
 	}
@@ -76,7 +79,8 @@ public:
 
 		CJob *pOverflowJob;
 		int   nOverflow = 0;
-		while ( ( pOverflowJob = PrePush( ) ) != NULL ) {
+		while ( ( pOverflowJob = PrePush( ) ) != NULL )
+		{
 			ServiceJobAndRelease( pJob );
 			nOverflow++;
 		}
@@ -84,7 +88,8 @@ public:
 		m_pQueues[ pJob->GetPriority( ) ]->PushItem( pJob );
 
 		m_mutex.Lock( );
-		if ( ++m_nItems == 1 ) m_JobAvailableEvent.Set( );
+		if ( ++m_nItems == 1 )
+			m_JobAvailableEvent.Set( );
 		m_mutex.Unlock( );
 
 		return nOverflow;
@@ -93,16 +98,19 @@ public:
 	bool Pop( CJob **ppJob )
 	{
 		m_mutex.Lock( );
-		if ( !m_nItems ) {
+		if ( !m_nItems )
+		{
 			m_mutex.Unlock( );
 			*ppJob = NULL;
 			return false;
 		}
-		if ( --m_nItems == 0 ) m_JobAvailableEvent.Reset( );
+		if ( --m_nItems == 0 )
+			m_JobAvailableEvent.Reset( );
 		m_mutex.Unlock( );
 
 		for ( int i = JP_HIGH; i >= 0; --i )
-			if ( m_pQueues[ i ]->PopItem( ppJob ) ) return true;
+			if ( m_pQueues[ i ]->PopItem( ppJob ) )
+				return true;
 
 		AssertMsg( 0, "Expected at least one queue item" );
 		*ppJob = NULL;
@@ -118,8 +126,10 @@ public:
 		m_nItems = 0;
 		m_JobAvailableEvent.Reset( );
 		CJob *pJob;
-		for ( int i = JP_HIGH; i >= 0; --i ) {
-			while ( m_pQueues[ i ]->PopItem( &pJob ) ) {
+		for ( int i = JP_HIGH; i >= 0; --i )
+		{
+			while ( m_pQueues[ i ]->PopItem( &pJob ) )
+			{
 				pJob->Abort( );
 				pJob->Release( );
 			}
@@ -263,9 +273,12 @@ public:
 		int			nThreads    = ( CommandLine( )->ParmValue( "-threads", -1 ) - 1 );
 		ThreadPoolStartParams_t startParams = startParamsIn;
 
-		if ( nThreads >= 0 ) {
+		if ( nThreads >= 0 )
+		{
 			startParams.nThreads = nThreads;
-		} else {
+		}
+		else
+		{
 			// Cap the GlobPool threads at 4.
 			startParams.nThreadsMax = 4;
 		}
@@ -320,15 +333,20 @@ private:
 		bool bSet      = false;
 		int  nWaitTime = 100;
 
-		while ( !bSet ) {
+		while ( !bSet )
+		{
 			// Jobs are typically enqueued to the shared job queue so wait on it first.
 			bSet = m_SharedQueue.GetEventHandle( ).Wait( nWaitTime );
-			if ( !bSet ) bSet = m_DirectQueue.GetEventHandle( ).Wait( 10 );
-			if ( !bSet ) bSet = GetCallHandle( ).Wait( 0 );
+			if ( !bSet )
+				bSet = m_DirectQueue.GetEventHandle( ).Wait( 10 );
+			if ( !bSet )
+				bSet = GetCallHandle( ).Wait( 0 );
 		}
 
-		if ( !bSet ) waitResult = WAIT_TIMEOUT;
-		else waitResult = WAIT_OBJECT_0;
+		if ( !bSet )
+			waitResult = WAIT_TIMEOUT;
+		else
+			waitResult = WAIT_OBJECT_0;
 #endif
 		return waitResult;
 	}
@@ -344,12 +362,14 @@ private:
 
 		m_pOwner->m_nIdleThreads++;
 		m_IdleEvent.Set( );
-		while ( !bExit && ( ( waitResult = Wait( ) ) != WAIT_FAILED ) ) {
-			if ( PeekCall( ) ) {
+		while ( !bExit && ( ( waitResult = Wait( ) ) != WAIT_FAILED ) )
+		{
+			if ( PeekCall( ) )
+			{
 				CFunctor *pFunctor = NULL;
-				tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s PeekCall():%d", __FUNCTION__, GetCallParam( ) );
 
-				switch ( GetCallParam( ) ) {
+				switch ( GetCallParam( ) )
+				{
 					case TPM_EXIT:
 						Reply( true );
 						bExit = TRUE;
@@ -360,46 +380,53 @@ private:
 						Suspend( );
 						break;
 
-						/*				case TPM_RUNFUNCTOR:
-					if( pFunctor )
-					{
-						( *pFunctor )();
-						Reply( true );
-					}
-					else
-					{
-						Assert( pFunctor );
-						Reply( false );
-					}
-					break;*/
+					case TPM_RUNFUNCTOR:
+						if ( pFunctor )
+						{
+							( *pFunctor )( );
+							Reply( true );
+						}
+						else
+						{
+							Assert( pFunctor );
+							Reply( false );
+						}
+						break;
 
 					default:
 						AssertMsg( 0, "Unknown call to thread" );
 						Reply( false );
 						break;
 				}
-			} else {
+			}
+			else
+			{
 				tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "%s !PeekCall()", __FUNCTION__ );
 
 				CJob *pJob;
 				bool  bTookJob = false;
 				do {
-					if ( !m_DirectQueue.Pop( &pJob ) ) {
-						if ( !m_SharedQueue.Pop( &pJob ) ) {
+					if ( !m_DirectQueue.Pop( &pJob ) )
+					{
+						if ( !m_SharedQueue.Pop( &pJob ) )
+						{
 							// Nothing to process, return to wait state
 							break;
 						}
 					}
-					if ( !bTookJob ) {
+					if ( !bTookJob )
+					{
 						m_IdleEvent.Reset( );
 						m_pOwner->m_nIdleThreads--;
 						bTookJob = true;
 					}
 					ServiceJobAndRelease( pJob, m_iThread );
 					m_pOwner->m_nJobs--;
-				} while ( !PeekCall( ) );
+				}
+				while ( !PeekCall( ) );
 
-				if ( bTookJob ) {
+				if ( bTookJob )
+				{
 					m_pOwner->m_nIdleThreads++;
 					m_IdleEvent.Set( );
 				}
@@ -466,7 +493,8 @@ int CThreadPool::SuspendExecution( )
 	AUTO_LOCK( m_SuspendMutex );
 
 	// If not already suspended
-	if ( m_nSuspend == 0 ) {
+	if ( m_nSuspend == 0 )
+	{
 		// Make sure state is correct
 		int i;
 		for ( i = 0; i < m_Threads.Count( ); i++ ) m_Threads[ i ]->CallWorker( TPM_SUSPEND, 0 );
@@ -506,11 +534,15 @@ int CThreadPool::YieldWait( CThreadEvent **pEvents, int nEvents, bool bWaitAll, 
 	CJob *pJob;
 	// Always wait for zero milliseconds initially, to let us process jobs on this thread.
 	timeout = 0;
-	while ( ( result = CThreadEvent::WaitForMultiple( nEvents, pEvents, bWaitAll, timeout ) ) == TW_TIMEOUT ) {
-		if ( !m_bExecOnThreadPoolThreadsOnly && m_SharedQueue.Pop( &pJob ) ) {
+	while ( ( result = CThreadEvent::WaitForMultiple( nEvents, pEvents, bWaitAll, timeout ) ) == TW_TIMEOUT )
+	{
+		if ( !m_bExecOnThreadPoolThreadsOnly && m_SharedQueue.Pop( &pJob ) )
+		{
 			ServiceJobAndRelease( pJob );
 			m_nJobs--;
-		} else {
+		}
+		else
+		{
 			// Since there are no jobs for the main thread set the timeout to infinite.
 			// The only disadvantage to this is that if a job thread creates a new job
 			// then the main thread will not be available to pick it up, but if that
@@ -533,7 +565,8 @@ int CThreadPool::YieldWait( CThreadEvent **pEvents, int nEvents, bool bWaitAll, 
 int CThreadPool::YieldWait( CJob **ppJobs, int nJobs, bool bWaitAll, unsigned timeout )
 {
 	CUtlVectorFixed< CThreadEvent *, 64 > handles;
-	if ( nJobs > handles.NumAllocated( ) - 2 ) return TW_FAILED;
+	if ( nJobs > handles.NumAllocated( ) - 2 )
+		return TW_FAILED;
 
 	for ( int i = 0; i < nJobs; i++ ) handles.AddToTail( ppJobs[ i ]->AccessEvent( ) );
 
@@ -546,14 +579,17 @@ int CThreadPool::YieldWait( CJob **ppJobs, int nJobs, bool bWaitAll, unsigned ti
 
 void CThreadPool::AddJob( CJob *pJob )
 {
-	if ( !pJob ) return;
+	if ( !pJob )
+		return;
 
-	if ( pJob->m_ThreadPoolData != JOB_NO_DATA ) {
+	if ( pJob->m_ThreadPoolData != JOB_NO_DATA )
+	{
 		Warning( "Cannot add a thread job already committed to another thread pool\n" );
 		return;
 	}
 
-	if ( m_Threads.Count( ) == 0 ) {
+	if ( m_Threads.Count( ) == 0 )
+	{
 		// So only threadpool jobs are supposed to execute the jobs, but there are no threadpool threads?
 		Assert( !m_bExecOnThreadPoolThreadsOnly );
 
@@ -563,24 +599,29 @@ void CThreadPool::AddJob( CJob *pJob )
 
 	int flags = pJob->GetFlags( );
 
-	if ( !m_bExecOnThreadPoolThreadsOnly && ( ( flags & ( JF_IO | JF_QUEUE ) ) == 0 ) /* @TBD && !m_queue.Count() */ ) {
-		if ( !NumIdleThreads( ) ) {
+	if ( !m_bExecOnThreadPoolThreadsOnly && ( ( flags & ( JF_IO | JF_QUEUE ) ) == 0 ) /* @TBD && !m_queue.Count() */ )
+	{
+		if ( !NumIdleThreads( ) )
+		{
 			pJob->Execute( );
 			return;
 		}
 		pJob->SetPriority( JP_HIGH );
 	}
 
-	if ( !pJob->CanExecute( ) ) {
+	if ( !pJob->CanExecute( ) )
+	{
 		// Already handled
 		ExecuteOnce( Warning( "Attempted to add job to job queue that has already been completed\n" ) );
 		return;
 	}
 
 	pJob->m_pThreadPool = this;
-	pJob->m_status	    = JOB_STATUS_PENDING;
-	InsertJobInQueue( pJob );
-	++m_nJobs;
+	pJob->m_status =
+JOB_STATUS_PENDING
+;
+InsertJobInQueue( pJob );
+++m_nJobs;
 }
 
 //---------------------------------------------------------
@@ -591,11 +632,16 @@ void CThreadPool::InsertJobInQueue( CJob *pJob )
 {
 	CJobQueue *pQueue;
 
-	if ( !( pJob->GetFlags( ) & JF_SERIAL ) ) {
+	if ( !( pJob->GetFlags( ) & JF_SERIAL ) )
+	{
 		int iThread = pJob->GetServiceThread( );
-		if ( iThread == -1 || !m_Threads.IsValidIndex( iThread ) ) pQueue = &m_SharedQueue;
-		else pQueue = &( m_Threads[ iThread ]->AccessDirectQueue( ) );
-	} else {
+		if ( iThread == -1 || !m_Threads.IsValidIndex( iThread ) )
+			pQueue = &m_SharedQueue;
+		else
+			pQueue = &( m_Threads[ iThread ]->AccessDirectQueue( ) );
+	}
+	else
+	{
 		pQueue = &( m_Threads[ 0 ]->AccessDirectQueue( ) );
 	}
 
@@ -615,8 +661,10 @@ void CThreadPool::AddFunctorInternal( CFunctor *pFunctor, CJob **ppJob, const ch
 
 	AddJob( pJob );
 
-	if ( ppJob ) *ppJob = pJob;
-	else pJob->Release( );
+	if ( ppJob )
+		*ppJob = pJob;
+	else
+		pJob->Release( );
 }
 
 //---------------------------------------------------------
@@ -626,10 +674,13 @@ void CThreadPool::AddFunctorInternal( CFunctor *pFunctor, CJob **ppJob, const ch
 void CThreadPool::ChangePriority( CJob *pJob, JobPriority_t priority )
 {
 	// Right now, only support upping the priority
-	if ( pJob->GetPriority( ) < priority ) {
+	if ( pJob->GetPriority( ) < priority )
+	{
 		pJob->SetPriority( priority );
 		m_SharedQueue.Push( pJob );
-	} else {
+	}
+	else
+	{
 		ExecuteOnce( if ( pJob->GetPriority( ) != priority ) DevMsg( "CThreadPool::RemoveJob not implemented right now" ) );
 	}
 }
@@ -648,16 +699,23 @@ int CThreadPool::ExecuteToPriority( JobPriority_t iToPriority, JobFilter_t pfnFi
 	int		     nJobsTotal = GetJobCount( );
 	CUtlVector< CJob * > jobsToPutBack;
 
-	for ( int iCurPriority = JP_HIGH; iCurPriority >= iToPriority; --iCurPriority ) {
-		for ( i = 0; i < m_Threads.Count( ); i++ ) {
+	for ( int iCurPriority = JP_HIGH; iCurPriority >= iToPriority; --iCurPriority )
+	{
+		for ( i = 0; i < m_Threads.Count( ); i++ )
+		{
 			CJobQueue &queue = m_Threads[ i ]->AccessDirectQueue( );
-			while ( queue.Count( ( JobPriority_t )iCurPriority ) ) {
+			while ( queue.Count( ( JobPriority_t )iCurPriority ) )
+			{
 				queue.Pop( &pJob );
-				if ( pfnFilter && !( *pfnFilter )( pJob ) ) {
-					if ( pJob->CanExecute( ) ) {
+				if ( pfnFilter && !( *pfnFilter )( pJob ) )
+				{
+					if ( pJob->CanExecute( ) )
+					{
 						jobsToPutBack.EnsureCapacity( nJobsTotal );
 						jobsToPutBack.AddToTail( pJob );
-					} else {
+					}
+					else
+					{
 						m_nJobs--;
 						pJob->Release( );    // an already serviced job in queue, may as well ditch it (as in, main thread probably force executed)
 					}
@@ -669,13 +727,18 @@ int CThreadPool::ExecuteToPriority( JobPriority_t iToPriority, JobFilter_t pfnFi
 			}
 		}
 
-		while ( m_SharedQueue.Count( ( JobPriority_t )iCurPriority ) ) {
+		while ( m_SharedQueue.Count( ( JobPriority_t )iCurPriority ) )
+		{
 			m_SharedQueue.Pop( &pJob );
-			if ( pfnFilter && !( *pfnFilter )( pJob ) ) {
-				if ( pJob->CanExecute( ) ) {
+			if ( pfnFilter && !( *pfnFilter )( pJob ) )
+			{
+				if ( pJob->CanExecute( ) )
+				{
 					jobsToPutBack.EnsureCapacity( nJobsTotal );
 					jobsToPutBack.AddToTail( pJob );
-				} else {
+				}
+				else
+				{
 					m_nJobs--;
 					pJob->Release( );    // see above
 				}
@@ -688,7 +751,8 @@ int CThreadPool::ExecuteToPriority( JobPriority_t iToPriority, JobFilter_t pfnFi
 		}
 	}
 
-	for ( i = 0; i < jobsToPutBack.Count( ); i++ ) {
+	for ( i = 0; i < jobsToPutBack.Count( ); i++ )
+	{
 		InsertJobInQueue( jobsToPutBack[ i ] );
 		jobsToPutBack[ i ]->Release( );
 	}
@@ -708,15 +772,18 @@ int CThreadPool::AbortAll( )
 	CJob *pJob;
 
 	int iAborted = 0;
-	while ( m_SharedQueue.Pop( &pJob ) ) {
+	while ( m_SharedQueue.Pop( &pJob ) )
+	{
 		pJob->Abort( );
 		pJob->Release( );
 		iAborted++;
 	}
 
-	for ( int i = 0; i < m_Threads.Count( ); i++ ) {
+	for ( int i = 0; i < m_Threads.Count( ); i++ )
+	{
 		CJobQueue &queue = m_Threads[ i ]->AccessDirectQueue( );
-		while ( queue.Pop( &pJob ) ) {
+		while ( queue.Pop( &pJob ) )
+		{
 			pJob->Abort( );
 			pJob->Release( );
 			iAborted++;
@@ -740,50 +807,68 @@ bool CThreadPool::Start( const ThreadPoolStartParams_t &startParams, const char 
 
 	m_bExecOnThreadPoolThreadsOnly = startParams.bExecOnThreadPoolThreadsOnly;
 
-	if ( nThreads < 0 ) {
+	if ( nThreads < 0 )
+	{
 		const CPUInformation &ci = *GetCPUInformation( );
-		if ( startParams.bIOThreads ) {
+		if ( startParams.bIOThreads )
+		{
 			nThreads = ci.m_nLogicalProcessors;
-		} else {
-			nThreads = ( ci.m_nLogicalProcessors / ( ( ci.m_bHT ) ? 2 : 1 ) ) - 1;						     // One per
-			if ( IsPC( ) ) {
-				if ( nThreads > 3 ) {
+		}
+		else
+		{
+			nThreads = ( ci.m_nLogicalProcessors / ( ( ci.m_bHT ) ? 2 : 1 ) ) - 1; // One per
+			if ( IsPC( ) )
+			{
+				if ( nThreads > 3 )
+				{
 					DevMsg( "Defaulting to limit of 3 worker threads, use -threads on command line if want more\n" );    // Current >4 processor configs don't really work so well, probably due to cache issues? (toml 7/12/2007)
 					nThreads = 3;
 				}
 			}
 		}
 
-		if ( ( startParams.nThreadsMax >= 0 ) && ( nThreads > startParams.nThreadsMax ) ) nThreads = startParams.nThreadsMax;
+		if ( ( startParams.nThreadsMax >= 0 ) && ( nThreads > startParams.nThreadsMax ) )
+			nThreads = startParams.nThreadsMax;
 	}
 
-	if ( nThreads <= 0 ) return true;
+	if ( nThreads <= 0 )
+		return true;
 
 	int nStackSize = startParams.nStackSize;
 
-	if ( nStackSize < 0 ) {
-		if ( startParams.bIOThreads ) nStackSize = IO_STACKSIZE;
-		else nStackSize = COMPUTATION_STACKSIZE;
+	if ( nStackSize < 0 )
+	{
+		if ( startParams.bIOThreads )
+			nStackSize = IO_STACKSIZE;
+		else
+			nStackSize = COMPUTATION_STACKSIZE;
 	}
 
 	int priority = startParams.iThreadPriority;
 
-	if ( priority == SHRT_MIN ) {
-		if ( startParams.bIOThreads ) priority = THREAD_PRIORITY_HIGHEST;
-		else priority = ThreadGetPriority( );
+	if ( priority == SHRT_MIN )
+	{
+		if ( startParams.bIOThreads )
+			priority = THREAD_PRIORITY_HIGHEST;
+		else
+			priority = ThreadGetPriority( );
 	}
 
 	bool bDistribute;
-	if ( startParams.fDistribute != TRS_NONE ) bDistribute = ( startParams.fDistribute == TRS_TRUE );
-	else bDistribute = !startParams.bIOThreads;
+	if ( startParams.fDistribute != TRS_NONE )
+		bDistribute = ( startParams.fDistribute == TRS_TRUE );
+	else
+		bDistribute = !startParams.bIOThreads;
 
 	//--------------------------------------------------------
 
 	m_Threads.EnsureCapacity( nThreads );
 	m_IdleEvents.EnsureCapacity( nThreads );
 
-	if ( !pszName ) pszName = ( startParams.bIOThreads ) ? "IOJobX" : "CmpJobX";
-	while ( nThreads-- ) {
+	if ( !pszName )
+		pszName = ( startParams.bIOThreads ) ? "IOJobX" : "CmpJobX";
+	while ( nThreads-- )
+	{
 		int iThread = m_Threads.AddToTail( );
 		m_IdleEvents.AddToTail( );
 		m_Threads[ iThread ]	= new CJobThread( this, iThread );
@@ -805,26 +890,34 @@ bool CThreadPool::Start( const ThreadPoolStartParams_t &startParams, const char 
 
 void CThreadPool::Distribute( bool bDistribute, int *pAffinityTable )
 {
-	if ( bDistribute ) {
+	if ( bDistribute )
+	{
 		const CPUInformation &ci	    = *GetCPUInformation( );
 		int		      nHwThreadsPer = ( ( ci.m_bHT ) ? 2 : 1 );
-		if ( ci.m_nLogicalProcessors > 1 ) {
-			if ( !pAffinityTable ) {
+		if ( ci.m_nLogicalProcessors > 1 )
+		{
+			if ( !pAffinityTable )
+			{
 #if defined( IS_WINDOWS_PC )
 				// no affinity table, distribution is cycled across all available
 				HINSTANCE hInst = LoadLibrary( "kernel32.dll" );
-				if ( hInst ) {
+				if ( hInst )
+				{
 					typedef DWORD( WINAPI * SetThreadIdealProcessorFn )( ThreadHandle_t hThread, DWORD dwIdealProcessor );
 					SetThreadIdealProcessorFn Thread_SetIdealProcessor = ( SetThreadIdealProcessorFn )GetProcAddress( hInst, "SetThreadIdealProcessor" );
-					if ( Thread_SetIdealProcessor ) {
+					if ( Thread_SetIdealProcessor )
+					{
 						ThreadHandle_t hMainThread = ThreadGetCurrentHandle( );
 						Thread_SetIdealProcessor( hMainThread, 0 );
 						int iProc = 0;
-						for ( int i = 0; i < m_Threads.Count( ); i++ ) {
+						for ( int i = 0; i < m_Threads.Count( ); i++ )
+						{
 							iProc += nHwThreadsPer;
-							if ( iProc >= ci.m_nLogicalProcessors ) {
+							if ( iProc >= ci.m_nLogicalProcessors )
+							{
 								iProc %= ci.m_nLogicalProcessors;
-								if ( nHwThreadsPer > 1 ) iProc = ( iProc + 1 ) % nHwThreadsPer;
+								if ( nHwThreadsPer > 1 )
+									iProc = ( iProc + 1 ) % nHwThreadsPer;
 							}
 							Thread_SetIdealProcessor( ( ThreadHandle_t )m_Threads[ i ]->GetThreadHandle( ), iProc );
 						}
@@ -834,27 +927,35 @@ void CThreadPool::Distribute( bool bDistribute, int *pAffinityTable )
 #else
 				// no affinity table, distribution is cycled across all available
 				int iProc = 0;
-				for ( int i = 0; i < m_Threads.Count( ); i++ ) {
+				for ( int i = 0; i < m_Threads.Count( ); i++ )
+				{
 					iProc += nHwThreadsPer;
-					if ( iProc >= ci.m_nLogicalProcessors ) {
+					if ( iProc >= ci.m_nLogicalProcessors )
+					{
 						iProc %= ci.m_nLogicalProcessors;
-						if ( nHwThreadsPer > 1 ) iProc = ( iProc + 1 ) % nHwThreadsPer;
+						if ( nHwThreadsPer > 1 )
+							iProc = ( iProc + 1 ) % nHwThreadsPer;
 					}
 	#ifdef WIN32
 					ThreadSetAffinity( ( ThreadHandle_t )m_Threads[ i ]->GetThreadHandle( ), 1 << iProc );
 	#endif
 				}
 #endif
-			} else {
+			}
+			else
+			{
 				// distribution is from affinity table
-				for ( int i = 0; i < m_Threads.Count( ); i++ ) {
+				for ( int i = 0; i < m_Threads.Count( ); i++ )
+				{
 #ifdef WIN32
 					ThreadSetAffinity( ( ThreadHandle_t )m_Threads[ i ]->GetThreadHandle( ), pAffinityTable[ i ] );
 #endif
 				}
 			}
 		}
-	} else {
+	}
+	else
+	{
 #ifdef WIN32
 		DWORD_PTR dwProcessAffinity, dwSystemAffinity;
 		if ( GetProcessAffinityMask( GetCurrentProcess( ), &dwProcessAffinity, &dwSystemAffinity ) )
@@ -869,7 +970,8 @@ bool CThreadPool::Stop( int timeout )
 {
 	for ( int i = 0; i < m_Threads.Count( ); i++ ) m_Threads[ i ]->CallWorker( TPM_EXIT );
 
-	for ( int i = 0; i < m_Threads.Count( ); ++i ) {
+	for ( int i = 0; i < m_Threads.Count( ); ++i )
+	{
 		while ( m_Threads[ i ]->IsAlive( ) ) ThreadSleep( 0 );
 		delete m_Threads[ i ];
 	}
@@ -903,7 +1005,8 @@ CJob *CThreadPool::GetDummyJob( )
 
 //-----------------------------------------------------------------------------
 
-namespace ThreadPoolTest {
+namespace ThreadPoolTest
+{
 	int g_iSleep;
 
 	CThreadEvent g_done;
@@ -917,15 +1020,18 @@ namespace ThreadPoolTest {
 		{
 			m_nCount++;
 			ThreadPause( );
-			if ( g_iSleep >= 0 ) ThreadSleep( g_iSleep );
-			if ( bDoWork ) {
+			if ( g_iSleep >= 0 )
+				ThreadSleep( g_iSleep );
+			if ( bDoWork )
+			{
 				byte pMemory[ 1024 ];
 				int  i;
 				for ( i = 0; i < 1024; i++ ) pMemory[ i ] = rand( );
 				for ( i = 0; i < 50; i++ ) sqrt( ( float )HashBlock( pMemory, 1024 ) + HashBlock( pMemory, 1024 ) + 10.0 );
 				bDoWork = false;
 			}
-			if ( m_nCount == g_nTotalToComplete ) g_done.Set( );
+			if ( m_nCount == g_nTotalToComplete )
+				g_done.Set( );
 			return 0;
 		}
 
@@ -937,19 +1043,23 @@ namespace ThreadPoolTest {
 
 	void Test( bool bDistribute, bool bSleep = true, bool bFinishExecute = false, bool bDoWork = false )
 	{
-		for ( int bInterleavePushPop = 0; bInterleavePushPop < 2; bInterleavePushPop++ ) {
-			for ( g_iSleep = -10; g_iSleep <= 10; g_iSleep += 10 ) {
+		for ( int bInterleavePushPop = 0; bInterleavePushPop < 2; bInterleavePushPop++ )
+		{
+			for ( g_iSleep = -10; g_iSleep <= 10; g_iSleep += 10 )
+			{
 				Msg( "ThreadPoolTest:         Testing! Sleep %d, interleave %d \n", g_iSleep, bInterleavePushPop );
 				int nMaxThreads = ( IsX360( ) ) ? 6 : 8;
 				int nIncrement	= ( IsX360( ) ) ? 1 : 2;
-				for ( int i = 1; i <= nMaxThreads; i += nIncrement ) {
+				for ( int i = 1; i <= nMaxThreads; i += nIncrement )
+				{
 					CCountJob::m_nCount = 0;
 					g_nTotalAtFinish    = 0;
 					ThreadPoolStartParams_t params;
 					params.nThreads	   = i;
 					params.fDistribute = ( bDistribute ) ? TRS_TRUE : TRS_FALSE;
 					g_pTestThreadPool->Start( params, "Tst" );
-					if ( !bInterleavePushPop ) g_pTestThreadPool->SuspendExecution( );
+					if ( !bInterleavePushPop )
+						g_pTestThreadPool->SuspendExecution( );
 
 					CCountJob jobs[ 4000 ];
 					g_nTotalToComplete = ARRAYSIZE( jobs );
@@ -958,14 +1068,18 @@ namespace ThreadPoolTest {
 
 					suspendTimer.Start( );
 					timer.Start( );
-					for ( int j = 0; j < ARRAYSIZE( jobs ); j++ ) {
+					for ( int j = 0; j < ARRAYSIZE( jobs ); j++ )
+					{
 						jobs[ j ].SetFlags( JF_QUEUE );
 						jobs[ j ].bDoWork = bDoWork;
 						g_pTestThreadPool->AddJob( &jobs[ j ] );
-						if ( bSleep && j % 16 == 0 ) ThreadSleep( 0 );
+						if ( bSleep && j % 16 == 0 )
+							ThreadSleep( 0 );
 					}
-					if ( !bInterleavePushPop ) g_pTestThreadPool->ResumeExecution( );
-					if ( bFinishExecute && g_iSleep <= 1 ) g_done.Wait( );
+					if ( !bInterleavePushPop )
+						g_pTestThreadPool->ResumeExecution( );
+					if ( bFinishExecute && g_iSleep <= 1 )
+						g_done.Wait( );
 					g_nTotalAtFinish = CCountJob::m_nCount;
 					timer.End( );
 					g_pTestThreadPool->SuspendExecution( );
@@ -975,8 +1089,10 @@ namespace ThreadPoolTest {
 					g_done.Reset( );
 
 					int counts[ 8 ] = { 0 };
-					for ( int j = 0; j < ARRAYSIZE( jobs ); j++ ) {
-						if ( jobs[ j ].GetServiceThread( ) != -1 ) {
+					for ( int j = 0; j < ARRAYSIZE( jobs ); j++ )
+					{
+						if ( jobs[ j ].GetServiceThread( ) != -1 )
+						{
 							counts[ jobs[ j ].GetServiceThread( ) ]++;
 							jobs[ j ].ClearServiceThread( );
 						}
@@ -1004,8 +1120,10 @@ namespace ThreadPoolTest {
 			int  i;
 			for ( i = 0; i < 1024; i++ ) pMemory[ i ] = rand( );
 			for ( i = 0; i < 50; i++ ) sqrt( ( float )HashBlock( pMemory, 1024 ) + HashBlock( pMemory, 1024 ) + 10.0 );
-			if ( AccessEvent( )->Check( ) || IsFinished( ) ) {
-				if ( !g_bOutputError ) {
+			if ( AccessEvent( )->Check( ) || IsFinished( ) )
+			{
+				if ( !g_bOutputError )
+				{
 					Msg( "Forced execute test failed!\n" );
 					DebuggerBreakIfDebugging( );
 				}
@@ -1023,8 +1141,10 @@ namespace ThreadPoolTest {
 			g_nReady++;
 			while ( !g_ReadyToExecute ) ThreadPause( );
 
-			if ( !bAbort ) m_pTestJob->Execute( );
-			else m_pTestJob->Abort( );
+			if ( !bAbort )
+				m_pTestJob->Execute( );
+			else
+				m_pTestJob->Abort( );
 			g_nReady--;
 			return 0;
 		}
@@ -1035,8 +1155,10 @@ namespace ThreadPoolTest {
 	void TestForcedExecute( )
 	{
 		Msg( "TestForcedExecute\n" );
-		for ( int tests = 0; tests < 30; tests++ ) {
-			for ( int i = 1; i <= 5; i += 2 ) {
+		for ( int tests = 0; tests < 30; tests++ )
+		{
+			for ( int i = 1; i <= 5; i += 2 )
+			{
 				g_nReady = 0;
 				ThreadPoolStartParams_t params;
 				params.nThreads	   = i;
@@ -1044,9 +1166,11 @@ namespace ThreadPoolTest {
 				g_pTestThreadPool->Start( params, "Tst" );
 
 				static CExecuteTestJob jobs[ 4000 ];
-				for ( int j = 0; j < ARRAYSIZE( jobs ); j++ ) {
+				for ( int j = 0; j < ARRAYSIZE( jobs ); j++ )
+				{
 					g_ReadyToExecute = false;
-					for ( int k = 0; k < i; k++ ) {
+					for ( int k = 0; k < i; k++ )
+					{
 						CExecuteTestExecuteJob *pJob = new CExecuteTestExecuteJob;
 						pJob->SetFlags( JF_QUEUE );
 						pJob->m_pTestJob = &jobs[ j ];
@@ -1084,9 +1208,11 @@ void RunThreadPoolTests( )
 	int32 mask1 = -1;
 #endif
 	Msg( "ThreadPoolTest: Job distribution speed\n" );
-	for ( int i = 0; i < 2; i++ ) {
+	for ( int i = 0; i < 2; i++ )
+	{
 		bool bToCompletion = ( i % 2 != 0 );
-		if ( !IsX360( ) ) {
+		if ( !IsX360( ) )
+		{
 			Msg( "ThreadPoolTest:     Non-distribute\n" );
 			ThreadPoolTest::Test( false, true, bToCompletion );
 		}
@@ -1112,9 +1238,11 @@ void RunThreadPoolTests( )
 	}
 
 	Msg( "ThreadPoolTest: Jobs doing work\n" );
-	for ( int i = 0; i < 2; i++ ) {
+	for ( int i = 0; i < 2; i++ )
+	{
 		bool bToCompletion = true;    // = ( i % 2 != 0 );
-		if ( !IsX360( ) ) {
+		if ( !IsX360( ) )
+		{
 			Msg( "ThreadPoolTest:     Non-distribute\n" );
 			ThreadPoolTest::Test( false, true, bToCompletion, true );
 		}

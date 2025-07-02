@@ -388,7 +388,7 @@ struct MaterialAdapterInfo_t
 	unsigned int m_DeviceID;
 	unsigned int m_SubSysID;
 	unsigned int m_Revision;
-	int	     m_nDXSupportLevel;	   // This is the *preferred* dx support level
+	int	     m_nVKSupportVersion;	   // This is the *preferred* dx support level
 	int	     m_nMaxDXSupportLevel;
 	unsigned int m_nDriverVersionHigh;
 	unsigned int m_nDriverVersionLow;

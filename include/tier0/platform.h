@@ -1704,9 +1704,9 @@ PLATFORM_INTERFACE bool vtune( bool resume );
 //-----------------------------------------------------------------------------
 // Dynamic libs support
 //-----------------------------------------------------------------------------
-#if 0	 // defined( PLATFORM_WINDOWS_PC )
 
 PLATFORM_INTERFACE void *Plat_GetProcAddress( const char *pszModule, const char *pszName );
+#if 0	 // defined( PLATFORM_WINDOWS_PC )
 
 template <typename FUNCPTR_TYPE>
 class CDynamicFunction
@@ -1743,6 +1743,7 @@ PLATFORM_INTERFACE int	Plat_GetWatchdogTime( void );
 
 typedef void ( *Plat_WatchDogHandlerFunction_t )( void );
 PLATFORM_INTERFACE void Plat_SetWatchdogHandlerFunction( Plat_WatchDogHandlerFunction_t function );
+
 
 //-----------------------------------------------------------------------------
 

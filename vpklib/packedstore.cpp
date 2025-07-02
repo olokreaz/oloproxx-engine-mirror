@@ -231,7 +231,7 @@ void CPackedStore::BuildHashTables( void )
 	{
 		m_pExtensionData[i].Purge();
 	}
-	char const *pData = reinterpret_cast< char const *>( DirectoryData() );
+	char const *pData = static_cast< char const *>( DirectoryData() );
 	while( *pData )
 	{
 		// for each extension
@@ -1104,19 +1104,19 @@ void CPackedStoreReadCache::RetryBadCacheLine( CachedVPKRead_t &cachedVPKRead )
 // this is currently only for gathering information, doesnt do anything to repair the cache
 void CPackedStoreReadCache::RetryAllBadCacheLines()
 {
-//	while( m_queueCachedVPKReadsRetry.Count() )
-//	{
-//		CachedVPKRead_t cachedVPKRead;
-//		m_rwlock.LockForWrite();
-//		if ( m_queueCachedVPKReadsRetry.PopItem( &cachedVPKRead ) )
-//		{
-//			// retry anything that didnt match one time
-//			RetryBadCacheLine( cachedVPKRead );
-//			m_listCachedVPKReadsFailed.AddToTail( cachedVPKRead );
-//			// m_listCachedVPKReadsFailed contains all the data about failed reads - for error or OGS reporting
-//		}
-//		m_rwlock.UnlockWrite();
-//	}
+	while( m_queueCachedVPKReadsRetry.Count() )
+	{
+		CachedVPKRead_t cachedVPKRead;
+		m_rwlock.LockForWrite();
+		if ( m_queueCachedVPKReadsRetry.PopItem( &cachedVPKRead ) )
+		{
+			// retry anything that didnt match one time
+			RetryBadCacheLine( cachedVPKRead );
+			m_listCachedVPKReadsFailed.AddToTail( cachedVPKRead );
+			// m_listCachedVPKReadsFailed contains all the data about failed reads - for error or OGS reporting
+		}
+		m_rwlock.UnlockWrite();
+	}
 }
 
 void CPackedStore::GetPackFileLoadErrorSummary( CUtlString &sErrors )

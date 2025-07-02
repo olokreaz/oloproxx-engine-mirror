@@ -316,6 +316,12 @@ bool Is64BitOS( )
 	}
 }
 
+void *Plat_GetProcAddress( const char *pszModule, const char *pszName )
+{
+	HMODULE hModule = ::LoadLibrary( pszModule );
+	return ( hModule ) ? ::GetProcAddress( hModule, pszName ) : NULL;
+}
+
 // -------------------------------------------------------------------------------------------------- //
 // Memory stuff.
 //

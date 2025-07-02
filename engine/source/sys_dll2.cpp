@@ -48,12 +48,13 @@
 #include "sys_dll.h"
 #include "systeminformation.h"
 #include "tier0/memdbgon.h"
+#include "toolframework/itoolframework.h"
 #include "vcrmode.h"
 
 #include <appframework/IAppSystemGroup.h>
 #include <inputsystem/iinputsystem.h>
 #include <materialsystem/imaterialsystem.h>
-#include <tracy/Tracy.hpp>
+
 
 ILauncherMgr *g_pLauncherMgr = NULL;
 
@@ -62,10 +63,12 @@ static void MoveConsoleWindowToFront( )
 #ifdef _WIN32
 	// Move the window to the front.
 	HINSTANCE hInst = LoadLibrary( "kernel32.dll" );
-	if ( hInst ) {
+	if ( hInst )
+	{
 		typedef HWND ( *GetConsoleWindowFn )( );
 		GetConsoleWindowFn fn = ( GetConsoleWindowFn )GetProcAddress( hInst, "GetConsoleWindow" );
-		if ( fn ) {
+		if ( fn )
+		{
 			HWND hwnd = fn( );
 			ShowWindow( hwnd, SW_SHOW );
 			UpdateWindow( hwnd );
@@ -98,11 +101,11 @@ extern CreateInterfaceFn g_ServerFactory;
 //          (Currently, SDK mods will generally only have partial information prior to filesystem init)
 //-----------------------------------------------------------------------------
 // steam.inf keys.
-#define VERSION_KEY "PatchVersion="
-#define PRODUCT_KEY "ProductName="
+#define VERSION_KEY	   "PatchVersion="
+#define PRODUCT_KEY	   "ProductName="
 #define SERVER_VERSION_KEY "ServerVersion="
-#define APPID_KEY "AppID="
-#define SERVER_APPID_KEY "ServerAppID="
+#define APPID_KEY	   "AppID="
+#define SERVER_APPID_KEY   "ServerAppID="
 
 static SteamInfVersionInfo_t g_SteamInfIDVersionInfo;
 
@@ -124,8 +127,10 @@ enum eSteamInfoInit
 const char *GetModDirFromPath( const char *pszPath )
 {
 	char *pszSlash = Q_strrchr( pszPath, '\\' );
-	if ( pszSlash ) return pszSlash + 1;
-	else if ( ( pszSlash = Q_strrchr( pszPath, '/' ) ) != NULL ) return pszSlash + 1;
+	if ( pszSlash )
+		return pszSlash + 1;
+	else if ( ( pszSlash = Q_strrchr( pszPath, '/' ) ) != NULL )
+		return pszSlash + 1;
 
 	// Must just be a mod directory already.
 	return pszPath;
@@ -204,16 +209,20 @@ public:
 		{
 			Q_memset( m_errorText, 0x00, sizeof( m_errorText ) );
 
-			if ( pchSysErrorText ) {
+			if ( pchSysErrorText )
+			{
 				CommentCat( "Sys_Error( " );
 				CommentCat( pchSysErrorText );
 
 				// Trim trailing \n.
 				int len = V_strlen( m_errorText );
-				if ( len > 0 && m_errorText[ len - 1 ] == '\n' ) m_errorText[ len - 1 ] = 0;
+				if ( len > 0 && m_errorText[ len - 1 ] == '\n' )
+					m_errorText[ len - 1 ] = 0;
 
 				CommentCat( " )\n" );
-			} else {
+			}
+			else
+			{
 				CommentCat( "Crash\n" );
 			}
 			CommentPrintf( "Uptime( %f )\n", Plat_FloatTime( ) );
@@ -247,7 +256,8 @@ public:
 
 			// Add user comment strings. 4096 is just a large sanity number we should
 			//  never ever reach (currently our minidump supports 32 of these.)
-			for ( int i = 0; i < 4096; i++ ) {
+			for ( int i = 0; i < 4096; i++ )
+			{
 				// const char *pUserStreamInfo = MinidumpUserStreamInfoGet( i );
 				// if ( !pUserStreamInfo ) break;
 				//
@@ -255,12 +265,14 @@ public:
 			}
 
 			bool bExtendedSpew = /*sys_minidumpexpandedspew.GetBool( );*/ false;
-			if ( bExtendedSpew ) {
+			if ( bExtendedSpew )
+			{
 				BuildCommentExtended( );
 				Steam_SetMiniDumpComment( );
 
 #if defined( LINUX )
-				if ( bRealCrash ) {
+				if ( bRealCrash )
+				{
 					// bRealCrash is set when we're actually making a comment for a dump or error.
 					AddFileToComment( "/proc/meminfo" );
 					AddFileToComment( "/proc/self/status" );
@@ -280,7 +292,8 @@ public:
 #ifdef IS_WINDOWS_PC
 		_set_se_translator( curfilter );
 #elif defined( POSIX )
-		if ( bRealCrash ) signal( SIGSEGV, curfilter );
+		if ( bRealCrash )
+			signal( SIGSEGV, curfilter );
 #endif
 	}
 
@@ -293,7 +306,8 @@ public:
 		ZeroMemory( &memStat, sizeof( MEMORYSTATUSEX ) );
 		memStat.dwLength = sizeof( MEMORYSTATUSEX );
 
-		if ( GlobalMemoryStatusEx( &memStat ) ) {
+		if ( GlobalMemoryStatusEx( &memStat ) )
+		{
 			CommentPrintf( "\nMemory\nmemusage( %d %% )\ntotalPhysical Mb(%.2f)\nfreePhysical Mb(%.2f)\ntotalPaging Mb(%.2f)\nfreePaging Mb(%.2f)\ntotalVirtualMem Mb(%.2f)\nfreeVirtualMem Mb(%.2f)\nextendedVirtualFree Mb(%.2f)\n",
 				       memStat.dwMemoryLoad,
 				       ( double )memStat.ullTotalPhys / MbDiv,
@@ -306,7 +320,8 @@ public:
 		}
 
 		HINSTANCE hInst = LoadLibrary( "Psapi.dll" );
-		if ( hInst ) {
+		if ( hInst )
+		{
 			// typedef BOOL( WINAPI * GetProcessMemoryInfoFn )( HANDLE, PPROCESS_MEMORY_COUNTERS, DWORD );
 			// GetProcessMemoryInfoFn fn = ( GetProcessMemoryInfoFn )GetProcAddress( hInst, "GetProcessMemoryInfo" );
 			// if ( fn ) {
@@ -347,12 +362,14 @@ public:
 	#undef _XTAG
 		};
 
-		for ( size_t i = 0; i < Q_ARRAYSIZE( s_ctl_names ); i++ ) {
+		for ( size_t i = 0; i < Q_ARRAYSIZE( s_ctl_names ); i++ )
+		{
 			uint64_t val   = 0;
 			size_t	 len   = sizeof( val );
 			int	 mib[] = { CTL_HW, s_ctl_names[ i ].ctl };
 
-			if ( sysctl( mib, Q_ARRAYSIZE( mib ), &val, &len, NULL, 0 ) == 0 ) CommentPrintf( " %s: %d\n", s_ctl_names[ i ].name, val );
+			if ( sysctl( mib, Q_ARRAYSIZE( mib ), &val, &len, NULL, 0 ) == 0 )
+				CommentPrintf( " %s: %d\n", s_ctl_names[ i ].name, val );
 		}
 
 #endif
@@ -360,41 +377,55 @@ public:
 
 	void BuildCommentExtended( )
 	{
-		try {
+		try
+		{
 			CommentCat( "\nConVars (non-default)\n\n" );
 			CommentPrintf( "%s %s %s\n", "var", "value", "default" );
 
-			for ( const ConCommandBase *var = g_pCVar->GetCommands( ); var; var = var->GetNext( ) ) {
-				if ( var->IsCommand( ) ) continue;
+			for ( const ConCommandBase *var = g_pCVar->GetCommands( ); var; var = var->GetNext( ) )
+			{
+				if ( var->IsCommand( ) )
+					continue;
 
 				ConVar *pCvar = ( ConVar * )var;
-				if ( pCvar->IsFlagSet( FCVAR_SERVER_CANNOT_QUERY | FCVAR_PROTECTED ) ) continue;
+				if ( pCvar->IsFlagSet( FCVAR_SERVER_CANNOT_QUERY | FCVAR_PROTECTED ) )
+					continue;
 
-				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) ) {
+				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) )
+				{
 					char var1[ MAX_OSPATH ];
 					char var2[ MAX_OSPATH ];
 
 					Q_strncpy( var1, Host_CleanupConVarStringValue( pCvar->GetString( ) ), sizeof( var1 ) );
 					Q_strncpy( var2, Host_CleanupConVarStringValue( pCvar->GetDefault( ) ), sizeof( var2 ) );
 
-					if ( !Q_stricmp( var1, var2 ) ) continue;
-				} else {
-					if ( pCvar->GetFloat( ) == Q_atof( pCvar->GetDefault( ) ) ) continue;
+					if ( !Q_stricmp( var1, var2 ) )
+						continue;
+				}
+				else
+				{
+					if ( pCvar->GetFloat( ) == Q_atof( pCvar->GetDefault( ) ) )
+						continue;
 				}
 
-				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) ) CommentPrintf( "%s '%s' '%s'\n", pCvar->GetName( ), Host_CleanupConVarStringValue( pCvar->GetString( ) ), pCvar->GetDefault( ) );
-				else CommentPrintf( "%s '%f' '%f'\n", pCvar->GetName( ), pCvar->GetFloat( ), Q_atof( pCvar->GetDefault( ) ) );
+				if ( !( pCvar->IsFlagSet( FCVAR_NEVER_AS_STRING ) ) )
+					CommentPrintf( "%s '%s' '%s'\n", pCvar->GetName( ), Host_CleanupConVarStringValue( pCvar->GetString( ) ), pCvar->GetDefault( ) );
+				else
+					CommentPrintf( "%s '%f' '%f'\n", pCvar->GetName( ), pCvar->GetFloat( ), Q_atof( pCvar->GetDefault( ) ) );
 			}
 
 			CommentCat( "\nConsole History (reversed)\n\n" );
 
 			// Get console
 			int len = V_strlen( m_errorText );
-			if ( len < sizeof( m_errorText ) ) {
+			if ( len < sizeof( m_errorText ) )
+			{
 				// GetSpew( m_errorText + len, sizeof( m_errorText ) - len - 1 );
 				m_errorText[ sizeof( m_errorText ) - 1 ] = 0;
 			}
-		} catch ( ... ) {
+		}
+		catch ( ... )
+		{
 			CommentCat( "Exception thrown building console/convar history.\n" );
 		}
 	}
@@ -408,16 +439,19 @@ public:
 		int nStart  = Q_strlen( m_errorText );
 		int nMaxLen = sizeof( m_errorText ) - nStart - 1;
 
-		if ( nMaxLen > 0 ) {
+		if ( nMaxLen > 0 )
+		{
 			FILE *fh = fopen( filename, "r" );
 
-			if ( fh ) {
+			if ( fh )
+			{
 				size_t ret = fread( m_errorText + nStart, 1, nMaxLen, fh );
 				fclose( fh );
 
 				// Replace tab characters with spaces.
 				for ( size_t i = 0; i < ret; i++ )
-					if ( m_errorText[ nStart + i ] == '\t' ) m_errorText[ nStart + i ] = ' ';
+					if ( m_errorText[ nStart + i ] == '\t' )
+						m_errorText[ nStart + i ] = ' ';
 			}
 
 			// Entire buffer should have been zeroed out, but just super sure...
@@ -476,13 +510,15 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 	// Filesystem may or may not be up
 	CUtlBuffer infBuf;
 	bool	   bFoundInf = false;
-	if ( g_pFileSystem ) {
+	if ( g_pFileSystem )
+	{
 		FileHandle_t fh;
 		fh	  = g_pFileSystem->Open( "steam.inf", "rb", "GAME" );
 		bFoundInf = fh && g_pFileSystem->ReadToBuffer( fh, infBuf );
 	}
 
-	if ( !bFoundInf ) {
+	if ( !bFoundInf )
+	{
 		// We may try to load the steam.inf BEFORE we turn on the filesystem, so use raw filesystem API's here.
 		char szFullPath[ MAX_PATH ]	   = { 0 };
 		char szModSteamInfPath[ MAX_PATH ] = { 0 };
@@ -491,7 +527,8 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 
 		// Try opening steam.inf
 		FILE *fp = fopen( szFullPath, "rb" );
-		if ( fp ) {
+		if ( fp )
+		{
 			// Read steam.inf data.
 			fseek( fp, 0, SEEK_END );
 			size_t bufsize = ftell( fp );
@@ -508,22 +545,34 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 		}
 	}
 
-	if ( bFoundInf ) {
+	if ( bFoundInf )
+	{
 		const char *pbuf = ( const char * )infBuf.Base( );
-		while ( 1 ) {
+		while ( 1 )
+		{
 			pbuf = COM_Parse( pbuf );
-			if ( !pbuf || !com_token[ 0 ] ) break;
+			if ( !pbuf || !com_token[ 0 ] )
+				break;
 
-			if ( !Q_strnicmp( com_token, VERSION_KEY, Q_strlen( VERSION_KEY ) ) ) {
+			if ( !Q_strnicmp( com_token, VERSION_KEY, Q_strlen( VERSION_KEY ) ) )
+			{
 				V_strcpy_safe( VerInfo.szVersionString, com_token + Q_strlen( VERSION_KEY ) );
 				VerInfo.ClientVersion = atoi( VerInfo.szVersionString );
-			} else if ( !Q_strnicmp( com_token, PRODUCT_KEY, Q_strlen( PRODUCT_KEY ) ) ) {
+			}
+			else if ( !Q_strnicmp( com_token, PRODUCT_KEY, Q_strlen( PRODUCT_KEY ) ) )
+			{
 				V_strcpy_safe( VerInfo.szProductString, com_token + Q_strlen( PRODUCT_KEY ) );
-			} else if ( !Q_strnicmp( com_token, SERVER_VERSION_KEY, Q_strlen( SERVER_VERSION_KEY ) ) ) {
+			}
+			else if ( !Q_strnicmp( com_token, SERVER_VERSION_KEY, Q_strlen( SERVER_VERSION_KEY ) ) )
+			{
 				VerInfo.ServerVersion = atoi( com_token + Q_strlen( SERVER_VERSION_KEY ) );
-			} else if ( !Q_strnicmp( com_token, APPID_KEY, Q_strlen( APPID_KEY ) ) ) {
+			}
+			else if ( !Q_strnicmp( com_token, APPID_KEY, Q_strlen( APPID_KEY ) ) )
+			{
 				VerInfo.AppID = atoi( com_token + Q_strlen( APPID_KEY ) );
-			} else if ( !Q_strnicmp( com_token, SERVER_APPID_KEY, Q_strlen( SERVER_APPID_KEY ) ) ) {
+			}
+			else if ( !Q_strnicmp( com_token, SERVER_APPID_KEY, Q_strlen( SERVER_APPID_KEY ) ) )
+			{
 				VerInfo.ServerAppID = atoi( com_token + Q_strlen( SERVER_APPID_KEY ) );
 			}
 		}
@@ -531,7 +580,9 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 		// If we found a steam.inf we're as good as we're going to get, but don't tell callers we're fully initialized
 		// if it doesn't at least have an AppID
 		initState = ( VerInfo.AppID != k_uAppIdInvalid ) ? eSteamInfo_Initialized : eSteamInfo_Partial;
-	} else if ( !bDedicated ) {
+	}
+	else if ( !bDedicated )
+	{
 		// Opening steam.inf failed - try to open gameinfo.txt and read in just SteamAppId from that.
 		// (gameinfo.txt lacks the dedicated server steamid, so we'll just have to live until filesystem init to setup
 		// breakpad there when we hit this case)
@@ -542,7 +593,8 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 
 		// Try opening gameinfo.txt
 		FILE *fp = fopen( szFullPath, "rb" );
-		if ( fp ) {
+		if ( fp )
+		{
 			fseek( fp, 0, SEEK_END );
 			size_t bufsize = ftell( fp );
 			fseek( fp, 0, SEEK_SET );
@@ -554,23 +606,27 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 			fclose( fp );
 
 			KeyValuesAD pkvGameInfo( "gameinfo" );
-			if ( pkvGameInfo->LoadFromBuffer( "gameinfo.txt", buffer ) ) VerInfo.AppID = ( AppId_t )pkvGameInfo->GetInt( "FileSystem/SteamAppId", k_uAppIdInvalid );
+			if ( pkvGameInfo->LoadFromBuffer( "gameinfo.txt", buffer ) )
+				VerInfo.AppID = ( AppId_t )pkvGameInfo->GetInt( "FileSystem/SteamAppId", k_uAppIdInvalid );
 		}
 
 		initState = eSteamInfo_Partial;
 	}
 
 	// In partial state the ServerAppID might be unknown, but if we found the full steam.inf and it's not set, it shares AppID.
-	if ( initState == eSteamInfo_Initialized && VerInfo.ServerAppID == k_uAppIdInvalid ) VerInfo.ServerAppID = VerInfo.AppID;
+	if ( initState == eSteamInfo_Initialized && VerInfo.ServerAppID == k_uAppIdInvalid )
+		VerInfo.ServerAppID = VerInfo.AppID;
 
 #if !defined( _X360 )
-	if ( VerInfo.AppID ) {
+	if ( VerInfo.AppID )
+	{
 		// steamclient.dll doesn't know about steam.inf files in mod folder,
 		// it accepts a steam_appid.txt in the root directory if the game is
 		// not started through Steam. So we create one there containing the
 		// current AppID
 		FILE *fh = fopen( "steam_appid.txt", "wb" );
-		if ( fh ) {
+		if ( fh )
+		{
 			CFmtStrN< 128 > strAppID( "%u\n", VerInfo.AppID );
 
 			fwrite( strAppID.Get( ), strAppID.Length( ) + 1, 1, fh );
@@ -588,7 +644,8 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 	bool	bUseBreakpad  = true;
 	AppId_t BreakpadAppId = bDedicated ? VerInfo.ServerAppID : VerInfo.AppID;
 	Assert( BreakpadAppId != k_uAppIdInvalid || initState < eSteamInfo_Initialized );
-	if ( BreakpadAppId != k_uAppIdInvalid && initState > previousInitState && bUseBreakpad ) {
+	if ( BreakpadAppId != k_uAppIdInvalid && initState > previousInitState && bUseBreakpad )
+	{
 		void		      *pvMiniDumpContext      = NULL;
 		PFNPreMinidumpCallback pfnPreMinidumpCallback = NULL;
 		bool		       bFullMemoryDump	      = !bDedicated && IsWindows( ) && CommandLine( )->FindParm( "-full_memory_dumps" );
@@ -621,7 +678,8 @@ static eSteamInfoInit Sys_TryInitSteamInfo( void *pvAPI, SteamInfVersionInfo_t &
 void ClearIOStates( void )
 {
 #ifndef SWDS
-	if ( g_ClientDLL ) g_ClientDLL->IN_ClearStates( );
+	if ( g_ClientDLL )
+		g_ClientDLL->IN_ClearStates( );
 #endif
 }
 
@@ -729,12 +787,14 @@ void CEngineAPI::SetStartupInfo( StartupInfo_t &info )
 					      // Copy off all the startup info
 	m_StartupInfo = info;
 
-	if ( steamInfo != eSteamInfo_Initialized ) {
+	if ( steamInfo != eSteamInfo_Initialized )
+	{
 		// Try again with filesystem available. This is commonly needed for SDK mods which need the filesystem to find
 		// their steam.inf, due to mounting SDK search paths.
 		steamInfo = Sys_TryInitSteamInfo( this, g_SteamInfIDVersionInfo, info.m_pGameDir, info.m_pBaseDirectory, bDedicated );
 		Assert( steamInfo == eSteamInfo_Initialized );
-		if ( steamInfo != eSteamInfo_Initialized ) Warning( "Failed to find steam.inf or equivalent steam info. May not have proper information to connect to Steam.\n" );
+		if ( steamInfo != eSteamInfo_Initialized )
+			Warning( "Failed to find steam.inf or equivalent steam info. May not have proper information to connect to Steam.\n" );
 	}
 
 	CONST_IF( IsPC( ) ) { g_pFileSystem->EnableWhitelistFileTracking( false, false, false ); }
@@ -748,10 +808,12 @@ bool CEngineAPI::Connect( CreateInterfaceFn factory )
 	// Store off the app system factory...
 	g_AppSystemFactory = factory;
 
-	if ( !BaseClass::Connect( factory ) ) return false;
+	if ( !BaseClass::Connect( factory ) )
+		return false;
 
 	g_pFileSystem = g_pFullFileSystem;
-	if ( !g_pFileSystem ) return false;
+	if ( !g_pFileSystem )
+		return false;
 
 	g_pFileSystem->SetWarningFunc( Warning );
 
@@ -807,23 +869,27 @@ void CEngineAPI::SetEngineWindow( void *hWnd )
 
 static void StaticRunListenServer( void *arg )
 {
-	TracyMessageL( "s_EngineAPI.RunListenServer; IsDebugSession()" );
+
 	*( int * )arg = s_EngineAPI.RunListenServer( );
 }
 
 int CEngineAPI::Run( )
 {
-	TracyMessageL( "EngineAPI::Run" );
+
 	SetMiniDumpFunction( &WriteSteamMiniDumpWithComment );
 
 	bool noMinidumps = CommandLine( )->FindParm( "-nominidumps" );
-	if ( !noMinidumps ) MinidumpSetUnhandledExceptionFunction( WriteSteamMiniDumpWithComment );
+	if ( !noMinidumps )
+		MinidumpSetUnhandledExceptionFunction( WriteSteamMiniDumpWithComment );
 
-	if ( !Plat_IsInDebugSession( ) && !noMinidumps ) {
+	if ( !Plat_IsInDebugSession( ) && !noMinidumps )
+	{
 		int nRetVal = RUN_OK;
 		CatchAndWriteMiniDumpForVoidPtrFn( StaticRunListenServer, &nRetVal, true );
 		return nRetVal;
-	} else {
+	}
+	else
+	{
 		return RunListenServer( );
 	}
 }
@@ -842,12 +908,15 @@ void CEngineAPI::ActivateSimulation( bool bActive )
 		return;
 
 	// FIXME: Should attachment/detachment be part of the state machine in IEngine?
-	if ( !bActive ) {
+	if ( !bActive )
+	{
 		eng->SetNextState( IEngine::DLL_PAUSED );
 
 		// Detach input from the previous editor window
 		game->InputDetachFromGameWindow( );
-	} else {
+	}
+	else
+	{
 		eng->SetNextState( IEngine::DLL_ACTIVE );
 
 		// Start accepting input from the new window
@@ -869,13 +938,16 @@ bool CEngineAPI::MainLoop( )
 	NET_SetMutiplayer( true );
 
 	// Main message pump
-	while ( true ) {
+	while ( true )
+	{
 		// Pump messages unless someone wants to quit
-		if ( eng->GetQuitting( ) != IEngine::QUIT_NOTQUITTING ) {
+		if ( eng->GetQuitting( ) != IEngine::QUIT_NOTQUITTING )
+		{
 			// We have to explicitly stop the profiler since otherwise symbol
 			// resolution doesn't work correctly.
 			// StopGProfiler( );
-			if ( eng->GetQuitting( ) != IEngine::QUIT_TODESKTOP ) return true;
+			if ( eng->GetQuitting( ) != IEngine::QUIT_TODESKTOP )
+				return true;
 			return false;
 		}
 
@@ -887,7 +959,6 @@ bool CEngineAPI::MainLoop( )
 		// Run engine frame + hammer frame
 		VCRSyncToken( "Frame" );
 		eng->Frame( );
-		FrameMark;
 	}
 
 	return false;
@@ -904,7 +975,8 @@ int CEngineAPI::RunListenServer( )
 	int nRunResult = RUN_OK;
 
 	// Happens every time we start up and shut down a mod
-	if ( GameInit( m_StartupInfo.m_pGameDir, m_StartupInfo.m_pGameDir ) ) {
+	if ( GameInit( m_StartupInfo.m_pGameDir, m_StartupInfo.m_pGameDir ) )
+	{
 		CModAppSystemGroup modAppSystemGroup( false, m_StartupInfo.m_pParentAppSystemGroup );
 
 		// Store off the app system factory...
@@ -940,7 +1012,8 @@ bool CEngineAPI::OnStartup( void *pInstance, const char *pStartupModName )
 // stop coming in for about 1 second when someone hits a key.
 // (true means to disable priority boost)
 #ifdef WIN32
-	if ( IsPC( ) ) SetThreadPriorityBoost( GetCurrentThread( ), true );
+	if ( IsPC( ) )
+		SetThreadPriorityBoost( GetCurrentThread( ), true );
 #endif
 
 	// FIXME: Turn videomode + game into IAppSystems?
@@ -950,18 +1023,21 @@ bool CEngineAPI::OnStartup( void *pInstance, const char *pStartupModName )
 
 	// This has to happen before CreateGameWindow to set up the instance
 	// for use by the code that creates the window
-	if ( !game->Init( pInstance ) ) goto onStartupError;
+	if ( !game->Init( pInstance ) )
+		goto onStartupError;
 
 	// Try to create the window
 	COM_TimestampedLog( "videomode->Init" );
 
 	// This needs to be after Shader_Init and registry->Init
 	// This way mods can have different default video settings
-	if ( !videomode->Init( ) ) goto onStartupShutdownGame;
+	if ( !videomode->Init( ) )
+		goto onStartupShutdownGame;
 
 	// We need to access the registry to get various settings (specifically,
 	// InitMaterialSystemConfig requires it).
-	if ( !InitRegistry( pStartupModName ) ) goto onStartupShutdownVideoMode;
+	if ( !InitRegistry( pStartupModName ) )
+		goto onStartupShutdownVideoMode;
 
 	// materials->ModInit();
 
@@ -985,7 +1061,8 @@ onStartupError:
 
 void CEngineAPI::OnShutdown( )
 {
-	if ( videomode ) videomode->Shutdown( );
+	if ( videomode )
+		videomode->Shutdown( );
 
 	// Shut down the game
 	game->Shutdown( );
@@ -1051,7 +1128,8 @@ void CEngineAPI::PumpMessages( )
 {
 	// This message pumping happens in SDL if SDL is enabled.
 	MSG msg;
-	while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) ) {
+	while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) )
+	{
 		TranslateMessage( &msg );
 		DispatchMessage( &msg );
 	}
@@ -1074,7 +1152,8 @@ void CEngineAPI::PumpMessages( )
 	CONST_IF( IsPC( ) )
 	{
 		static bool s_bFirstRun = true;
-		if ( s_bFirstRun ) {
+		if ( s_bFirstRun )
+		{
 			s_bFirstRun = false;
 
 			MoveConsoleWindowToFront( );
@@ -1091,20 +1170,24 @@ uint32 CEngineAPI::GetEngineVersion( ) { return CONF_VERSION_ENGINE; }
 InitReturnVal_t CEngineAPI::HandleSetModeError( )
 {
 	// show an error, see if the user wants to restart
-	if ( CommandLine( )->FindParm( "-safe" ) ) {
+	if ( CommandLine( )->FindParm( "-safe" ) )
+	{
 		Sys_MessageBox( "Failed to set video mode.\n\nThis game has a minimum requirement of DirectX 7.0 compatible hardware.\n", "Video mode error", false );
 		return INIT_FAILED;
 	}
 
-	if ( CommandLine( )->FindParm( "-autoconfig" ) ) {
-		if ( Sys_MessageBox( "Failed to set video mode - falling back to safe mode settings.\n\nGame will now restart with the new video settings.", "Video - safe mode fallback", true ) ) {
+	if ( CommandLine( )->FindParm( "-autoconfig" ) )
+	{
+		if ( Sys_MessageBox( "Failed to set video mode - falling back to safe mode settings.\n\nGame will now restart with the new video settings.", "Video - safe mode fallback", true ) )
+		{
 			CommandLine( )->AppendParm( "-safe", NULL );
 			return ( InitReturnVal_t )INIT_RESTART;
 		}
 		return INIT_FAILED;
 	}
 
-	if ( Sys_MessageBox( "Failed to set video mode - resetting to defaults.\n\nGame will now restart with the new video settings.", "Video mode warning", true ) ) {
+	if ( Sys_MessageBox( "Failed to set video mode - resetting to defaults.\n\nGame will now restart with the new video settings.", "Video mode warning", true ) )
+	{
 		CommandLine( )->AppendParm( "-autoconfig", NULL );
 		return ( InitReturnVal_t )INIT_RESTART;
 	}
@@ -1121,7 +1204,8 @@ bool CModAppSystemGroup::AddLegacySystems( )
 		{ "", "" }  // Required to terminate the list
 	};
 
-	if ( !AddSystems( appSystems ) ) return false;
+	if ( !AddSystems( appSystems ) )
+		return false;
 
 #if !defined( DEDICATED )
 	//	if ( CommandLine()->FindParm( "-tools" ) )
@@ -1141,23 +1225,28 @@ bool CModAppSystemGroup::AddLegacySystems( )
 bool CModAppSystemGroup::Create( )
 {
 #ifndef SWDS
-	if ( !IsServerOnly( ) ) {
-		if ( !ClientDLL_Load( ) ) return false;
+	if ( !IsServerOnly( ) )
+	{
+		if ( !ClientDLL_Load( ) )
+			return false;
 	}
 #endif
 
-	if ( !ServerDLL_Load( IsServerOnly( ) ) ) return false;
+	if ( !ServerDLL_Load( IsServerOnly( ) ) )
+		return false;
 
 	IClientDLLSharedAppSystems *clientSharedSystems = 0;
 
-	if ( !IsServerOnly( ) ) {
+	if ( !IsServerOnly( ) )
+	{
 		clientSharedSystems = ( IClientDLLSharedAppSystems * )g_ClientFactory( CLIENT_DLL_SHARED_APPSYSTEMS, NULL );
 		if ( !clientSharedSystems )
 			return AddLegacySystems( );
 	}
 
 	IServerDLLSharedAppSystems *serverSharedSystems = ( IServerDLLSharedAppSystems * )g_ServerFactory( SERVER_DLL_SHARED_APPSYSTEMS, NULL );
-	if ( !serverSharedSystems ) {
+	if ( !serverSharedSystems )
+	{
 		Assert( !"Expected both game and client .dlls to have or not have shared app systems interfaces!!!" );
 		return AddLegacySystems( );
 	}
@@ -1167,7 +1256,8 @@ bool CModAppSystemGroup::Create( )
 
 	int i;
 	int serverCount = serverSharedSystems->Count( );
-	for ( i = 0; i < serverCount; ++i ) {
+	for ( i = 0; i < serverCount; ++i )
+	{
 		const char *dllName	  = serverSharedSystems->GetDllName( i );
 		const char *interfaceName = serverSharedSystems->GetInterfaceName( i );
 
@@ -1178,13 +1268,16 @@ bool CModAppSystemGroup::Create( )
 		systems.AddToTail( info );
 	}
 
-	if ( !IsServerOnly( ) ) {
+	if ( !IsServerOnly( ) )
+	{
 		int clientCount = clientSharedSystems->Count( );
-		for ( i = 0; i < clientCount; ++i ) {
+		for ( i = 0; i < clientCount; ++i )
+		{
 			const char *dllName	  = clientSharedSystems->GetDllName( i );
 			const char *interfaceName = clientSharedSystems->GetInterfaceName( i );
 
-			if ( ModuleAlreadyInList( systems, dllName, interfaceName ) ) continue;
+			if ( ModuleAlreadyInList( systems, dllName, interfaceName ) )
+				continue;
 
 			AppSystemInfo_t info;
 			info.m_pModuleName    = dllName;
@@ -1199,7 +1292,8 @@ bool CModAppSystemGroup::Create( )
 	info.m_pInterfaceName = "";
 	systems.AddToTail( info );
 
-	if ( !AddSystems( systems.Base( ) ) ) return false;
+	if ( !AddSystems( systems.Base( ) ) )
+		return false;
 
 	return true;
 }
@@ -1212,9 +1306,12 @@ bool CModAppSystemGroup::Create( )
 //-----------------------------------------------------------------------------
 bool CModAppSystemGroup::ModuleAlreadyInList( CUtlVector< AppSystemInfo_t > &list, const char *moduleName, const char *interfaceName )
 {
-	for ( int i = 0; i < list.Count( ); ++i ) {
-		if ( !Q_stricmp( list[ i ].m_pModuleName, moduleName ) ) {
-			if ( Q_stricmp( list[ i ].m_pInterfaceName, interfaceName ) ) Error( "Game and client .dlls requesting different versions '%s' vs. '%s' from '%s'\n", list[ i ].m_pInterfaceName, interfaceName, moduleName );
+	for ( int i = 0; i < list.Count( ); ++i )
+	{
+		if ( !Q_stricmp( list[ i ].m_pModuleName, moduleName ) )
+		{
+			if ( Q_stricmp( list[ i ].m_pInterfaceName, interfaceName ) )
+				Error( "Game and client .dlls requesting different versions '%s' vs. '%s' from '%s'\n", list[ i ].m_pInterfaceName, interfaceName, moduleName );
 			return true;
 		}
 	}
@@ -1231,7 +1328,7 @@ int  CModAppSystemGroup::Main( )
 
 	eng->SetQuitting( IEngine::QUIT_NOTQUITTING );
 
-	TracyMessageL( "eng->Load" );
+
 	COM_TimestampedLog( "eng->Load" );
 
 	char pRootDir[ MAX_PATH ];
@@ -1240,19 +1337,21 @@ int  CModAppSystemGroup::Main( )
 
 	// Start up the game engine
 	static const char engineLoadMessage[] = "Calling CEngine::Load";
-	// int64		  nStartTime	      = ETWBegin( engineLoadMessage );
-	TracyMessageL( "Calling CEngine::Load" );
-	if ( eng->Load( false, host_parms.basedir ) ) {
-#if !defined( SWDS )
-		// ETWEnd( engineLoadMessage, nStartTime );
-		// toolframework->ServerInit( g_ServerFactory );
+	int64		  nStartTime	      = ETWBegin( engineLoadMessage );
 
-		if ( s_EngineAPI.MainLoop( ) ) nRunResult = RUN_RESTART;
+	if ( eng->Load( false, host_parms.basedir ) )
+	{
+#if !defined( SWDS )
+		ETWEnd( engineLoadMessage, nStartTime );
+		toolframework->ServerInit( g_ServerFactory );
+
+		if ( s_EngineAPI.MainLoop( ) )
+			nRunResult = RUN_RESTART;
 
 		// unload systems
 		eng->Unload( );
 
-		// toolframework->ServerShutdown( );
+		toolframework->ServerShutdown( );
 #endif
 		SV_ShutdownGameDLL( );
 	}
@@ -1267,6 +1366,7 @@ void CModAppSystemGroup::Destroy( )
 	// unload game and client .dlls
 	ServerDLL_Unload( );
 #ifndef SWDS
-	if ( !IsServerOnly( ) ) ClientDLL_Unload( );
+	if ( !IsServerOnly( ) )
+		ClientDLL_Unload( );
 #endif
 }

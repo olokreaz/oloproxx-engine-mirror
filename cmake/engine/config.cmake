@@ -48,7 +48,7 @@ if ( NOT OX_CONFIGURED )
 	include( oloproxx-engine/cmake/common.cmake )
 	
 	#	if ( DEFINED OX_TEST )
-	find_package( boost_unit_test_framework CONFIG REQUIRED )
+	# find_package( boost_unit_test_framework CONFIG REQUIRED )
 	#	endif ()
 	
 	function ( create_target )
@@ -321,7 +321,6 @@ if ( NOT OX_CONFIGURED )
 			                        
 			                        -funroll-loops
 			                        
-			                        #		                        -stdlib=c++2c
 			                        -std=c++2c
 			                        
 			                        ########################################
@@ -331,6 +330,32 @@ if ( NOT OX_CONFIGURED )
 		
 		endif ()
 	endfunction ()
+	
+	### create_config( CONFIG_NAME:str VERSION:[int,int,int] CFGS[] )
+	function ( create_config )
+		set( options )
+		set( one_value_args CONFIG_NAME  )
+		set( multi_value_args VERSION CFGS )
+		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
+		
+		if ( NOT DEFINED ARG_CONFIG_NAME )
+			message( FATAL_ERROR "CONFIG_NAME is a required argument for create_config." )
+		endif (  )
+		
+		add_library( ${ARG_CONFIG_NAME}_config INTERFACE )
+		
+		if ( DEFINED ARG_VERSION )
+			string( TOUPPER ${ARG_CONFIG_NAME} __arg_target_name__ )
+			string( REPLACE "-" "_" __arg_target_name__ ${__arg_target_name__})
+			target_interface_version( ${ARG_CONFIG_NAME}_config ${__arg_target_name__} ${ARG_VERSION} )
+		endif (  )
+		
+		if ( DEFINED ARG_CFGS )
+			foreach ( cfg IN LISTS ARG_CFGS )
+				target_compile_definitions( ${ARG_CONFIG_NAME}_config INTERFACE CFG_${cfg} )
+			endforeach ()
+		endif (  )
+	endfunction (  )
 	
 	add_subdirectory( ${ENGINE_SRC_DIR}
 	                  engine

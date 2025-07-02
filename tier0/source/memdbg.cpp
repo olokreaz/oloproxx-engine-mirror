@@ -7,7 +7,7 @@
 
 #include "pch_tier0.h"
 
-#include <tracy/Tracy.hpp>
+
 
 #if !defined( STEAM ) && !defined( NO_MALLOC_OVERRIDE )
 
@@ -945,7 +945,7 @@ void CDbgMemAlloc::RegisterDeallocation( const char *pFileName, int nLine, size_
 {
 	HEAP_LOCK( );
 	RegisterDeallocation( m_GlobalInfo, nLogicalSize, nActualSize, nTime );
-	RegisterDeallocation( FindOrCreateEntry( pFileName, nLine ), nLogicalSize, nActualSize, nTime );
+	// RegisterDeallocation( FindOrCreateEntry( pFileName, nLine ), nLogicalSize, nActualSize, nTime );
 }
 
 void CDbgMemAlloc::RegisterAllocation( MemInfo_t &info, size_t nLogicalSize, size_t nActualSize, unsigned nTime )
@@ -1055,7 +1055,7 @@ void *CDbgMemAlloc::Alloc( size_t nSize, const char *pFileName, int nLine )
 
 	if ( pMem ) RegisterAllocation( GetAllocatonFileName( pMem ), GetAllocatonLineNumber( pMem ), InternalLogicalSize( pMem ), InternalMSize( pMem ), m_Timer.GetDuration( ).GetMicroseconds( ) );
 	else SetCRTAllocFailed( nSize );
-	// TracyAlloc( pMem, nSize );
+	//
 	return pMem;
 }
 
@@ -1101,7 +1101,7 @@ void CDbgMemAlloc::Free( void *pMem, const char * /*pFileName*/, int nLine )
 	m_Timer.End( );
 
 	RegisterDeallocation( pOldFileName, oldLine, nOldLogicalSize, nOldSize, m_Timer.GetDuration( ).GetMicroseconds( ) );
-	// TracyFree( pMem );
+	//
 }
 
 void *CDbgMemAlloc::Expand_NoLongerSupported( void *pMem, size_t nSize, const char *pFileName, int nLine ) { return NULL; }

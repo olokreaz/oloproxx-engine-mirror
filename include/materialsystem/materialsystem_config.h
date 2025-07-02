@@ -93,7 +93,7 @@ struct MaterialSystem_Config_t
 	int m_nAASamples;
 	int m_nForceAnisotropicLevel;
 	int skipMipLevels;
-	int dxSupportLevel;
+	int vkSupportVersion;
 	unsigned int m_Flags;
 	bool bEditMode;				// true if in Hammer.
 	unsigned char proxiesTestMode;	// 0 = normal, 1 = no proxies, 2 = alpha test all, 3 = color mod all
@@ -169,7 +169,7 @@ struct MaterialSystem_Config_t
 		m_VideoMode.m_Width = 640;
 		m_VideoMode.m_Height = 480;
 		m_VideoMode.m_RefreshRate = 60;
-		dxSupportLevel = 0;
+		vkSupportVersion = 0;
 		bCompressedTextures = true;
 		bFilterTextures = true;
 		bFilterLightmaps = true;

@@ -101,6 +101,7 @@
 #include "sv_main.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "snd_audio_source.h"
 #include "tier0/memdbgon.h"
 
 
@@ -111,7 +112,7 @@ IMaterial	 *BrushModel_GetLightingAndMaterial( const Vector &start, const Vector
 const char	 *Key_NameForBinding( const char *pBinding );
 void		  CL_GetBackgroundLevelName( char *pszBackgroundName, int bufSize, bool bMapName );
 CreateInterfaceFn g_ClientFactory = NULL;
-extern CGlobalVars g_ServerGlobalVariables;
+
 
 //-----------------------------------------------------------------------------
 // globals
@@ -403,9 +404,9 @@ public:
 	//			returns 0 if no player found with that ID
 	//-----------------------------------------------------------------------------
 	virtual int GetPlayerForUserID( int userID );
-#if !defined( NO_VOICE )
+
 	virtual struct IVoiceTweak_s *GetVoiceTweakAPI( void );
-#endif
+
 	virtual void EngineStats_BeginFrame( void );
 	virtual void EngineStats_EndFrame( void );
 	virtual void FireEvents( );
@@ -462,8 +463,7 @@ public:
 	virtual unsigned int GetEngineBuildNumber( ) { return PROTOCOL_VERSION; }
 	virtual const char  *GetProductVersionString( )
 	{
-		return "";
-		// return GetSteamInfIDVersionInfo( ).szVersionString;
+		return GetSteamInfIDVersionInfo( ).szVersionString;
 	}
 	virtual void GrabPreColorCorrectedFrame( int x, int y, int width, int height );
 	virtual bool IsHammerRunning( ) const;
@@ -537,7 +537,6 @@ public:
 static CEngineClient s_EngineClient;
 IVEngineClient	    *engineClient = &s_EngineClient;
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient, VENGINE_CLIENT_INTERFACE_VERSION, s_EngineClient );
-// EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CEngineClient, IVEngineClient013, VENGINE_CLIENT_INTERFACE_VERSION_13, s_VEngineClient );
 
 //-----------------------------------------------------------------------------
 // Constructor
@@ -546,23 +545,24 @@ CEngineClient::CEngineClient( ) {}
 
 int CEngineClient::GetIntersectingSurfaces( const model_t *model, const Vector &vCenter, const float radius, const bool bOnlyVisible, SurfInfo *pInfos, const int nMaxInfos )
 {
-	// if ( !model ) return 0;
-	//
-	// byte			       pvs[ MAX_MAP_LEAFS / 8 ];
-	// GetIntersectingSurfaces_Struct theStruct;
-	// theStruct.m_pModel	 = ( model_t * )model;
-	// theStruct.m_pCenter	 = &vCenter;
-	// theStruct.m_pCenterPVS	 = CM_Vis( pvs, sizeof( pvs ), CM_LeafCluster( CM_PointLeafnum( vCenter ) ), DVIS_PVS );
-	// theStruct.m_Radius	 = radius;
-	// theStruct.m_bOnlyVisible = bOnlyVisible;
-	// theStruct.m_pInfos	 = pInfos;
-	// theStruct.m_nMaxInfos	 = nMaxInfos;
-	// theStruct.m_nSetInfos	 = 0;
-	//
-	// // Go down the BSP.
-	// GetIntersectingSurfaces_R( &theStruct, &model->brush.pShared->nodes[ model->brush.firstnode ] );
-	//
-	// return theStruct.m_nSetInfos;
+	if ( !model )
+		return 0;
+
+	byte			       pvs[ MAX_MAP_LEAFS / 8 ];
+	GetIntersectingSurfaces_Struct theStruct;
+	theStruct.m_pModel	 = ( model_t * )model;
+	theStruct.m_pCenter	 = &vCenter;
+	theStruct.m_pCenterPVS	 = CM_Vis( pvs, sizeof( pvs ), CM_LeafCluster( CM_PointLeafnum( vCenter ) ), DVIS_PVS );
+	theStruct.m_Radius	 = radius;
+	theStruct.m_bOnlyVisible = bOnlyVisible;
+	theStruct.m_pInfos	 = pInfos;
+	theStruct.m_nMaxInfos	 = nMaxInfos;
+	theStruct.m_nSetInfos	 = 0;
+
+	// Go down the BSP.
+	GetIntersectingSurfaces_R( &theStruct, &model->brush.pShared->nodes[ model->brush.firstnode ] );
+
+	return theStruct.m_nSetInfos;
 	return 0;
 }
 
@@ -576,20 +576,20 @@ Vector CEngineClient::GetLightForPoint( const Vector &pos, bool bClamp )
 Vector CEngineClient::GetLightForPointFast( const Vector &pos, bool bClamp )
 {
 	Vector vRet;
-	// int    leafIndex = CM_PointLeafnum( pos );
-	// vRet.Init( );
-	// Vector cube[ 6 ];
-	// Mod_LeafAmbientColorAtPos( cube, pos, leafIndex );
-	// for ( int i = 0; i < 6; i++ ) {
-	// 	vRet.x = fpmax( vRet.x, cube[ i ].x );
-	// 	vRet.y = fpmax( vRet.y, cube[ i ].y );
-	// 	vRet.z = fpmax( vRet.z, cube[ i ].z );
-	// }
-	// if ( bClamp ) {
-	// 	if ( vRet.x > 1.0f ) vRet.x = 1.0f;
-	// 	if ( vRet.y > 1.0f ) vRet.y = 1.0f;
-	// 	if ( vRet.z > 1.0f ) vRet.z = 1.0f;
-	// }
+	int    leafIndex = CM_PointLeafnum( pos );
+	vRet.Init( );
+	Vector cube[ 6 ];
+	Mod_LeafAmbientColorAtPos( cube, pos, leafIndex );
+	for ( int i = 0; i < 6; i++ ) {
+		vRet.x = fpmax( vRet.x, cube[ i ].x );
+		vRet.y = fpmax( vRet.y, cube[ i ].y );
+		vRet.z = fpmax( vRet.z, cube[ i ].z );
+	}
+	if ( bClamp ) {
+		if ( vRet.x > 1.0f ) vRet.x = 1.0f;
+		if ( vRet.y > 1.0f ) vRet.y = 1.0f;
+		if ( vRet.z > 1.0f ) vRet.z = 1.0f;
+	}
 	return vRet;
 }
 
@@ -605,29 +605,32 @@ void CEngineClient::GetScreenSize( int &w, int &h )
 
 void CEngineClient::ServerCmd( const char *szCmdString, bool bReliable )
 {
-	// // info handling
-	// char buf[ 255 ];
-	// Q_snprintf( buf, sizeof( buf ), "cmd %s", szCmdString );
-	//
-	// CCommand args;
-	// args.Tokenize( buf );
-	// Cmd_ForwardToServer( args, bReliable );
+	// info handling
+	char buf[ 255 ];
+	Q_snprintf( buf, sizeof( buf ), "cmd %s", szCmdString );
+
+	CCommand args;
+	args.Tokenize( buf );
+	Cmd_ForwardToServer( args, bReliable );
 }
 
 void CEngineClient::ClientCmd( const char *szCmdString )
 {
 	// Check that we can add the two execution markers
-	// if ( cl.m_bRestrictClientCommands && !Cbuf_HasRoomForExecutionMarkers( 2 ) ) {
-	// 	AssertMsg( false, "CEngineClient::ClientCmd called but there is no room for the execution markers. Ignoring command." );
-	// 	return;
-	// }
-	//
-	// // Only let them run commands marked with FCVAR_CLIENTCMD_CAN_EXECUTE.
-	// if ( cl.m_bRestrictClientCommands ) Cbuf_AddTextWithMarkers( eCmdExecutionMarker_Enable_FCVAR_CLIENTCMD_CAN_EXECUTE, szCmdString, eCmdExecutionMarker_Disable_FCVAR_CLIENTCMD_CAN_EXECUTE );
-	// else Cbuf_AddText( szCmdString );
+	if ( cl.m_bRestrictClientCommands && !Cbuf_HasRoomForExecutionMarkers( 2 ) )
+	{
+		AssertMsg( false, "CEngineClient::ClientCmd called but there is no room for the execution markers. Ignoring command." );
+		return;
+	}
+
+	// Only let them run commands marked with FCVAR_CLIENTCMD_CAN_EXECUTE.
+	if ( cl.m_bRestrictClientCommands )
+		Cbuf_AddTextWithMarkers( eCmdExecutionMarker_Enable_FCVAR_CLIENTCMD_CAN_EXECUTE, szCmdString, eCmdExecutionMarker_Disable_FCVAR_CLIENTCMD_CAN_EXECUTE );
+	else
+		Cbuf_AddText( szCmdString );
 }
 
-void CEngineClient::ClientCmd_Unrestricted( const char *szCmdString ) { /*Cbuf_AddText( szCmdString );*/ }
+void CEngineClient::ClientCmd_Unrestricted( const char *szCmdString ) { Cbuf_AddText( szCmdString ); }
 
 void CEngineClient::SetRestrictServerCommands( bool bRestrict ) { cl.m_bRestrictServerCommands = bRestrict; }
 
@@ -635,48 +638,49 @@ void CEngineClient::SetRestrictClientCommands( bool bRestrict ) { cl.m_bRestrict
 
 void CEngineClient::ExecuteClientCmd( const char *szCmdString )
 {
-	// Cbuf_AddText( szCmdString );
-	// Cbuf_Execute( );
+	Cbuf_AddText( szCmdString );
+	Cbuf_Execute( );
 }
 
 bool CEngineClient::GetPlayerInfo( int ent_num, player_info_t *pinfo )
 {
-	// ent_num--;    // player list if offset by 1 from ents
-	//
-	// if ( ent_num >= cl.m_nMaxClients || ent_num < 0 ) {
-	// 	Q_memset( pinfo, 0, sizeof( player_info_t ) );
-	// 	return false;
-	// }
-	//
-	// Assert( cl.m_pUserInfoTable );
-	// if ( !cl.m_pUserInfoTable ) {
-	// 	Q_memset( pinfo, 0, sizeof( player_info_t ) );
-	// 	return false;
-	// }
-	//
-	// Assert( ent_num < cl.m_pUserInfoTable->GetNumStrings( ) );
-	// if ( ent_num >= cl.m_pUserInfoTable->GetNumStrings( ) ) {
-	// 	Q_memset( pinfo, 0, sizeof( player_info_t ) );
-	// 	return false;
-	// }
-	//
-	// int	       cubPlayerInfo;
-	// player_info_t *pi = ( player_info_t * )cl.m_pUserInfoTable->GetStringUserData( ent_num, &cubPlayerInfo );
-	//
-	// if ( !pi || cubPlayerInfo < sizeof( player_info_t ) ) {
-	// 	Q_memset( pinfo, 0, sizeof( player_info_t ) );
-	// 	return false;
-	// }
-	//
-	// Q_memcpy( pinfo, pi, sizeof( player_info_t ) );
-	//
-	// // Fixup from network order (little endian)
-	// CByteswap byteswap;
-	// byteswap.SetTargetBigEndian( false );
-	// byteswap.SwapFieldsToTargetEndian( pinfo );
-	//
-	// return true;
-	return false;
+	ent_num--;    // player list if offset by 1 from ents
+
+	if ( ent_num >= cl.m_nMaxClients || ent_num < 0 ) {
+		Q_memset( pinfo, 0, sizeof( player_info_t ) );
+		return false;
+	}
+
+	Assert( cl.m_pUserInfoTable );
+	if ( !cl.m_pUserInfoTable ) {
+		Q_memset( pinfo, 0, sizeof( player_info_t ) );
+		return false;
+	}
+
+	Assert( ent_num < cl.m_pUserInfoTable->GetNumStrings( ) );
+	if ( ent_num >= cl.m_pUserInfoTable->GetNumStrings( ) ) {
+		Q_memset( pinfo, 0, sizeof( player_info_t ) );
+		return false;
+	}
+
+	int	       cubPlayerInfo;
+	player_info_t *pi = ( player_info_t * )cl.m_pUserInfoTable->GetStringUserData( ent_num, &cubPlayerInfo );
+
+	if ( !pi || cubPlayerInfo < sizeof( player_info_t ) ) {
+		Q_memset( pinfo, 0, sizeof( player_info_t ) );
+		return false;
+	}
+
+	Q_memcpy( pinfo, pi, sizeof( player_info_t ) );
+
+	// Fixup from network order (little endian)
+	/*
+	CByteswap byteswap;
+	byteswap.SetTargetBigEndian( false );
+	byteswap.SwapFieldsToTargetEndian( pinfo );
+	*/
+
+	return true;
 }
 
 client_textmessage_t *CEngineClient::TextMessageGet( const char *pName )
@@ -697,19 +701,18 @@ float CEngineClient::GetLastTimeStamp( void ) { return cl.m_flLastServerTickTime
 
 bool CEngineClient::MapHasHDRLighting( void )
 {
-	return false;
-	// return modelloader->LastLoadedMapHasHDRLighting( );
+	return modelloader->LastLoadedMapHasHDRLighting( );
 }
 
 const model_t *CEngineClient::LoadModel( const char *pName, bool bProp )
 {
-	return nullptr;
-	// return modelloader->GetModelForName( pName, bProp ? IModelLoader::FMODELLOADER_DETAILPROP : IModelLoader::FMODELLOADER_CLIENTDLL );
+	return modelloader->GetModelForName( pName, bProp ? IModelLoader::FMODELLOADER_DETAILPROP : IModelLoader::FMODELLOADER_CLIENTDLL );
 }
 
 CSentence *CEngineClient::GetSentence( CAudioSource *pAudioSource )
 {
-	// if ( pAudioSource ) return pAudioSource->GetSentence( );
+	if ( pAudioSource )
+		return pAudioSource->GetSentence( );
 	return NULL;
 }
 
@@ -719,16 +722,17 @@ void CEngineClient::AddPhonemeFile( const char *pszPhonemeFile ) { /*AddPhonemes
 
 float CEngineClient::GetSentenceLength( CAudioSource *pAudioSource )
 {
-	// if ( pAudioSource && pAudioSource->SampleRate( ) > 0 ) {
-	// 	float length = ( float )pAudioSource->SampleCount( ) / ( float )pAudioSource->SampleRate( );
-	// 	return length;
-	// }
+	if ( pAudioSource && pAudioSource->SampleRate( ) > 0 ) {
+		float length = ( float )pAudioSource->SampleCount( ) / ( float )pAudioSource->SampleRate( );
+		return length;
+	}
 	return 0.0f;
 }
 
 bool CEngineClient::IsStreaming( CAudioSource *pAudioSource ) const
 {
-	// if ( pAudioSource ) return pAudioSource->IsStreaming( );
+	if ( pAudioSource )
+		return pAudioSource->IsStreaming( );
 	return false;
 }
 
@@ -737,9 +741,9 @@ void CEngineClient::GetViewAngles( QAngle &va ) { VectorCopy( cl.viewangles, va 
 
 void CEngineClient::SetViewAngles( QAngle &va )
 {
-	// cl.viewangles.x = AngleNormalize( va.x );
-	// cl.viewangles.y = AngleNormalize( va.y );
-	// cl.viewangles.z = AngleNormalize( va.z );
+	cl.viewangles.x = AngleNormalize( va.x );
+	cl.viewangles.y = AngleNormalize( va.y );
+	cl.viewangles.z = AngleNormalize( va.z );
 	_AssertMsg( !( ( ( *( int * )&cl.viewangles.x ) & nanmask ) == nanmask ),
 		    _T("Assertion Failed: ")
 		    _T( "!IS_NAN( cl.viewangles.x )" ),
@@ -752,16 +756,15 @@ int CEngineClient::GetMaxClients( void ) { return cl.m_nMaxClients; }
 
 void CEngineClient::SetMapLoadFailed( bool bState )
 {
-	// g_ServerGlobalVariables.bMapLoadFailed = bState;
+	g_ServerGlobalVariables.bMapLoadFailed = bState;
 }
 
 bool CEngineClient::MapLoadFailed( void )
 {
-	return false;
-	// return g_ServerGlobalVariables.bMapLoadFailed;
+	return g_ServerGlobalVariables.bMapLoadFailed;
 }
 
-void CEngineClient::ReadConfiguration( const bool readDefault /*= false*/ ) { /* Host_ReadConfiguration( );*/ }
+void CEngineClient::ReadConfiguration( const bool readDefault /*= false*/ ) { /*Host_ReadConfiguration( );*/ }
 
 const char *CEngineClient::Key_LookupBinding( const char *pBinding ) { return ::Key_NameForBinding( pBinding ); }
 
@@ -822,13 +825,13 @@ int CEngineClient::IsBoxVisible( const Vector &mins, const Vector &maxs )
 int CEngineClient::IsBoxInViewCluster( const Vector &mins, const Vector &maxs )
 {
 	// See comments in Map_VisCurrentCluster for why we might get a negative number.
-	// int curCluster = Map_VisCurrentCluster( );
-	// if ( curCluster < 0 ) return false;
-	//
-	// byte	    pvs[ MAX_MAP_LEAFS / 8 ];
-	// const byte *ppvs = CM_Vis( pvs, sizeof( pvs ), curCluster, DVIS_PVS );
-	// return CM_BoxVisible( mins, maxs, ppvs, sizeof( pvs ) );
-	return 0;
+	int curCluster = 0; // Map_VisCurrentCluster( );
+	if ( curCluster < 0 )
+		return false;
+
+	byte	    pvs[ MAX_MAP_LEAFS / 8 ];
+	const byte *ppvs = CM_Vis( pvs, sizeof( pvs ), curCluster, DVIS_PVS );
+	return CM_BoxVisible( mins, maxs, ppvs, sizeof( pvs ) );
 }
 
 float CEngineClient::Time( ) { return Sys_FloatTime( ); }
@@ -850,7 +853,7 @@ const char *CEngineClient::GetGameDirectory( void ) { return com_gamedir; }
 const VMatrix &CEngineClient::WorldToScreenMatrix( )
 {
 	// FIXME: this is only valid if we're currently rendering.  If not, it should use the player, or it really should pass one in.
-	// return g_EngineRenderer->WorldToScreenMatrix( );
+	return g_EngineRenderer->WorldToScreenMatrix( );
 	static VMatrix x;
 	return x;
 }
@@ -858,7 +861,7 @@ const VMatrix &CEngineClient::WorldToScreenMatrix( )
 const VMatrix &CEngineClient::WorldToViewMatrix( )
 {
 	// FIXME: this is only valid if we're currently rendering.  If not, it should use the player, or it really should pass one in.
-	// return g_EngineRenderer->ViewMatrix( );
+	return g_EngineRenderer->ViewMatrix( );
 	static VMatrix x;
 	return x;
 }
@@ -885,8 +888,7 @@ bool CEngineClient::LoadGameLump( int lumpId, void *pBuffer, int size )
 // Returns the number of leaves in the level
 int CEngineClient::LevelLeafCount( ) const
 {
-	return 0;
-	// return host_state.worldbrush->numleafs;
+	return host_state.worldbrush->numleafs;
 }
 
 ISpatialQuery *CEngineClient::GetBSPTreeQuery( )
@@ -938,12 +940,12 @@ void CEngineClient::GetAmbientLightColor( Vector &color )
 }
 
 // Returns the dx support level
-int CEngineClient::GetDXSupportLevel( ) { return g_pMaterialSystemHardwareConfig->GetDXSupportLevel( ); }
+int CEngineClient::GetDXSupportLevel( ) { return g_pMaterialSystemHardwareConfig->GetVKSupportVersion( ); }
 
 bool CEngineClient::SupportsHDR( )
 {
 	// deprecated.
-	//	Assert( 0 );
+	Assert( !"deprecated" );
 	return false;
 }
 
@@ -957,28 +959,25 @@ void CEngineClient::Mat_Stub( IMaterialSystem *pMatSys )
 
 void CEngineClient::GetChapterName( char *pchBuff, int iMaxLength )
 {
-	// serverGameDLL->GetSaveComment( pchBuff, iMaxLength, 0.0f, 0.0f, true );
+	serverGameDLL->GetSaveComment( pchBuff, iMaxLength, 0.0f, 0.0f, true );
 }
 
 char const *CEngineClient::GetLevelName( void )
 {
-	return nullptr;
-	// if ( sv.IsDedicated( ) ) return "Dedicated Server";
-	// else if ( !cl.IsConnected( ) ) return "";
-	//
-	// return cl.m_szLevelFileName;
+	if ( sv.IsDedicated( ) )
+		return "Dedicated Server";
+	else if ( !cl.IsConnected( ) ) return "";
+	return cl.m_szLevelFileName;
 }
 
 int CEngineClient::GetLevelVersion( void )
 {
-	return 0;
-	// return g_ServerGlobalVariables.mapversion;
+	return g_ServerGlobalVariables.mapversion;
 }
 
 bool CEngineClient::IsLevelMainMenuBackground( void )
 {
-	return false;
-	// return sv.IsLevelMainMenuBackground( );
+	return sv.IsLevelMainMenuBackground( );
 }
 
 void CEngineClient::GetMainMenuBackgroundName( char *dest, int destlen ) { CL_GetBackgroundLevelName( dest, destlen, false ); }
@@ -1007,7 +1006,7 @@ int CEngineClient::GetPlayerForUserID( int userID )
 	//   engine.dll	CGameEventManager::FireEventClientSide
 	//   engine.dll	CClientState::ProcessGameEvent
 	// So add check to make sure we don't go over m_pUserInfoTable size.
-	/*int nMaxClients = Min( cl.m_nMaxClients, cl.m_pUserInfoTable->GetNumStrings( ) );
+	int nMaxClients = Min( cl.m_nMaxClients, cl.m_pUserInfoTable->GetNumStrings( ) );
 	for ( int i = 0; i < nMaxClients; i++ ) {
 		player_info_t *pi = ( player_info_t * )cl.m_pUserInfoTable->GetStringUserData( i, NULL );
 
@@ -1020,7 +1019,6 @@ int CEngineClient::GetPlayerForUserID( int userID )
 		}
 	}
 
-	return 0;*/
 	return 0;
 }
 
@@ -1032,14 +1030,14 @@ struct IVoiceTweak_s *CEngineClient::GetVoiceTweakAPI( void )
 }
 #endif
 
-void CEngineClient::EngineStats_BeginFrame( void ) { /* g_EngineStats.BeginFrame( );*/ }
+void CEngineClient::EngineStats_BeginFrame( void ) { /*g_EngineStats.BeginFrame( );*/ }
 
 void CEngineClient::EngineStats_EndFrame( void ) { /*g_EngineStats.EndFrame( );*/ }
 
 void CEngineClient::FireEvents( )
 {
 	// Run any events queued up for this frame
-	// CL_FireEvents( );
+	CL_FireEvents( );
 }
 
 void CEngineClient::CheckPoint( const char *pName ) { /*GetTestScriptMgr( )->CheckPoint( pName );*/ }
@@ -1047,15 +1045,18 @@ void CEngineClient::CheckPoint( const char *pName ) { /*GetTestScriptMgr( )->Che
 int CEngineClient::GetLeavesArea( int *pLeaves, int nLeaves )
 {
 	return 0;
-	// if ( nLeaves == 0 ) return -1;
-	//
-	// int iArea = host_state.worldbrush->leafs[ pLeaves[ 0 ] ].area;
-	// for ( int i = 1; i < nLeaves; i++ ) {
-	// 	int iTestArea = host_state.worldbrush->leafs[ pLeaves[ i ] ].area;
-	// 	if ( iTestArea != iArea ) return -1;
-	// }
-	//
-	// return iArea;
+	if ( nLeaves == 0 )
+		return -1;
+
+	int iArea = host_state.worldbrush->leafs[ pLeaves[ 0 ] ].area;
+	for ( int i = 1; i < nLeaves; i++ )
+	{
+		int iTestArea = host_state.worldbrush->leafs[ pLeaves[ i ] ].area;
+		if ( iTestArea != iArea )
+			return -1;
+	}
+
+	return iArea;
 }
 
 bool CEngineClient::DoesBoxTouchAreaFrustum( const Vector &mins, const Vector &maxs, int iArea )
@@ -1135,15 +1136,14 @@ bool CEngineClient::IsOccluded( const Vector &vecAbsMins, const Vector &vecAbsMa
 void *CEngineClient::SaveAllocMemory( size_t num, size_t size )
 {
 	return nullptr;
-	/*return ::SaveAllocMemory( num, size );*/
+	// return ::SaveAllocMemory( num, size );
 }
 
 void CEngineClient::SaveFreeMemory( void *pSaveMem ) { /*::SaveFreeMemory( pSaveMem )*/ ; }
 
 INetChannelInfo *CEngineClient::GetNetChannelInfo( void )
 {
-	return nullptr;
-	/*return ( INetChannelInfo * )cl.m_NetChannel;*/
+	return ( INetChannelInfo * )cl.m_NetChannel;
 }
 
 bool CEngineClient::IsPlayingDemo( void ) { /*return demoplayer->IsPlayingBack( );*/ }
@@ -1309,7 +1309,7 @@ extern IAchievementMgr *g_pAchievementMgr;
 //-----------------------------------------------------------------------------
 void CEngineClient::SetAchievementMgr( IAchievementMgr *pAchievementMgr )
 {
-	// g_pAchievementMgr = pAchievementMgr;
+	 g_pAchievementMgr = pAchievementMgr;
 }
 
 //-----------------------------------------------------------------------------
@@ -1317,8 +1317,7 @@ void CEngineClient::SetAchievementMgr( IAchievementMgr *pAchievementMgr )
 //-----------------------------------------------------------------------------
 IAchievementMgr *CEngineClient::GetAchievementMgr( )
 {
-	return nullptr;
-	// return g_pAchievementMgr;
+	return g_pAchievementMgr;
 }
 
 //-----------------------------------------------------------------------------
@@ -1383,7 +1382,7 @@ CGamestatsData *CEngineClient::GetGamestatsData( ) { /*return g_pGamestatsData;*
 
 void CEngineClient::ServerCmdKeyValues( KeyValues *pKeyValues )
 {
-	// cl.SendServerCmdKeyValues( pKeyValues );
+	cl.SendServerCmdKeyValues( pKeyValues );
 }
 
 bool CEngineClient::IsSkippingPlayback( void )
@@ -1421,14 +1420,14 @@ bool CEngineClient::IsActiveApp( void ) { return game->IsActiveApp( ); }
 //-----------------------------------------------------------------------------
 void CEngineClient::DisconnectInternal( void )
 {
-	// Disconnect( );
+	Disconnect( );
 }
 
 //-----------------------------------------------------------------------------
 // The client DLL serves out this interface
 //-----------------------------------------------------------------------------
 IBaseClientDLL *g_ClientDLL = NULL;
-// IClientVirtualReality	*g_pClientVR		 = NULL;
+// IClientVirtualReality	*g_pClientVR = NULL;
 IPrediction		*g_pClientSidePrediction = NULL;
 // IClientRenderTargets	*g_pClientRenderTargets	 = NULL;
 IClientEntityList	*entitylist		 = NULL;
@@ -1440,8 +1439,10 @@ IClientReplay		*g_pClientReplay    = NULL;
 
 ClientClass *ClientDLL_GetAllClasses( void )
 {
-	if ( g_ClientDLL ) return g_ClientDLL->GetAllClasses( );
-	else return g_pClientClassHead;
+	if ( g_ClientDLL )
+		return g_ClientDLL->GetAllClasses( );
+	else
+		return g_pClientClassHead;
 }
 
 static void ClientDLL_InitRecvTableMgr( )
@@ -1456,10 +1457,10 @@ static void ClientDLL_InitRecvTableMgr( )
 		++nRecvTables;
 	}
 
-	/*RecvTable_Init( pRecvTables, nRecvTables );*/
+	RecvTable_Init( pRecvTables, nRecvTables );
 }
 
-static void ClientDLL_ShutdownRecvTableMgr( ) { /* RecvTable_Term( );*/ }
+static void ClientDLL_ShutdownRecvTableMgr( ) { RecvTable_Term( ); }
 
 CreateInterfaceFn ClientDLL_GetFactory( void ) { return g_ClientFactory; }
 
@@ -1473,28 +1474,25 @@ bool ClientDLL_Load( )
 
 	// Check the signature on the client dll.  If this fails we load it anyway but put this client
 	// into insecure mode so it won't connect to secure servers and get VAC banned
-	if ( !Host_AllowLoadModule( "client.dll", "GAMEBIN", true ) ) {
+	if ( !Host_AllowLoadModule( "client.dll", "GAMEBIN", true, false) ) {
 		// not supposed to load this but we will anyway
 		Host_DisallowSecureServers( );
-		Host_AllowLoadModule( "client.dll", "GAMEBIN", true );
 	}
 
 	g_ClientDLLModule = g_pFileSystem->LoadModule( "client", "GAMEBIN", false );
 	if ( g_ClientDLLModule ) {
 		g_ClientFactory = Sys_GetFactory( g_ClientDLLModule );
-		if ( g_ClientFactory ) {
-			g_ClientDLL = ( IBaseClientDLL * )g_ClientFactory( CLIENT_DLL_INTERFACE_VERSION, NULL );
-			// this is to ensure the old format of the string table is used for clients version 13 and older.
-			// when the client version gets revved, there will need to be an else that sets this bool to true
-			g_bClientGameDLLGreaterThanV13 = false;
-			if ( !g_ClientDLL ) Sys_Error( "Could not get client.dll interface from library client" );
-
-		} else {
+		if ( !g_ClientFactory )
 			Sys_Error( "Could not find factory interface in library client" );
-		}
+
+		g_ClientDLL = ( IBaseClientDLL * )g_ClientFactory( CLIENT_DLL_INTERFACE_VERSION, NULL );
+		if ( !g_ClientDLL )
+			Sys_Error( "Could not get client.dll interface from library client" );
+
 	} else {
 		// tell Steam to do a quick verify of the install. Sys_Error doesn't return, so do this first.
-		if ( Steam3Client( ).SteamApps( ) ) Steam3Client( ).SteamApps( )->MarkContentCorrupt( true );
+		if ( Steam3Client( ).SteamApps( ) )
+			Steam3Client( ).SteamApps( )->MarkContentCorrupt( true );
 
 		// library failed to load
 		Sys_Error( "Could not load library client. Try restarting. If that doesn't work, verify the cache." );
@@ -1529,30 +1527,29 @@ void ClientDLL_Init( void )
 	if ( g_ClientDLL ) {
 		COM_TimestampedLog( "g_ClientDLL->Init" );
 
-		if ( !g_ClientDLL->Init( g_AppSystemFactory, g_AppSystemFactory, &g_ClientGlobalVariables ) ) Sys_Error( "Client.dll Init() in library client failed." );
+		if ( !g_ClientDLL->Init( g_AppSystemFactory, g_AppSystemFactory, &g_ClientGlobalVariables ) )
+			Sys_Error( "Client.dll Init() in library client failed." );
 
-		if ( g_ClientFactory ) {
-			// COM_TimestampedLog( "g_pClientSidePrediction->Init" );
+		if ( g_ClientFactory )
+		{
+			COM_TimestampedLog( "g_pClientSidePrediction->Init" );
 
 			// Load the prediction interface from the client .dll
-			// g_pClientSidePrediction = ( IPrediction * )g_ClientFactory( VCLIENT_PREDICTION_INTERFACE_VERSION, NULL );
-			// if ( !g_pClientSidePrediction ) Sys_Error( "Could not get IPrediction interface from library client" );
+			// g_pClientSidePrediction = ( IPrediction * )g_ClientFactory( CLIENT_PREDICTION_INTERFACE_VERSION, NULL );
+			// if ( !g_pClientSidePrediction )
+			// 	Sys_Error( "Could not get IPrediction interface from library client" );
 			// g_pClientSidePrediction->Init( );
-			//
+
 			// entitylist = ( IClientEntityList * )g_ClientFactory( VCLIENTENTITYLIST_INTERFACE_VERSION, NULL );
-			// if ( !entitylist ) Sys_Error( "Could not get client entity list interface from library client" );
-			//
+			// if ( !entitylist )
+			// 	Sys_Error( "Could not get client entity list interface from library client" );
+
 			// centerprint = ( ICenterPrint * )g_ClientFactory( VCENTERPRINT_INTERFACE_VERSION, NULL );
 			// if ( !centerprint ) Sys_Error( "Could not get centerprint interface from library client" );
-			//
+
 			// clientleafsystem = ( IClientLeafSystemEngine * )g_ClientFactory( CLIENTLEAFSYSTEM_INTERFACE_VERSION, NULL );
-			// if ( clientleafsystem ) {
-			// 	g_bClientLeafSystemV1 = false;
-			// } else if ( !clientleafsystem ) {
-			// 	clientleafsystem = ( IClientLeafSystemEngine * )g_ClientFactory( CLIENTLEAFSYSTEM_INTERFACE_VERSION_1, NULL );
-			// 	if ( !clientleafsystem ) Sys_Error( "Could not get client leaf system interface from library client" );
-			// 	else g_bClientLeafSystemV1 = true;
-			// }
+			// if ( !clientleafsystem )
+			// 	Sys_Error( "Could not get client leaf system interface from library client" );
 			toolframework->ClientInit( g_ClientFactory );
 		}
 
@@ -1577,11 +1574,9 @@ void ClientDLL_Init( void )
 //-----------------------------------------------------------------------------
 void ClientDLL_Shutdown( void )
 {
-#if defined( REPLAY_ENABLED )
-	if ( g_pReplay ) g_pReplay->CL_Shutdown( );
-#endif
 
-	// toolframework->ClientShutdown( );
+
+	toolframework->ClientShutdown( );
 
 	ClientDLL_ShutdownRecvTableMgr( );
 	//
@@ -1593,8 +1588,8 @@ void ClientDLL_Shutdown( void )
 	//
 	// g_pClientSidePrediction->Shutdown( );
 
-	// entitylist		= NULL;
-	// g_pClientSidePrediction = NULL;
+	entitylist		= NULL;
+	g_pClientSidePrediction = NULL;
 	g_ClientFactory = NULL;
 	// centerprint		= NULL;
 
@@ -1638,9 +1633,8 @@ void ClientDLL_ProcessInput( void )
 //-----------------------------------------------------------------------------
 void ClientDLL_FrameStageNotify( ClientFrameStage_t frameStage )
 {
-	if ( !g_ClientDLL ) return;
-
-	tmZoneFiltered( TELEMETRY_LEVEL0, 50, TMZF_NONE, "%s", __FUNCTION__ );
+	if ( !g_ClientDLL )
+		return;
 
 	g_ClientDLL->FrameStageNotify( frameStage );
 }
@@ -1650,9 +1644,11 @@ void ClientDLL_FrameStageNotify( ClientFrameStage_t frameStage )
 //-----------------------------------------------------------------------------
 void ClientDLL_Update( void )
 {
-	// if ( sv.IsDedicated( ) ) return;
+	if ( sv.IsDedicated( ) )
+		return;
 
-	if ( !g_ClientDLL ) return;
+	if ( !g_ClientDLL )
+		return;
 	g_ClientDLL->HudUpdate( true );
 }
 
@@ -1661,7 +1657,8 @@ void ClientDLL_Update( void )
 //-----------------------------------------------------------------------------
 void ClientDLL_VoiceStatus( int entindex, bool bTalking )
 {
-	if ( g_ClientDLL ) g_ClientDLL->VoiceStatus( entindex, bTalking );
+	if ( g_ClientDLL )
+		g_ClientDLL->VoiceStatus( entindex, bTalking );
 }
 
 #ifdef IS_WINDOWS_PC
@@ -1673,7 +1670,6 @@ void ClientDLL_VoiceStatus( int entindex, bool bTalking )
 //-----------------------------------------------------------------------------
 void CEngineClient::FlashWindow( )
 {
-#ifndef USE_SDL
 	FLASHWINFO flashwinfo;
 	flashwinfo.cbSize    = sizeof( flashwinfo );
 	flashwinfo.hwnd	     = ( HWND )game->GetMainWindow( );
@@ -1681,7 +1677,6 @@ void CEngineClient::FlashWindow( )
 	flashwinfo.uCount    = 5;
 	flashwinfo.dwTimeout = 0;
 	FlashWindowEx( &flashwinfo );
-#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1786,7 +1781,7 @@ void CEngineClient::TakeScreenshot( const char *pszFilename, const char *pszFold
 
 	// bool bReadPixelsFromFrontBuffer = g_pMaterialSystemHardwareConfig->ReadPixelsFromFrontBuffer( );
 	// if ( bReadPixelsFromFrontBuffer )
-	// 	Shader_SwapBuffers( );
+//	 	Shader_SwapBuffers( );
 
 	// Disable threading for the duration of the screenshots, because we need to get pointers to the (complete)
 	// back buffer right now.

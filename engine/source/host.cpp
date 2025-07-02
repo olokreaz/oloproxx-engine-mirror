@@ -312,6 +312,7 @@ CON_COMMAND( mem_dump, "Dump memory stats to text file." )
 	ConMsg( "Writing memory stats to file memstats.txt\n" );
 
 #if defined( _MEMTEST )
+
 	const char *pTest = sv.GetMapName( );
 	if ( !pTest || !pTest[ 0 ] ) {
 		// possibly at menu
@@ -340,70 +341,6 @@ ConVar	      host_showcachemiss( "host_showcachemiss", "0", 0, "Print a debug me
 static ConVar mem_dumpstats( "mem_dumpstats", "0", 0, "Dump current and max heap usage info to console at end of frame ( set to 2 for continuous output )\n" );
 static ConVar host_ShowIPCCallCount( "host_ShowIPCCallCount", "0", 0, "Print # of IPC calls this number of times per second. If set to -1, the # of IPC calls is shown every frame." );
 
-#if defined( RAD_TELEMETRY_ENABLED )
-static void OnChangeTelemetryPause( IConVar *var, const char *pOldValue, float flOldValue ) { tmPause( TELEMETRY_LEVEL0, 1 ); }
-
-static void OnChangeTelemetryResume( IConVar *var, const char *pOldValue, float flOldValue ) { tmPause( TELEMETRY_LEVEL0, 0 ); }
-
-static void OnChangeTelemetryLevel( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	char	   *pIEnd;
-	const char *pLevel = ( ( ConVar * )var )->GetString( );
-
-	TelemetrySetLevel( strtoul( pLevel, &pIEnd, 0 ) );
-}
-
-static void OnChangeTelemetryFrameCount( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	char	   *pIEnd;
-	const char *pFrameCount = ( ( ConVar * )var )->GetString( );
-
-	g_Telemetry.FrameCount = strtoul( pFrameCount, &pIEnd, 0 );
-	Msg( " TELEMETRY: Setting Telemetry FrameCount: '%d'\n", g_Telemetry.FrameCount );
-}
-
-static void OnChangeTelemetryServer( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	const char *pServerAddress = ( ( ConVar * )var )->GetString( );
-
-	Q_strncpy( g_Telemetry.ServerAddress, pServerAddress, ARRAYSIZE( g_Telemetry.ServerAddress ) );
-	Msg( " TELEMETRY: Setting Telemetry server: '%s'\n", pServerAddress );
-}
-
-static void OnChangeTelemetryDemoStart( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	char	   *pIEnd;
-	const char *pVal = ( ( ConVar * )var )->GetString( );
-
-	g_Telemetry.DemoTickStart = strtoul( pVal, &pIEnd, 0 );
-	if ( g_Telemetry.DemoTickStart > 2000 ) {
-		char cmd[ 256 ];
-
-		// If we're far away from the start of the demo file, then jump to ~1000 ticks before.
-		Q_snprintf( cmd, sizeof( cmd ), "demo_gototick %d", g_Telemetry.DemoTickStart - 1000 );
-		Cbuf_AddText( cmd );
-	}
-	Msg( " TELEMETRY: Setting Telemetry DemoTickStart: '%d'\n", g_Telemetry.DemoTickStart );
-}
-
-static void OnChangeTelemetryDemoEnd( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	char	   *pIEnd;
-	const char *pVal = ( ( ConVar * )var )->GetString( );
-
-	g_Telemetry.DemoTickEnd = strtoul( pVal, &pIEnd, 0 );
-	Msg( " TELEMETRY: Setting Telemetry DemoTickEnd: '%d'\n", g_Telemetry.DemoTickEnd );
-}
-
-ConVar telemetry_pause( "telemetry_pause", "0", 0, "Pause Telemetry", OnChangeTelemetryPause );
-ConVar telemetry_resume( "telemetry_resume", "0", 0, "Resume Telemetry", OnChangeTelemetryResume );
-ConVar telemetry_framecount( "telemetry_framecount", "0", 0, "Set Telemetry count of frames to capture", OnChangeTelemetryFrameCount );
-ConVar telemetry_level( "telemetry_level", "0", 0, "Set Telemetry profile level: 0 being off.", OnChangeTelemetryLevel );
-ConVar telemetry_server( "telemetry_server", "localhost", 0, "Set Telemetry server", OnChangeTelemetryServer );
-ConVar telemetry_demostart( "telemetry_demostart", "0", 0, "When playing demo, start telemetry on tick #", OnChangeTelemetryDemoStart );
-ConVar telemetry_demoend( "telemetry_demoend", "0", 0, "When playing demo, stop telemetry on tick #", OnChangeTelemetryDemoEnd );
-#endif
-
 extern bool gfBackground;
 
 static bool host_checkheap = false;
@@ -421,90 +358,15 @@ enum HostThreadMode
 
 ConVar	      host_thread_mode( "host_thread_mode", ( IsX360( ) ) ? "1" : "0", 0, "Run the host in threaded mode, (0 == off, 1 == if multicore, 2 == force)" );
 extern ConVar threadpool_affinity;
-void	      OnChangeThreadAffinity( IConVar *var, const char *pOldValue, float flOldValue )
+void OnChangeThreadAffinity( IConVar *var, const char *pOldValue, float flOldValue )
 {
-	if ( g_pThreadPool->NumThreads( ) ) g_pThreadPool->Distribute( threadpool_affinity.GetBool( ) );
+	if ( g_pThreadPool->NumThreads( ) )
+		g_pThreadPool->Distribute( threadpool_affinity.GetBool( ) );
 }
 
 ConVar threadpool_affinity( "threadpool_affinity", "1", 0, "Enable setting affinity", 0, 0, 0, 0, &OnChangeThreadAffinity );
 
-#if 0
-extern ConVar threadpool_reserve;
-CThreadEvent g_ReleaseThreadReservation( true );
-CInterlockedInt g_NumReservedThreads;
 
-void ThreadPoolReserverFunction()
-{
-	g_ReleaseThreadReservation.Wait();
-	--g_NumReservedThreads;
-}
-
-void ReserveThreads( int nToReserve )
-{
-	nToReserve = clamp( nToReserve, 0, g_pThreadPool->NumThreads() );
-	g_ReleaseThreadReservation.Set();
-
-	while ( g_NumReservedThreads != 0 )
-	{
-		ThreadSleep( 0 );
-	}
-
-	g_ReleaseThreadReservation.Reset();
-
-	while ( nToReserve-- )
-	{
-		g_NumReservedThreads++;
-		g_pThreadPool->QueueCall( &ThreadPoolReserverFunction )->Release();
-	}
-
-	Msg( "%d threads being reserved\n", (int)g_NumReservedThreads );
-}
-
-void OnChangeThreadReserve( IConVar *var, const char *pOldValue, float flOldValue )
-{
-	ReserveThreads( threadpool_reserve.GetInt() );
-}
-
-ConVar threadpool_reserve( "threadpool_reserve", "0", 0, "Consume the specified number of threads in the thread pool", 0, 0, 0, 0, &OnChangeThreadReserve );
-
-CON_COMMAND( threadpool_cycle_reserve, "Cycles threadpool reservation by powers of 2" )
-{
-	int nCores = g_pThreadPool->NumThreads() + 1;
-	int nAvailableCores = nCores - g_NumReservedThreads;
-	Assert( nAvailableCores );
-	int ratio = nCores / nAvailableCores;
-	ratio *= 2;
-	if ( ratio > nCores )
-	{
-		ReserveThreads( 0 );
-	}
-	else
-	{
-		ReserveThreads( nCores - nCores / ratio );
-	}
-}
-
-CON_COMMAND( thread_test_tslist, "" )
-{
-	int nTests = ( args.ArgC() == 1 ) ? 10000 : atoi( args.Arg( 1 ) );
-	RunTSListTests( nTests );
-}
-
-CON_COMMAND( thread_test_tsqueue, "" )
-{
-	int nTests = ( args.ArgC() == 1 ) ? 10000 : atoi( args.Arg( 1 ) );
-	RunTSQueueTests( nTests );
-}
-
-CON_COMMAND( threadpool_run_tests, "" )
-{
-	int nTests = ( args.ArgC() == 1 ) ? 1 : atoi( args.Arg( 1 ) );
-	for ( int i = 0; i < nTests; i++ )
-	{
-		RunThreadPoolTests();
-	}
-}
-#endif
 
 //-----------------------------------------------------------------------------
 
@@ -2163,7 +2025,7 @@ Runs all active servers
 
 void _Host_RunFrame_Input( float accumulated_extra_samples, bool bFinalTick )
 {
-	ZoneScoped;
+
 	VPROF_BUDGET( "_Host_RunFrame_Input", _T("Input") );
 
 	// Run a test script?
@@ -2213,7 +2075,7 @@ void _Host_RunFrame_Server( bool finaltick )
 
 void _Host_RunFrame_Server_Async( int numticks )
 {
-	ZoneScoped;
+
 
 	for ( int tick = 0; tick < numticks; tick++ ) {
 		g_ServerGlobalVariables.tickcount	  = 0; // sv.m_nTickCount;
@@ -2226,8 +2088,6 @@ void _Host_RunFrame_Server_Async( int numticks )
 void _Host_RunFrame_Client( bool framefinished )
 {
 #ifndef SWDS
-	ZoneScoped;
-	ZoneTextF( "%d", framefinished );
 
 	g_HostTimes.StartFrameSegment( FRAME_SEGMENT_CLIENT );
 
@@ -2529,7 +2389,7 @@ void Host_SetClientInSimulation( bool bInSimulation )
 
 static ConVar host_Sleep( "host_sleep", "0", FCVAR_CHEAT, "Force the host to sleep a certain number of milliseconds each frame." );
 extern ConVar sv_alternateticks;
-#define LOG_FRAME_OUTPUT 1
+#define LOG_FRAME_OUTPUT 0
 
 void _Host_RunFrame( float time )
 {
@@ -2620,7 +2480,7 @@ void _Host_RunFrame( float time )
 
 		g_HostTimes.EndFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
-		 Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, host_remainder, host_frametime, host_time );
+		Msg( "Running %i ticks (%f remainder) for frametime %f total %f tick %f delta %f\n", numticks, host_remainder, host_frametime, host_time );
 		g_ServerGlobalVariables.interpolation_amount = 0.0f;
 #ifndef SWDS
 		g_ClientGlobalVariables.interpolation_amount = 0.0f;
@@ -3266,27 +3126,39 @@ bool DLL_LOCAL Host_IsValidSignature( const char *pFilename, bool bAllowUnknown 
 #if defined( SWDS ) || defined( _X360 )
 	return true;
 #else
-	if ( /*sv.IsDedicated( )*/ false || IsOSX( ) || IsLinux( ) || IsBSD( ) ) {
+	if ( sv.IsDedicated( ) || IsOSX( ) || IsLinux( ) || IsBSD( ) )
+	{
 		// dedicated servers and Mac and Linux  binaries don't check signatures
 		return true;
-	} else if ( Steam3Client( ).SteamUtils( ) ) {
+	}
+	else if ( Steam3Client( ).SteamUtils( ) )
+	{
 		SteamAPICall_t hAPICall	      = Steam3Client( ).SteamUtils( )->CheckFileSignature( pFilename );
 		bool	       bAPICallFailed = true;
-		while ( !Steam3Client( ).SteamUtils( )->IsAPICallCompleted( hAPICall, &bAPICallFailed ) ) {
+		while ( !Steam3Client( ).SteamUtils( )->IsAPICallCompleted( hAPICall, &bAPICallFailed ) )
+		{
 			SteamAPI_RunCallbacks( );
 			ThreadSleep( 1 );
 		}
 
-		if ( bAPICallFailed ) {
+		if ( bAPICallFailed )
+		{
 			Warning( "CheckFileSignature API call on %s failed", pFilename );
-		} else {
+		}
+		else
+		{
 			CheckFileSignature_t result;
 			Steam3Client( ).SteamUtils( )->GetAPICallResult( hAPICall, &result, sizeof( result ), result.k_iCallback, &bAPICallFailed );
-			if ( bAPICallFailed ) {
+			if ( bAPICallFailed )
+			{
 				Warning( "CheckFileSignature API call on %s failed\n", pFilename );
-			} else {
-				if ( result.m_eCheckFileSignature == k_ECheckFileSignatureValidSignature || result.m_eCheckFileSignature == k_ECheckFileSignatureNoSignaturesFoundForThisApp ) return true;
-				if ( bAllowUnknown && result.m_eCheckFileSignature == k_ECheckFileSignatureNoSignaturesFoundForThisFile ) return true;
+			}
+			else
+			{
+				if ( result.m_eCheckFileSignature == k_ECheckFileSignatureValidSignature || result.m_eCheckFileSignature == k_ECheckFileSignatureNoSignaturesFoundForThisApp )
+					return true;
+				if ( bAllowUnknown && result.m_eCheckFileSignature == k_ECheckFileSignatureNoSignaturesFoundForThisFile )
+					return true;
 				Warning( "No valid signature found for %s\n", pFilename );
 			}
 		}
@@ -3306,7 +3178,7 @@ bool DLL_LOCAL Host_AllowLoadModule( const char *pFilename, const char *pPathID,
 	return true;
 #else
 
-	if ( /*sv.IsDedicated( )*/ false || bIsServerOnly ) {
+	if ( sv.IsDedicated( ) || bIsServerOnly ) {
 		// dedicated servers and Mac binaries don't check signatures
 		return true;
 	} else {
@@ -3321,7 +3193,7 @@ bool DLL_LOCAL Host_AllowLoadModule( const char *pFilename, const char *pPathID,
 				V_strncpy( szDllname, pFilename, sizeof( szDllname ) );
 				V_SetExtension( szDllname, g_pModuleExtension, sizeof( szDllname ) );
 				if ( pPathID ) {
-					char	    szFullPath[ 512 ];
+					char szFullPath[ 512 ];
 					const char *pFullPath = g_pFileSystem->RelativePathToFullPath( szDllname, pPathID, szFullPath, sizeof( szFullPath ) );
 					if ( !pFullPath ) {
 						Warning( "Can't find %s on disk\n", szDllname );
@@ -3348,7 +3220,8 @@ bool DLL_LOCAL Host_AllowLoadModule( const char *pFilename, const char *pPathID,
 
 bool DLL_LOCAL Host_IsSecureServerAllowed( )
 {
-	if ( CommandLine( )->FindParm( "-insecure" ) || CommandLine( )->FindParm( "-textmode" ) ) g_bAllowSecureServers = false;
+	if ( CommandLine( )->FindParm( "-insecure" ) || CommandLine( )->FindParm( "-textmode" ) )
+		g_bAllowSecureServers = false;
 
 	return g_bAllowSecureServers;
 }
@@ -3816,7 +3689,7 @@ SERVER TRANSITIONS
 */
 bool Host_NewGame( char *mapName, bool loadGame, bool bBackgroundLevel, const char *pszOldMap, const char *pszLandmark, bool bOldSave )
 {
-	ZoneScoped;
+
 	// 	VPROF( "Host_NewGame" );
 	// 	COM_TimestampedLog( "Host_NewGame" );
 	//
