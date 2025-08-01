@@ -52,7 +52,6 @@
 // cyclical dependencies between the low-level debug library and the higher
 // level data structures (toml 01-27-03)
 using namespace std;
-
 #ifdef VPROF_ENABLED
 
 

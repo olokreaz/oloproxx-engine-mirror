@@ -22,7 +22,7 @@ create_target( TARGET_NAME materialsystem
                #[[          ]] ${BASE_DIR}/common
                #[[          ]] ${PUBLIC_DIR}/materialsystem
                LIBS PRIVATE tier0 tier1 tier2 appframework
-               DEPENDS vulkanbackend
+               DEPENDS vulkanshader
                )
 
 

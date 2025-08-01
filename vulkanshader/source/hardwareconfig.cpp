@@ -14,6 +14,7 @@
 #include "shaderdevicebase.h"
 #include "tier0/icommandline.h"
 
+#include <vulkan/vulkan.hpp>
 
 //-----------------------------------------------------------------------------
 //
@@ -162,10 +163,6 @@ CHardwareConfig::CHardwareConfig()
 	memset( &m_ActualCaps, 0, sizeof( HardwareCaps_t ) );
 	memset( &m_UnOverriddenCaps, 0, sizeof( HardwareCaps_t ) );
 
-#ifdef POSIX
-		GLMPRINTF((" CHardwareConfig::CHardwareConfig setting m_bHDREnabled to false on %8x", this ));
-#endif
-
 	m_bHDREnabled = false;
 
 	// FIXME: This is kind of a hack to deal with DX8 worldcraft startup.
@@ -192,401 +189,31 @@ void CHardwareConfig::SetHDREnabled( bool bEnable )
 //-----------------------------------------------------------------------------
 // Gets the recommended configuration associated with a particular dx level
 //-----------------------------------------------------------------------------
-void CHardwareConfig::ForceCapsToDXLevel( HardwareCaps_t *pCaps, int nDxLevel, const HardwareCaps_t &actualCaps )
+void CHardwareConfig::ForceCapsToVkVersion( HardwareCaps_t *pCaps, int nVkVersion, const HardwareCaps_t &actualCaps )
 {
-	if ( !IsPC() || nDxLevel >= 100 )
+	if ( !IsPC( ) || nVkVersion >= 100 )
 		return;
 
-	pCaps->m_nVKSupportVersion = nDxLevel;
-	switch( nDxLevel )
+	pCaps->m_nVKSupportVersion = nVkVersion;
+	switch ( nVkVersion )
 	{
-	case 60:
-		// NOTE: Prior to dx9, numsamplers = num texture stages
-		pCaps->m_NumTextureStages = min( 2, actualCaps.m_NumTextureStages );
-		pCaps->m_NumSamplers = pCaps->m_NumTextureStages;
-		pCaps->m_SupportsVertexShaders = false;
-		pCaps->m_SupportsVertexShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders = false;
-		pCaps->m_SupportsPixelShaders_1_4 = false;
-		pCaps->m_SupportsPixelShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders_2_b = false;
-		pCaps->m_SupportsShaderModel_3_0 = false;
-		pCaps->m_bSupportsStaticControlFlow = false;
-		pCaps->m_SupportsCompressedTextures = COMPRESSED_TEXTURES_OFF;
-		pCaps->m_SupportsCompressedVertices = VERTEX_COMPRESSION_NONE;
-		pCaps->m_bSupportsAnisotropicFiltering = false;
-		pCaps->m_bSupportsMagAnisotropicFiltering = false;
-		pCaps->m_nMaxAnisotropy = 1;
-		pCaps->m_MaxTextureWidth = max( 256, pCaps->m_MaxTextureWidth );
-		pCaps->m_MaxTextureHeight = max( 256, pCaps->m_MaxTextureHeight );
-		pCaps->m_MaxTextureDepth = max( 256, pCaps->m_MaxTextureDepth );
-		//		m_MaxTextureAspectRatio;
-		//		int  m_MaxPrimitiveCount;
-		pCaps->m_ZBiasAndSlopeScaledDepthBiasSupported = false;
-		//		pCaps->m_SupportsMipmapping = 
-		//		bool m_SupportsOverbright;
-		pCaps->m_SupportsCubeMaps = false;
-		pCaps->m_NumPixelShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		pCaps->m_NumVertexShaderConstants = 0;
-		pCaps->m_NumBooleanVertexShaderConstants = 0;
-		pCaps->m_NumIntegerVertexShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		pCaps->m_TextureMemorySize = 32 * 1024 * 1024;
-		pCaps->m_MaxNumLights = 0;
-		pCaps->m_SupportsHardwareLighting = 0;
-		pCaps->m_MaxBlendMatrices = 0;
-		pCaps->m_MaxBlendMatrixIndices = 0;
-		pCaps->m_MaxVertexShaderBlendMatrices = 0;
-		pCaps->m_SupportsMipmappedCubemaps = false;
-		pCaps->m_SupportsNonPow2Textures = false;
-		//		pCaps->m_DXSupportLevel = 60;
-		pCaps->m_PreferDynamicTextures = false;
-		pCaps->m_HasProjectedBumpEnv = false;
-		pCaps->m_MaxUserClipPlanes = 0;
-		pCaps->m_SupportsSRGB = false;
-		pCaps->m_FakeSRGBWrite = false;
-		pCaps->m_CanDoSRGBReadFromRTs = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = false;
-		pCaps->m_HDRType = HDR_TYPE_NONE;
-		//		pCaps->m_bSupportsSpheremapping = true;
-		pCaps->m_UseFastClipping = true;
-		pCaps->m_bNeedsATICentroidHack = false;
-		pCaps->m_bColorOnSecondStream = false;
-		pCaps->m_bSupportsStreamOffset = false;
-		pCaps->m_bFogColorSpecifiedInLinearSpace = false;
-		pCaps->m_bFogColorAlwaysLinearSpace = false;
-		pCaps->m_bSupportsAlphaToCoverage = false;
-		pCaps->m_bSupportsShadowDepthTextures = false;
-		pCaps->m_bSupportsFetch4 = false;
-		pCaps->m_bSupportsBorderColor = false;
-		// m_bSoftwareVertexProcessing
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_nMaxViewports = 1;
-		// m_bScissorSupported
-		pCaps->m_bSupportsFloat32RenderTargets = false;
-		// ImageFormat m_ShadowDepthTextureFormat;
-		// ImageFormat m_NullTextureFormat;
-		// m_AlphaToCoverageState;
-		// m_AlphaToCoverageEnableValue;
-		// m_AlphaToCoverageDisableValue;
-		// m_flMinGammaControlPoint
-		// m_flMaxGammaControlPoint
-		// m_nGammaControlPointCount
-		pCaps->m_MaxVertexShader30InstructionSlots = 0;
-		pCaps->m_MaxPixelShader30InstructionSlots = 0;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
+		case VK_API_VERSION_1_0:
+			Msg("VK: CHwCfg::ForceCapsToVkVersion(VK_API_VERSION_1_0): %08x", VK_API_VERSION_1_0);
+			break;
+		case VK_API_VERSION_1_1:
+			Msg("VK: CHwCfg::ForceCapsToVkVersion(VK_API_VERSION_1_1): %08x", VK_API_VERSION_1_1);
+			break;
+		case VK_API_VERSION_1_2:
+			Msg("VK: CHwCfg::ForceCapsToVkVersion(VK_API_VERSION_1_2): %08x", VK_API_VERSION_1_2);
+			break;
+		case VK_API_VERSION_1_3:
+			Msg("VK: CHwCfg::ForceCapsToVkVersion(VK_API_VERSION_1_3): %08x", VK_API_VERSION_1_3);
+			break;
+		case VK_API_VERSION_1_4:
+			Msg("VK: CHwCfg::ForceCapsToVkVersion(VK_API_VERSION_1_4): %08x", VK_API_VERSION_1_4);
+			break;
 
-	case 70:
-		// NOTE: Prior to dx9, numsamplers = num texture stages
-		pCaps->m_NumTextureStages = min( 2, actualCaps.m_NumTextureStages );
-		pCaps->m_NumSamplers = pCaps->m_NumTextureStages;
-		pCaps->m_SupportsVertexShaders = false;
-		pCaps->m_SupportsVertexShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders = false;
-		pCaps->m_SupportsPixelShaders_1_4 = false;
-		pCaps->m_SupportsPixelShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders_2_b = false;
-		pCaps->m_SupportsShaderModel_3_0 = false;
-		pCaps->m_bSupportsStaticControlFlow = false;
-		//		pCaps->m_SupportsCompressedTextures = true;
-		pCaps->m_SupportsCompressedVertices = VERTEX_COMPRESSION_NONE;
-		pCaps->m_bSupportsAnisotropicFiltering = false;
-		pCaps->m_bSupportsMagAnisotropicFiltering = false;
-		pCaps->m_nMaxAnisotropy = 1;
-		//		pCaps->m_MaxTextureWidth = max( 256, pCaps->m_MaxTextureWidth );
-		//		pCaps->m_MaxTextureHeight = max( 256, pCaps->m_MaxTextureHeight );
-//		pCaps->m_MaxTextureDepth = max( 256, pCaps->m_MaxTextureDepth );
-		//		m_MaxTextureAspectRatio;
-		//		int  m_MaxPrimitiveCount;
-		pCaps->m_ZBiasAndSlopeScaledDepthBiasSupported = false;
-		//		pCaps->m_SupportsMipmapping = 
-		//		bool m_SupportsOverbright;
-		//		pCaps->m_SupportsCubeMaps = false;
-		pCaps->m_NumPixelShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		pCaps->m_NumVertexShaderConstants = 0;
-		pCaps->m_NumBooleanVertexShaderConstants = 0;
-		pCaps->m_NumIntegerVertexShaderConstants = 0;
-		pCaps->m_TextureMemorySize = 32 * 1024 * 1024;
-		pCaps->m_MaxNumLights = 2;
-		pCaps->m_SupportsHardwareLighting = 1;
-		pCaps->m_MaxBlendMatrices = 0;
-		pCaps->m_MaxBlendMatrixIndices = 0;
-		pCaps->m_MaxVertexShaderBlendMatrices = 0;
-		pCaps->m_SupportsMipmappedCubemaps = false;
-		pCaps->m_SupportsNonPow2Textures = false;
-		pCaps->m_nVKSupportVersion = 70;
-		pCaps->m_PreferDynamicTextures = false;
-		pCaps->m_HasProjectedBumpEnv = false;
-		pCaps->m_MaxUserClipPlanes = 0;
-		pCaps->m_SupportsSRGB = false;
-		pCaps->m_FakeSRGBWrite = false;
-		pCaps->m_CanDoSRGBReadFromRTs = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = false;
-		pCaps->m_HDRType = HDR_TYPE_NONE;
-		//		pCaps->m_bSupportsSpheremapping = true;
-		pCaps->m_UseFastClipping = true;
-		pCaps->m_bNeedsATICentroidHack = false;
-		//		pCaps->m_bColorOnSecondStream = false;	// dont' force this!
-		pCaps->m_bSupportsStreamOffset = false;
-		pCaps->m_bFogColorSpecifiedInLinearSpace = false;
-		pCaps->m_bFogColorAlwaysLinearSpace = false;
-		pCaps->m_bSupportsAlphaToCoverage = false;
-		pCaps->m_bSupportsShadowDepthTextures = false;
-		pCaps->m_bSupportsFetch4 = false;
-		pCaps->m_bSupportsBorderColor = false;
-		// m_bSoftwareVertexProcessing
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_nMaxViewports = 1;
-		// m_bScissorSupported
-		pCaps->m_bSupportsFloat32RenderTargets = false;
-		pCaps->m_bDX10Card = false;
-		pCaps->m_bDX10Blending = false;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 80:
-		// NOTE: Prior to dx9, numsamplers = num texture stages
-		// We clamp num texture stages to 2, though, since we never use
-		// fixed-function shaders with more than 2 texture stages
-		pCaps->m_NumTextureStages = min( 2, actualCaps.m_NumTextureStages );
-		pCaps->m_NumSamplers = min( 4, actualCaps.m_NumTextureStages );
-		//		pCaps->m_SupportsVertexShaders = true;
-		pCaps->m_SupportsVertexShaders_2_0 = false;
-		//		pCaps->m_SupportsPixelShaders = false;
-		pCaps->m_SupportsPixelShaders_1_4 = false;
-		pCaps->m_SupportsPixelShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders_2_b = false;
-		pCaps->m_SupportsShaderModel_3_0 = false;
-		pCaps->m_bSupportsStaticControlFlow = false;
-		//		pCaps->m_SupportsCompressedTextures = true;
-		pCaps->m_SupportsCompressedVertices = VERTEX_COMPRESSION_NONE;
-		//		pCaps->m_bSupportsAnisotropicFiltering = false;
-		//		pCaps->m_bSupportsMagAnisotropicFiltering = false;
-		//		pCaps->m_nMaxAnisotropy = 1;
-		//		pCaps->m_MaxTextureWidth = max( 256, pCaps->m_MaxTextureWidth );
-		//		pCaps->m_MaxTextureHeight = max( 256, pCaps->m_MaxTextureHeight );
-		//		pCaps->m_MaxTextureDepth = max( 256, pCaps->m_MaxTextureDepth );
-		//		m_MaxTextureAspectRatio;
-		//		int  m_MaxPrimitiveCount;
-		//		pCaps->m_ZBiasAndSlopeScaledDepthBiasSupported = false;
-		//		pCaps->m_SupportsMipmapping = 
-		//		bool m_SupportsOverbright;
-		//		pCaps->m_SupportsCubeMaps = false;
-		pCaps->m_NumPixelShaderConstants = 8;
-		pCaps->m_NumVertexShaderConstants = min( 96, pCaps->m_NumVertexShaderConstants );
-		pCaps->m_NumBooleanVertexShaderConstants = 0;
-		pCaps->m_NumIntegerVertexShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		//		pCaps->m_TextureMemorySize = 32 * 1024 * 1024;
-		//		pCaps->m_MaxNumLights = 0;
-		//		pCaps->m_SupportsHardwareLighting = 0;
-		//		pCaps->m_MaxBlendMatrices = 0;
-		//		pCaps->m_MaxBlendMatrixIndices = 0;
-		pCaps->m_MaxVertexShaderBlendMatrices = min( 16, pCaps->m_MaxVertexShaderBlendMatrices );
-		//		pCaps->m_SupportsMipmappedCubemaps = false;
-		//		pCaps->m_SupportsNonPow2Textures = false;
-		pCaps->m_nVKSupportVersion = 80;
-		//		pCaps->m_PreferDynamicTextures = false;
-		//		pCaps->m_HasProjectedBumpEnv = false;
-		//		pCaps->m_MaxUserClipPlanes = 0;
-		pCaps->m_bSupportsGLMixedSizeTargets = false;
-		pCaps->m_HDRType = HDR_TYPE_NONE;
-		//		pCaps->m_bSupportsSpheremapping = true;
-		//		pCaps->m_UseFastClipping = true;
-		//		pCaps->m_bNeedsATICentroidHack = false;
-		//		pCaps->m_bColorOnSecondStream = false;	
-		pCaps->m_bSupportsStreamOffset = false;
-		pCaps->m_bFogColorSpecifiedInLinearSpace = false;
-		pCaps->m_bFogColorAlwaysLinearSpace = false;
-		pCaps->m_bSupportsAlphaToCoverage = false;
-		pCaps->m_bSupportsShadowDepthTextures = false;
-		pCaps->m_bSupportsFetch4 = false;
-		// m_bSoftwareVertexProcessing
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_MaxNumLights = 2;
-		pCaps->m_nMaxViewports = 1;
-		// m_bScissorSupported
-		pCaps->m_SupportsSRGB = false;
-		pCaps->m_FakeSRGBWrite = false;
-		pCaps->m_CanDoSRGBReadFromRTs = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = false;
-		pCaps->m_bSupportsFetch4 = false;
-		pCaps->m_bSupportsBorderColor = false;
-		pCaps->m_bSupportsFloat32RenderTargets = false;
-		// ImageFormat m_ShadowDepthTextureFormat;
-		// ImageFormat m_NullTextureFormat;
-		// m_AlphaToCoverageState;
-		// m_AlphaToCoverageEnableValue;
-		// m_AlphaToCoverageDisableValue;
-		// m_flMinGammaControlPoint
-		// m_flMaxGammaControlPoint
-		// m_nGammaControlPointCount
-		pCaps->m_MaxVertexShader30InstructionSlots = 0;
-		pCaps->m_MaxPixelShader30InstructionSlots = 0;
-		pCaps->m_bDX10Card = false;
-		pCaps->m_bDX10Blending = false;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 81:
-		// NOTE: Prior to dx9, numsamplers = num texture stages
-		// We clamp num texture stages to 2, though, since we never use
-		// fixed-function shaders with more than 2 texture stages
-		pCaps->m_NumTextureStages = min( 2, actualCaps.m_NumTextureStages );
-		pCaps->m_NumSamplers = min( 6, actualCaps.m_NumTextureStages );
-		//		pCaps->m_SupportsVertexShaders = true;
-		pCaps->m_SupportsVertexShaders_2_0 = false;
-		//		pCaps->m_SupportsPixelShaders = false;
-		pCaps->m_SupportsPixelShaders_1_4 = true;
-		pCaps->m_SupportsPixelShaders_2_0 = false;
-		pCaps->m_SupportsPixelShaders_2_b = false;
-		pCaps->m_SupportsShaderModel_3_0 = false;
-		pCaps->m_bSupportsStaticControlFlow = false;
-		//		pCaps->m_SupportsCompressedTextures = true;
-		pCaps->m_SupportsCompressedVertices = VERTEX_COMPRESSION_NONE;
-		//		pCaps->m_bSupportsAnisotropicFiltering = false;
-		//		pCaps->m_bSupportsMagAnisotropicFiltering = false;
-		//		pCaps->m_nMaxAnisotropy = 1;
-		//		pCaps->m_MaxTextureWidth = max( 256, pCaps->m_MaxTextureWidth );
-		//		pCaps->m_MaxTextureHeight = max( 256, pCaps->m_MaxTextureHeight );
-		//		pCaps->m_MaxTextureDepth = max( 256, pCaps->m_MaxTextureDepth );
-		//		m_MaxTextureAspectRatio;
-		//		int  m_MaxPrimitiveCount;
-		//		pCaps->m_ZBiasAndSlopeScaledDepthBiasSupported = false;
-		//		pCaps->m_SupportsMipmapping = 
-		//		bool m_SupportsOverbright;
-		//		pCaps->m_SupportsCubeMaps = false;
-		pCaps->m_NumPixelShaderConstants = 8;
-		pCaps->m_NumVertexShaderConstants = min( 96, pCaps->m_NumVertexShaderConstants );
-		pCaps->m_NumBooleanVertexShaderConstants = 0;
-		pCaps->m_NumIntegerVertexShaderConstants = 0;
-		pCaps->m_NumBooleanPixelShaderConstants = 0;
-		pCaps->m_NumIntegerPixelShaderConstants = 0;
-		//		pCaps->m_TextureMemorySize = 32 * 1024 * 1024;
-		pCaps->m_MaxNumLights = 2;
-		//		pCaps->m_SupportsHardwareLighting = 0;
-		//		pCaps->m_MaxBlendMatrices = 0;
-		//		pCaps->m_MaxBlendMatrixIndices = 0;
-		pCaps->m_MaxVertexShaderBlendMatrices = min( 16, pCaps->m_MaxVertexShaderBlendMatrices );
-		//		pCaps->m_SupportsMipmappedCubemaps = false;
-		//		pCaps->m_SupportsNonPow2Textures = false;
-		pCaps->m_nVKSupportVersion = 81;
-		//		pCaps->m_PreferDynamicTextures = false;
-		//		pCaps->m_HasProjectedBumpEnv = false;
-		//		pCaps->m_MaxUserClipPlanes = 0;
-		pCaps->m_SupportsSRGB = false;
-		pCaps->m_FakeSRGBWrite = false;
-		pCaps->m_CanDoSRGBReadFromRTs = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = false;
-		pCaps->m_HDRType = HDR_TYPE_NONE;
-		//		pCaps->m_bSupportsSpheremapping = true;
-		//		pCaps->m_UseFastClipping = true;
-		//		pCaps->m_bNeedsATICentroidHack = false;
-		//		pCaps->m_bColorOnSecondStream = false;
-		pCaps->m_bSupportsStreamOffset = false;
-		pCaps->m_bFogColorSpecifiedInLinearSpace = false;
-		pCaps->m_bFogColorAlwaysLinearSpace = false;
-		pCaps->m_bSupportsAlphaToCoverage = false;
-		pCaps->m_bSupportsShadowDepthTextures = false;
-		pCaps->m_bSupportsFetch4 = false;
-		pCaps->m_bSupportsBorderColor = false;
-		// m_bSoftwareVertexProcessing
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_nMaxViewports = 1;
-		// m_bScissorSupported
-		pCaps->m_bSupportsFloat32RenderTargets = false;
-		// ImageFormat m_ShadowDepthTextureFormat;
-		// ImageFormat m_NullTextureFormat;
-		// m_AlphaToCoverageState;
-		// m_AlphaToCoverageEnableValue;
-		// m_AlphaToCoverageDisableValue;
-		// m_flMinGammaControlPoint
-		// m_flMaxGammaControlPoint
-		// m_nGammaControlPointCount
-		pCaps->m_MaxVertexShader30InstructionSlots = 0;
-		pCaps->m_MaxPixelShader30InstructionSlots = 0;
-		pCaps->m_bDX10Card = false;
-		pCaps->m_bDX10Blending = false;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 90:
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_bSupportsStreamOffset = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = true;
-
-
-		{
-			pCaps->m_bSupportsStaticControlFlow = true;
-			pCaps->m_MaxNumLights = pCaps->m_SupportsPixelShaders_2_b ? 4 : 2;	// 2b gets four lights, 2.0 gets two...
-		}
-
-		pCaps->m_bSupportsBorderColor = false;
-		pCaps->m_nMaxViewports = 1;
-		pCaps->m_NumPixelShaderConstants = 32;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_MaxVertexShader30InstructionSlots = 0;
-		pCaps->m_MaxPixelShader30InstructionSlots  = 0;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 92:
-		pCaps->m_nVertexTextureCount = 0;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bSupportsVertexTextures = false;
-		pCaps->m_bSupportsBorderColor = false;
-
-		// 2b gets four lights, 2.0 gets two...
-		pCaps->m_SupportsShaderModel_3_0 = false;
-
-			pCaps->m_MaxNumLights = MAX_NUM_LIGHTS;
-
-		pCaps->m_nMaxViewports = 1;
-		pCaps->m_NumPixelShaderConstants = 32;
-		pCaps->m_nMaxVertexTextureDimension = 0;
-		pCaps->m_bDX10Card = false;
-		pCaps->m_bDX10Blending = false;
-		pCaps->m_MaxVertexShader30InstructionSlots = 0;
-		pCaps->m_MaxPixelShader30InstructionSlots  = 0;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 95:
-		pCaps->m_bSupportsStreamOffset = true;
-		pCaps->m_bSupportsStaticControlFlow = true;
-		pCaps->m_bDX10Card = false;
-		pCaps->m_bDX10Blending = false;
-		pCaps->m_MaxNumLights = MAX_NUM_LIGHTS;
-		pCaps->m_nMaxViewports = 1;
-		pCaps->m_bSupportsBorderColor = false;
-		pCaps->m_bCanStretchRectFromTextures = false;
-		break;
-
-	case 100:
-		break;
-
-	default:
-		Assert( 0 );
-		break;
+		default:		 Assert( 0 ); break;
 	}
 }
 
@@ -611,10 +238,10 @@ void CHardwareConfig::SetupHardwareCaps( int nDXLevel, const HardwareCaps_t &act
 
 	// Slam the support level to what we were requested
 	m_Caps.m_nVKSupportVersion = nDXLevel;
-	if ( m_Caps.m_nVKSupportVersion != m_Caps.m_nMaxDXSupportLevel || CommandLine()->ParmValue( "-maxdxlevel", 0 ) > 0 )
+	if ( m_Caps.m_nVKSupportVersion != m_Caps.m_nMaxVKSupportVersion || CommandLine()->ParmValue( "-maxdxlevel", 0 ) > 0 )
 	{
 		// We're falling back to some other dx level
-		ForceCapsToDXLevel( &m_Caps, m_Caps.m_nVKSupportVersion, m_ActualCaps );
+		ForceCapsToVkVersion( &m_Caps, m_Caps.m_nVKSupportVersion, m_ActualCaps );
 	}
 
 	// Clamp num texture stages to 2, since it's only used for fixed function
@@ -1144,7 +771,7 @@ bool CHardwareConfig::PreferReducedFillrate() const
 // This is the max dx support level supported by the card
 int CHardwareConfig::GetMaxDXSupportLevel() const
 {
-	return m_ActualCaps.m_nMaxDXSupportLevel;
+	return m_ActualCaps.m_nMaxVKSupportVersion;
 }
 
 bool CHardwareConfig::SpecifiesFogColorInLinearSpace() const

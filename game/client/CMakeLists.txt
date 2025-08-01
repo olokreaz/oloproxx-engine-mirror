@@ -1,5 +1,5 @@
 cmake_minimum_required( VERSION 3.22 )
-project( vulkansystem )
+project( client )
 
 find_package( Vulkan REQUIRED )
 

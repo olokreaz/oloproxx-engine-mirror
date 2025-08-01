@@ -20,7 +20,7 @@
 #include "materialsystem/imaterialsystem.h"
 #include "hardwareconfig.h"
 
-#include <vulkan-memory-allocator-hpp/vk_mem_alloc.hpp>
+#include <vulkan/vulkan.h>
 
 //-----------------------------------------------------------------------------
 // Forward declarations
@@ -68,7 +68,7 @@ public:
 	void ReadHardwareCaps( HardwareCaps_t &caps, int nDxLevel );
 
 	// Reads in the max + preferred DX support level
-	void ReadDXSupportLevels( HardwareCaps_t &caps );
+	void ReadVKSupportVersion( HardwareCaps_t &caps );
 
 	// Returns the hardware caps for a particular adapter
 	const HardwareCaps_t& GetHardwareCaps( int nAdapter ) const;
@@ -80,17 +80,25 @@ public:
 	static void* ShaderInterfaceFactory( const char *pInterfaceName, int *pReturnCode );
 
 	// Returns only valid dx levels
-	int GetClosestActualDXLevel( int nDxLevel ) const;
+	uint32 GetActualVkVersion( ) const;
 
 protected:
-	struct AdapterInfo_t
+	struct DisplayInfo_t
+	{
+		VkDisplayPropertiesKHR m_Display{};
+		CUtlVector<VkDisplayModePropertiesKHR> m_Modes{};
+	};
+
+	struct PhysicalDeviceInfo_t
 	{
 		HardwareCaps_t m_ActualCaps;
+		VkPhysicalDevice m_PhysicalDevice;
+		CUtlVector<DisplayInfo_t> m_Displays{};
 	};
 
 private:
 	// Reads in the dxsupport.cfg keyvalues
-	KeyValues *ReadDXSupportKeyValues();
+	KeyValues *ReadVKSupportKeyValues();
 
 	// Reads in ConVars + config variables
 	void LoadConfig( KeyValues *pKeyValues, KeyValues *pConfiguration );
@@ -99,14 +107,14 @@ private:
 	void LoadHardwareCaps( KeyValues *pGroup, HardwareCaps_t &caps );
 
 	// Gets the recommended configuration associated with a particular dx level
-	bool GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, int nVendorID, int nDeviceID, KeyValues *pConfiguration );
+	bool GetRecommendedConfigurationInfo( int nAdapter, int nVkVersion, int nVendorID, int nDeviceID, KeyValues *pConfiguration );
 
 	// Returns the amount of video memory in bytes for a particular adapter
 	virtual int GetVidMemBytes( int nAdapter ) const = 0;
 
-	// Looks for override keyvalues in the dxsupport cfg keyvalues
-	KeyValues *FindDXLevelSpecificConfig( KeyValues *pKeyValues, int nDxLevel );
-	KeyValues *FindDXLevelAndVendorSpecificConfig( KeyValues *pKeyValues, int nDxLevel, int nVendorID );
+	// Looks for override keyvalues in the vksupport cfg keyvalues
+	KeyValues *FindVKVersionSpecificConfig( KeyValues *pKeyValues, int nVkVersion );
+	KeyValues *FindVKVersionAndVendorSpecificConfig( KeyValues *pKeyValues, int nVkVersion, int nVendorID );
 	KeyValues *FindCPUSpecificConfig( KeyValues *pKeyValues, int nCPUMhz, bool bAMD );
 	KeyValues *FindMemorySpecificConfig( KeyValues *pKeyValues, int nSystemRamMB );
 	KeyValues *FindVidMemSpecificConfig( KeyValues *pKeyValues, int nVideoRamMB );
@@ -114,12 +122,12 @@ private:
 
 protected:
 	// Stores adapter info for all adapters
-	CUtlVector<AdapterInfo_t> m_Adapters;
+	CUtlVector<PhysicalDeviceInfo_t> m_physicalDevices;
 
 	// Installed mode change callbacks
 	CUtlVector< ShaderModeChangeCallbackFunc_t > m_ModeChangeCallbacks;
 
-	KeyValues *m_pDXSupport;
+	KeyValues *m_pVKSupport;
 };
 
 
@@ -159,7 +167,6 @@ public:
 	virtual void OtherAppInitializing( bool initializing ) {}
 	virtual void EvictManagedResourcesInternal() {}
 
-	void* GetIPCHWnd();
 	void SendIPCMessage( IPCMessage_t message );
 
 protected:
@@ -175,27 +182,16 @@ protected:
 
 	int m_nAdapter;
 	void *m_hWnd;
-	void* m_hWndCookie;
+
 	bool m_bInitialized : 1;
 	bool m_bIsMinimized : 1;
 
 	// The current view hwnd
-	void* m_ViewHWnd;
 
 	int	m_nWindowWidth;
 	int m_nWindowHeight;
 	uintp m_dwThreadId;
 };
-
-
-//-----------------------------------------------------------------------------
-// Inline methods
-//-----------------------------------------------------------------------------
-inline void* CShaderDeviceBase::GetIPCHWnd()
-{
-	return m_hWndCookie;
-}
-
 
 //-----------------------------------------------------------------------------
 // Helper class to reduce code related to shader buffers

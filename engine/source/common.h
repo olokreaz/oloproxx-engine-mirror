@@ -91,9 +91,9 @@ int COM_CompareFileTime(const char *filename1, const char *filename2, int *iComp
 int COM_GetFileTime( const char *pFileName );
 const char *COM_ParseFile(const char *data, char *token, int maxtoken);
 
-extern char gszDisconnectReason[256];
+extern char g_szDisconnectReason[256];
 extern char gszExtendedDisconnectReason[256];
-extern bool gfExtendedError;
+extern bool g_bExtendedError;
 extern uint8 g_eSteamLoginFailure;
 void COM_ExplainDisconnection( bool bPrint, PRINTF_FORMAT_STRING const char *fmt, ... );
 

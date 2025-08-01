@@ -601,9 +601,9 @@ struct Deformation_t
 //-----------------------------------------------------------------------------
 // The DX8 implementation of the shader API
 //-----------------------------------------------------------------------------
-class CShaderAPIDx8 : public CShaderDeviceDx8, public IShaderAPIVK, public IDebugTextureInfo
+class CShaderAPIDx8 : public CShaderDeviceVK, public IShaderAPIVK, public IDebugTextureInfo
 {
-	typedef CShaderDeviceDx8 BaseClass;
+	typedef CShaderDeviceVK BaseClass;
 
 public:
 	// constructor, destructor
@@ -1810,7 +1810,7 @@ private:
 //-----------------------------------------------------------------------------
 static CShaderAPIDx8 g_ShaderAPIDX8;
 IShaderAPIVK *g_pShaderAPIDX8 = &g_ShaderAPIDX8;
-CShaderDeviceDx8* g_pShaderDeviceDx8 = &g_ShaderAPIDX8;
+CShaderDeviceVK* g_pShaderDeviceDx8 = &g_ShaderAPIDX8;
 
 // FIXME: Remove IShaderAPI + IShaderDevice; they change after SetMode
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CShaderAPIDx8, IShaderAPI, 
@@ -2082,7 +2082,7 @@ void CShaderAPIDx8::AcquireInternalRenderTargets()
 		// create a SRGB back buffer clone
 		int backWidth, backHeight;
 		ShaderAPI()->GetBackBufferDimensions( backWidth, backHeight );
-		D3DFORMAT backBufferFormat = ImageLoader::ImageFormatToD3DFormat( g_pShaderDevice->GetBackBufferFormat() );
+		D3DFORMAT backBufferFormat = ImageLoader::ImageFormatToVKFormat( g_pShaderDevice->GetBackBufferFormat() );
 		m_pBackBufferSurfaceSRGB = g_TextureHeap.AllocRenderTargetSurface( backWidth, backHeight, (D3DFORMAT)MAKESRGBFMT( backBufferFormat ), true, 0 );
 	}
 #endif
@@ -2449,7 +2449,7 @@ bool CShaderAPIDx8::SetMode( void* VD3DHWND, int nAdapter, const ShaderDeviceInf
 	{
 		nDXLevel = actualCaps.m_nMaxDXSupportLevel;
 	}
-	actualInfo.m_nDXLevel = g_pShaderDeviceMgr->GetClosestActualDXLevel( nDXLevel );
+	actualInfo.m_nDXLevel = g_pShaderDeviceMgr->GetClosestActualVkVersion( nDXLevel );
 
 	if ( !g_pShaderDeviceMgrDx8->ValidateMode( nAdapter, actualInfo ) )
 		return false;
@@ -2548,7 +2548,7 @@ void CShaderAPIDx8::OverrideCaps( int nForcedDXLevel )
 	{
 		nForcedDXLevel = g_pHardwareConfig->ActualCaps().m_nDXSupportLevel;
 	}
-	nForcedDXLevel = g_pShaderDeviceMgr->GetClosestActualDXLevel( nForcedDXLevel );
+	nForcedDXLevel = g_pShaderDeviceMgr->GetClosestActualVkVersion( nForcedDXLevel );
 
 	g_pHardwareConfig->SetupHardwareCaps( nForcedDXLevel, g_pHardwareConfig->ActualCaps() );
 }
@@ -4169,7 +4169,7 @@ void CShaderAPIDx8::EndFrame()
 void CShaderAPIDx8::AddBufferToTextureList( const char *pName, D3DSURFACE_DESC &desc )
 {
 //	ImageFormat imageFormat;
-//	imageFormat = ImageLoader::D3DFormatToImageFormat( desc.Format );
+//	imageFormat = ImageLoader::VKFormatToImageFormat( desc.Format );
 //	if( imageFormat < 0 )
 //	{
 //		Assert( 0 );
@@ -4280,7 +4280,7 @@ void CShaderAPIDx8::ExportTextureList()
 		m_pBackBufferSurface->GetDesc( &desc );
 		AddBufferToTextureList( "BACKBUFFER", desc );
 		AddBufferToTextureList( "FRONTBUFFER", desc );
-	//	ImageFormat imageFormat = ImageLoader::D3DFormatToImageFormat( desc.Format );
+	//	ImageFormat imageFormat = ImageLoader::VKFormatToImageFormat( desc.Format );
 	//	if( imageFormat >= 0 )
 		{
 			VPROF_INCREMENT_GROUP_COUNTER( "TexGroup_frame_" TEXTURE_GROUP_RENDER_TARGET, 
@@ -4291,7 +4291,7 @@ void CShaderAPIDx8::ExportTextureList()
 
 		m_pZBufferSurface->GetDesc( &desc );
 		AddBufferToTextureList( "DEPTHBUFFER", desc );
-	//	imageFormat = ImageLoader::D3DFormatToImageFormat( desc.Format );
+	//	imageFormat = ImageLoader::VKFormatToImageFormat( desc.Format );
 	//	if( imageFormat >= 0 )
 		{
 			VPROF_INCREMENT_GROUP_COUNTER( "TexGroup_frame_" TEXTURE_GROUP_RENDER_TARGET, 
@@ -4337,7 +4337,7 @@ void CShaderAPIDx8::ExportTextureList()
 		pXTextureList[numTextures].pName = tex.m_DebugName.String();
 		pXTextureList[numTextures].size = tex.m_SizeBytes * tex.m_NumCopies;
 		pXTextureList[numTextures].pGroupName = tex.m_TextureGroupName.String();
-		pXTextureList[numTextures].pFormatName = D3DFormatName( ImageLoader::ImageFormatToD3DFormat( tex.GetImageFormat() ) );
+		pXTextureList[numTextures].pFormatName = D3DFormatName( ImageLoader::ImageFormatToVKFormat( tex.GetImageFormat() ) );
 		pXTextureList[numTextures].width = tex.GetWidth();
 		pXTextureList[numTextures].height = tex.GetHeight();
 		pXTextureList[numTextures].depth = tex.GetDepth();
@@ -4358,7 +4358,7 @@ void CShaderAPIDx8::ExportTextureList()
 		desc.Width,
 		desc.Height,
 		0,
-		ImageLoader::D3DFormatToImageFormat( desc.Format ),
+		ImageLoader::VKFormatToImageFormat( desc.Format ),
 		false );
 	pXTextureList[numTextures].pName = "_rt_BackBuffer";
 	pXTextureList[numTextures].size = size;
@@ -7084,7 +7084,7 @@ ShaderAPITextureHandle_t CShaderAPIDx8::CreateDepthTexture(
 #if defined( _X360 )
 		int backWidth, backHeight;
 		ShaderAPI()->GetBackBufferDimensions( backWidth, backHeight );
-		D3DFORMAT backBufferFormat = ImageLoader::ImageFormatToD3DFormat( g_pShaderDevice->GetBackBufferFormat() );
+		D3DFORMAT backBufferFormat = ImageLoader::ImageFormatToVKFormat( g_pShaderDevice->GetBackBufferFormat() );
 		// immediately follows back buffer in EDRAM
 		D3DSURFACE_PARAMETERS surfParameters;
 		surfParameters.Base = 2*XGSurfaceSize( backWidth, backHeight, backBufferFormat, D3DMULTISAMPLE_NONE );
@@ -7291,7 +7291,7 @@ void CShaderAPIDx8::CreateTextures(
 		RECORD_INT( width );
 		RECORD_INT( height );
 		RECORD_INT( depth );		// depth for volume textures
-		RECORD_INT( ImageLoader::ImageFormatToD3DFormat( FindNearestSupportedFormat(dstImageFormat)) );
+		RECORD_INT( ImageLoader::ImageFormatToVKFormat( FindNearestSupportedFormat(dstImageFormat)) );
 		RECORD_INT( numMipLevels );
 		RECORD_INT( isCubeMap );
 		RECORD_INT( numCopies <= 1 ? 1 : numCopies );
@@ -7347,7 +7347,7 @@ void CShaderAPIDx8::CreateTextures(
 			Assert( !FAILED( hr ) );
 
 			// for proper info get the actual format because the input format may have been redirected
-			dstImageFormat = ImageLoader::D3DFormatToImageFormat( desc.Format );
+			dstImageFormat = ImageLoader::VKFormatToImageFormat( desc.Format );
 			Assert( dstImageFormat != IMAGE_FORMAT_UNKNOWN );
 
 			// track linear or tiled
@@ -11980,7 +11980,7 @@ IDirect3DSurface* CShaderAPIDx8::GetFrontBufferImage( ImageFormat& format )
 
 	pFullScreenSurfaceBits->Release();
 
-	format = ImageLoader::D3DFormatToImageFormat( D3DFMT_A8R8G8B8 );
+	format = ImageLoader::VKFormatToImageFormat( D3DFMT_A8R8G8B8 );
 	return pSurfaceBits;
 #else
 	Assert( 0 );
@@ -12089,7 +12089,7 @@ IDirect3DSurface* CShaderAPIDx8::GetBackBufferImageHDR( Rect_t *pSrcRect, Rect_t
 	if (FAILED(hr))
 		goto CleanUp2;
 
-	format = ImageLoader::D3DFormatToImageFormat(desc.Format);
+	format = ImageLoader::VKFormatToImageFormat(desc.Format);
 	if ( pTmpSurface )
 	{
 		pTmpSurface->Release();
@@ -12218,7 +12218,7 @@ IDirect3DSurface* CShaderAPIDx8::GetBackBufferImage( Rect_t *pSrcRect, Rect_t *p
 		goto CleanUp;
 	}
 
-	format = ImageLoader::D3DFormatToImageFormat( desc.Format );
+	format = ImageLoader::VKFormatToImageFormat( desc.Format );
 
 	pTmpSurface->Release();
 #ifdef _DEBUG
@@ -13733,7 +13733,7 @@ ShaderAPITextureHandle_t CShaderAPIDx8::CreateRenderTargetSurface( int width, in
 	pTexture->m_CurrentCopy = 0;
 
 	ImageFormat dstImageFormat = FindNearestSupportedFormat( format, false, true, false );
-	D3DFORMAT actualFormat = ImageLoader::ImageFormatToD3DFormat( dstImageFormat );
+	D3DFORMAT actualFormat = ImageLoader::ImageFormatToVKFormat( dstImageFormat );
 
 	pTexture->GetRenderTargetSurface( false ) = g_TextureHeap.AllocRenderTargetSurface( width, height, actualFormat );
 	pTexture->GetRenderTargetSurface( true ) = g_TextureHeap.AllocRenderTargetSurface( width, height, (D3DFORMAT)MAKESRGBFMT( actualFormat ) );

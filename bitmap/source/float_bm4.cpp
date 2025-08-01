@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include "bitmap/float_bm.h"
 #include "vstdlib/vstdlib.h"
-#include "raytrace.h"
+// #include "raytrace.h"
 #include "mathlib/bumpvects.h"
 #include "mathlib/halton.h"
 #include "tier0/threadtools.h"
@@ -26,7 +26,7 @@ extern int n_intersection_calculations;
 
 struct SSBumpCalculationContext								// what each thread needs to see
 {
-	RayTracingEnvironment *m_pRtEnv;
+	/*RayTracingEnvironment*/ void *m_pRtEnv;
 	FloatBitMap_t *ret_bm;									// the bitmnap we are building
 	FloatBitMap_t const *src_bm;
 	int nrays_to_trace_per_pixel;
@@ -44,10 +44,10 @@ static uintp SSBumpCalculationThreadFN( void * ctx1 )
 {
 	SSBumpCalculationContext *ctx = ( SSBumpCalculationContext * ) ctx1;
 
-	RayStream ray_trace_stream_ctx;
+	// RayStream ray_trace_stream_ctx;
 
-	RayTracingSingleResult * rslts = new
-		RayTracingSingleResult[ctx->ret_bm->Width * ctx->nrays_to_trace_per_pixel];
+	// RayTracingSingleResult * rslts = new
+	// 	RayTracingSingleResult[ctx->ret_bm->Width * ctx->nrays_to_trace_per_pixel];
 
 
 	for( int y = ctx->min_y; y <= ctx->max_y; y++ )
@@ -65,12 +65,12 @@ static uintp SSBumpCalculationThreadFN( void * ctx1 )
 				Vector trace_dir = ctx->trace_directions[ r ];
 				trace_dir *= ( 1 + NREPS_TILE * 2 ) * max( ctx->src_bm->Width, ctx->src_bm->Height );
 				trace_end += trace_dir;
-				ctx->m_pRtEnv->AddToRayStream( ray_trace_stream_ctx, surf_pnt, trace_end,
-											 & ( rslts[ r + ctx->nrays_to_trace_per_pixel * ( x )] ));
+				// ctx->m_pRtEnv->AddToRayStream( ray_trace_stream_ctx, surf_pnt, trace_end,
+				// 						 & ( rslts[ r + ctx->nrays_to_trace_per_pixel * ( x )] ));
 			}
 		}
-		if ( ctx->nrays_to_trace_per_pixel )
-			ctx->m_pRtEnv->FinishRayStream( ray_trace_stream_ctx );
+		// if ( ctx->nrays_to_trace_per_pixel )
+		// 	ctx->m_pRtEnv->FinishRayStream( ray_trace_stream_ctx );
 		// now, all ray tracing results are in the results buffer. Determine the visible self-shadowed
 		// bump map lighting at each vertex in each basis direction
 		for( int x = 0; x < ctx->src_bm->Width; x++ )
@@ -88,8 +88,8 @@ static uintp SSBumpCalculationThreadFN( void * ctx1 )
 				{
 					if ( ctx->nrays_to_trace_per_pixel )
 					{
-						RayTracingSingleResult *this_rslt =
-							rslts + ctx->nrays_to_trace_per_pixel * ( x );
+						// RayTracingSingleResult *this_rslt =
+						// 	rslts + ctx->nrays_to_trace_per_pixel * ( x );
 						for( int r = 0; r < ctx->nrays_to_trace_per_pixel; r++ )
 						{
 							float dot;
@@ -100,8 +100,8 @@ static uintp SSBumpCalculationThreadFN( void * ctx1 )
 							if ( dot > 0 )
 							{
 								sum_possible_dots += dot;
-								if ( this_rslt[r].HitID == - 1 )
-									sum_dots += dot;
+								// if ( this_rslt[r].HitID == - 1 )
+								// 	sum_dots += dot;
 							}
 						}
 					}
@@ -124,7 +124,7 @@ static uintp SSBumpCalculationThreadFN( void * ctx1 )
 			}
 		}
 	}
-	delete[] rslts;
+	// delete[] rslts;
 	return 0;
 }
 
@@ -204,12 +204,12 @@ FloatBitMap_t *FloatBitMap_t::ComputeSelfShadowedBumpmapFromHeightInAlphaChannel
 	Vector * normals;
 	ComputeVertexPositionsAndNormals( bump_scale, & verts, & normals );
 
-	RayTracingEnvironment rtEnv;
-	rtEnv.Flags |= RTE_FLAGS_DONT_STORE_TRIANGLE_COLORS;	// save some ram
+	// RayTracingEnvironment rtEnv;
+	// rtEnv.Flags |= RTE_FLAGS_DONT_STORE_TRIANGLE_COLORS;	// save some ram
 
 	if ( nrays_to_trace_per_pixel )
 	{
-		rtEnv.MakeRoomForTriangles( ( 1 + 2 * NREPS_TILE ) * ( 1 + 2 * NREPS_TILE ) * 2 * Height * Width );
+		// rtEnv.MakeRoomForTriangles( ( 1 + 2 * NREPS_TILE ) * ( 1 + 2 * NREPS_TILE ) * 2 * Height * Width );
 
 		// now, add a whole mess of triangles to trace against
 		for( int tilex =- NREPS_TILE; tilex <= NREPS_TILE; tilex++ )
@@ -242,13 +242,13 @@ FloatBitMap_t *FloatBitMap_t::ComputeSelfShadowedBumpmapFromHeightInAlphaChannel
 						v2.x = x + 1; v2.y = y + 1;
 						v3.x = x; v3.y = y + 1;
 						v0 += ofs; v1 += ofs; v2 += ofs; v3 += ofs;
-						rtEnv.AddTriangle( tcnt++, v0, v1, v2, Vector( 1, 1, 1 ) );
-						rtEnv.AddTriangle( tcnt++, v0, v3, v2, Vector( 1, 1, 1 ) );
+						// rtEnv.AddTriangle( tcnt++, v0, v1, v2, Vector( 1, 1, 1 ) );
+						// rtEnv.AddTriangle( tcnt++, v0, v3, v2, Vector( 1, 1, 1 ) );
 					}
 			}
 		//printf("added %d triangles\n",tcnt-1);
 		ReportProgress("Creating kd-tree",0,0);
-		rtEnv.SetupAccelerationStructure();
+		// rtEnv.SetupAccelerationStructure();
 		// ok, now we have built a structure for ray intersection. we will take advantage
 		// of the SSE ray tracing code by intersecting rays as a batch.
 	}
@@ -277,7 +277,7 @@ FloatBitMap_t *FloatBitMap_t::ComputeSelfShadowedBumpmapFromHeightInAlphaChannel
 	}
 
 	volatile SSBumpCalculationContext ctxs[32];
-	ctxs[0].m_pRtEnv =& rtEnv;
+	// ctxs[0].m_pRtEnv =& rtEnv;
 	ctxs[0].ret_bm = ret;
 	ctxs[0].src_bm = this;
 	ctxs[0].nrays_to_trace_per_pixel = nrays_to_trace_per_pixel;

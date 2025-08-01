@@ -6,18 +6,18 @@
 
 #if defined( _WIN32 ) && !defined( _X360 ) && !defined( DX_TO_GL_ABSTRACTION )
 #include <windows.h>
-#include "../dx9sdk/include/d3d9types.h"
 #endif
 #include "bitmap/imageformat.h"
 #include "basetypes.h"
 #include "tier0/dbg.h"
 #include <memory.h>
-#include "nvtc.h"
+
 #include "mathlib/mathlib.h"
 #include "mathlib/vector.h"
 #include "tier1/utlmemory.h"
 #include "tier1/strtools.h"
 #include "mathlib/compressed_vector.h"
+#include <vulkan/vulkan_core.h>
 
 // Should be last include
 #include "tier0/memdbgon.h"
@@ -91,8 +91,6 @@ static const ImageFormatInfo_t g_ImageFormatInfo[] =
 	{ "LE_BGRA8888",				4, 8, 8, 8, 8, false },			// IMAGE_FORMAT_LE_BGRA8888
 #endif
 
-	{ "DXT1_RUNTIME",				0, 0, 0, 0, 0, true, },			// IMAGE_FORMAT_DXT1_RUNTIME
-	{ "DXT5_RUNTIME",				0, 0, 0, 0, 8, true, },			// IMAGE_FORMAT_DXT5_RUNTIME
 };
 
 
@@ -297,233 +295,245 @@ int GetNumMipMapLevels( int width, int height, int depth )
 // convert back and forth from D3D format to ImageFormat, regardless of
 // whether it's supported or not
 //-----------------------------------------------------------------------------
-ImageFormat D3DFormatToImageFormat( D3DFORMAT format )
+ImageFormat VKFormatToImageFormat( unsigned format )
 {
-#if defined( _X360 )
-	if ( IS_D3DFORMAT_SRGB( format ) )
-	{
-		// sanitize the format from possible sRGB state for comparison purposes
-		format = MAKE_NON_SRGB_FMT( format );
-	}
-#endif
+    switch (format) {
+        // 8-битные форматы
+        case VK_FORMAT_R8_UNORM:
+        case VK_FORMAT_R8_SRGB:
+            return IMAGE_FORMAT_I8;
 
-	switch ( format )
-	{
-#ifdef TOGLES
-	case D3DFMT_R8G8B8:
-		return IMAGE_FORMAT_RGB888;
-	case D3DFMT_A8R8G8B8:
-		return IMAGE_FORMAT_RGBA8888;
-#else
-	case D3DFMT_R8G8B8:
-		return IMAGE_FORMAT_BGR888;
-	case D3DFMT_A8R8G8B8:
-		return IMAGE_FORMAT_BGRA8888;
-#endif
-	case D3DFMT_X8R8G8B8:
-		return IMAGE_FORMAT_BGRX8888;
-	case D3DFMT_R5G6B5:
-		return IMAGE_FORMAT_BGR565;
-	case D3DFMT_X1R5G5B5:
-		return IMAGE_FORMAT_BGRX5551;
-	case D3DFMT_A1R5G5B5:
-		return IMAGE_FORMAT_BGRA5551;
-	case D3DFMT_A4R4G4B4:
-		return IMAGE_FORMAT_BGRA4444;
-	case D3DFMT_L8:
-		return IMAGE_FORMAT_I8;
-	case D3DFMT_A8L8:
-		return IMAGE_FORMAT_IA88;
-	case D3DFMT_A8:
-		return IMAGE_FORMAT_A8;
-	case D3DFMT_DXT1:
-		return IMAGE_FORMAT_DXT1;
-	case D3DFMT_DXT3:
-		return IMAGE_FORMAT_DXT3;
-	case D3DFMT_DXT5:
-		return IMAGE_FORMAT_DXT5;
-	case D3DFMT_V8U8:
-		return IMAGE_FORMAT_UV88;
-	case D3DFMT_Q8W8V8U8:
-		return IMAGE_FORMAT_UVWQ8888;
-	case D3DFMT_X8L8V8U8:
-		return IMAGE_FORMAT_UVLX8888;
-	case D3DFMT_A16B16G16R16F:
-		return IMAGE_FORMAT_RGBA16161616F;
-	case D3DFMT_A16B16G16R16:
-		return IMAGE_FORMAT_RGBA16161616;
-	case D3DFMT_R32F:
-		return IMAGE_FORMAT_R32F;
-	case D3DFMT_A32B32G32R32F:
-		return IMAGE_FORMAT_RGBA32323232F;
+        case VK_FORMAT_R8G8_UNORM:
+        case VK_FORMAT_R8G8_SRGB:
+            return IMAGE_FORMAT_IA88;
 
-	// DST and FOURCC formats mapped back to ImageFormat (for vendor-dependent shadow depth textures)
-	case (D3DFORMAT)(MAKEFOURCC('R','A','W','Z')):
-		return IMAGE_FORMAT_NV_RAWZ;
-	case (D3DFORMAT)(MAKEFOURCC('I','N','T','Z')):
-		return IMAGE_FORMAT_NV_INTZ;
-	case (D3DFORMAT)(MAKEFOURCC('N','U','L','L')):
-		return IMAGE_FORMAT_NV_NULL;
-	case D3DFMT_D16:
-#if !defined( _X360 )
-		return IMAGE_FORMAT_NV_DST16;
-#else
-		return IMAGE_FORMAT_X360_DST16;
-#endif
-	case D3DFMT_D24S8:
-#if !defined( _X360 )
-		return IMAGE_FORMAT_NV_DST24;
-#else
-		return IMAGE_FORMAT_X360_DST24;
-#endif
-	case (D3DFORMAT)(MAKEFOURCC('D','F','1','6')):
-		return IMAGE_FORMAT_ATI_DST16;
-	case (D3DFORMAT)(MAKEFOURCC('D','F','2','4')):
-		return IMAGE_FORMAT_ATI_DST24;
+        case VK_FORMAT_R8G8B8_UNORM:
+        case VK_FORMAT_R8G8B8_SRGB:
+            return IMAGE_FORMAT_RGB888;
 
-	// ATIxN FOURCC formats mapped back to ImageFormat
-	case (D3DFORMAT)(MAKEFOURCC('A','T','I','1')):
-		return IMAGE_FORMAT_ATI1N;
-	case (D3DFORMAT)(MAKEFOURCC('A','T','I','2')):
-		return IMAGE_FORMAT_ATI2N;
+        case VK_FORMAT_B8G8R8_UNORM:
+        case VK_FORMAT_B8G8R8_SRGB:
+            return IMAGE_FORMAT_BGR888;
 
-#if defined( _X360 )
-	case D3DFMT_LIN_A8R8G8B8:
-		return IMAGE_FORMAT_LINEAR_BGRA8888;
-	case D3DFMT_LIN_X8R8G8B8:
-		return IMAGE_FORMAT_LINEAR_BGRX8888;
-	case D3DFMT_LIN_X1R5G5B5:
-		return IMAGE_FORMAT_LINEAR_BGRX5551;
-	case D3DFMT_LIN_L8:
-		return IMAGE_FORMAT_LINEAR_I8;
-	case D3DFMT_LIN_A16B16G16R16:
-		return IMAGE_FORMAT_LINEAR_RGBA16161616;
+        case VK_FORMAT_R8G8B8A8_UNORM:
+        case VK_FORMAT_R8G8B8A8_SRGB:
+            return IMAGE_FORMAT_RGBA8888;
 
-	case D3DFMT_LE_X8R8G8B8:
-		return IMAGE_FORMAT_LE_BGRX8888;
+        case VK_FORMAT_B8G8R8A8_UNORM:
+        case VK_FORMAT_B8G8R8A8_SRGB:
+            return IMAGE_FORMAT_BGRA8888;
 
-	case D3DFMT_LE_A8R8G8B8:
-		return IMAGE_FORMAT_LE_BGRA8888;
+        // case VK_FORMAT_B8G8R8X8_UNORM:
+        // case VK_FORMAT_B8G8R8X8_SRGB:
+        //     return IMAGE_FORMAT_BGRX8888;
 
-	case D3DFMT_D24FS8:
-		return IMAGE_FORMAT_X360_DST24F;
-#endif
-	}
+        case VK_FORMAT_A8B8G8R8_UNORM_PACK32:
+        case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
+            return IMAGE_FORMAT_ABGR8888;
 
-	Assert( 0 );
+        // 16-битные форматы
+        case VK_FORMAT_R5G6B5_UNORM_PACK16:
+            return IMAGE_FORMAT_RGB565;
 
-	return IMAGE_FORMAT_UNKNOWN;
+        case VK_FORMAT_B5G6R5_UNORM_PACK16:
+            return IMAGE_FORMAT_BGR565;
+
+        // case VK_FORMAT_R5G5B5A1_UNORM_PACK16:
+        //     return IMAGE_FORMAT_RGBA5551;
+
+        case VK_FORMAT_B5G5R5A1_UNORM_PACK16:
+            return IMAGE_FORMAT_BGRA5551;
+
+        // case VK_FORMAT_A1R5G5B5_UNORM_PACK16:
+            // return IMAGE_FORMAT_ARGB1555;
+
+        // case VK_FORMAT_R4G4B4A4_UNORM_PACK16:
+        //     return IMAGE_FORMAT_RGBA4444;
+
+        case VK_FORMAT_B4G4R4A4_UNORM_PACK16:
+            return IMAGE_FORMAT_BGRA4444;
+
+        // case VK_FORMAT_A4R4G4B4_UNORM_PACK16:
+        //     return IMAGE_FORMAT_ARGB4444;
+
+        // case VK_FORMAT_R16_UNORM:
+        // case VK_FORMAT_R16_SFLOAT:
+        //     return IMAGE_FORMAT_I16;
+
+        // case VK_FORMAT_R16G16_UNORM:
+        // case VK_FORMAT_R16G16_SFLOAT:
+        //     return IMAGE_FORMAT_IA1616;
+
+        case VK_FORMAT_R16G16B16A16_UNORM:
+        case VK_FORMAT_R16G16B16A16_SFLOAT:
+            return IMAGE_FORMAT_RGBA16161616;
+
+        // 32-битные float форматы
+        case VK_FORMAT_R32_SFLOAT:
+            return IMAGE_FORMAT_R32F;
+
+        // case VK_FORMAT_R32G32_SFLOAT:
+        //     return IMAGE_FORMAT_RG3232F;
+
+        case VK_FORMAT_R32G32B32_SFLOAT:
+            return IMAGE_FORMAT_RGB323232F;
+
+        case VK_FORMAT_R32G32B32A32_SFLOAT:
+            return IMAGE_FORMAT_RGBA32323232F;
+
+        // Compressed форматы
+        case VK_FORMAT_BC1_RGB_UNORM_BLOCK:
+        case VK_FORMAT_BC1_RGB_SRGB_BLOCK:
+            return IMAGE_FORMAT_DXT1;
+
+        case VK_FORMAT_BC1_RGBA_UNORM_BLOCK:
+        case VK_FORMAT_BC1_RGBA_SRGB_BLOCK:
+            return IMAGE_FORMAT_DXT1_ONEBITALPHA;
+
+        case VK_FORMAT_BC2_UNORM_BLOCK:
+        case VK_FORMAT_BC2_SRGB_BLOCK:
+            return IMAGE_FORMAT_DXT3;
+
+        case VK_FORMAT_BC3_UNORM_BLOCK:
+        case VK_FORMAT_BC3_SRGB_BLOCK:
+            return IMAGE_FORMAT_DXT5;
+
+        case VK_FORMAT_BC4_UNORM_BLOCK:
+            return IMAGE_FORMAT_ATI1N;
+
+        case VK_FORMAT_BC5_UNORM_BLOCK:
+            return IMAGE_FORMAT_ATI2N;
+
+        // Depth/Stencil форматы
+        // case VK_FORMAT_D16_UNORM:
+        //     return IMAGE_FORMAT_D16;
+
+        // case VK_FORMAT_D24_UNORM_S8_UINT:
+        //     return IMAGE_FORMAT_D24S8;
+
+        // case VK_FORMAT_D32_SFLOAT:
+        //     return IMAGE_FORMAT_D32F;
+
+        // case VK_FORMAT_D32_SFLOAT_S8_UINT:
+        //     return IMAGE_FORMAT_D32FS8;
+
+        default:
+            return IMAGE_FORMAT_UNKNOWN;
+    }
+
 }
 
-D3DFORMAT ImageFormatToD3DFormat( ImageFormat format )
+unsigned ImageFormatToVKFormat( ImageFormat format )
 {
-	// This doesn't care whether it's supported or not
-	switch ( format )
-	{
-	case IMAGE_FORMAT_BGR888:
-#if !defined( _X360 )
-		return D3DFMT_R8G8B8;
-#else
-		return D3DFMT_UNKNOWN;
-#endif
-	case IMAGE_FORMAT_BGRA8888:
-		return D3DFMT_A8R8G8B8;
-	case IMAGE_FORMAT_RGB888:
-		return D3DFMT_R8G8B8;
-	case IMAGE_FORMAT_RGBA8888:
-		return D3DFMT_A8R8G8B8;
-	case IMAGE_FORMAT_BGRX8888:
-		return D3DFMT_X8R8G8B8;
-	case IMAGE_FORMAT_BGR565:
-		return D3DFMT_R5G6B5;
-	case IMAGE_FORMAT_BGRX5551:
-		return D3DFMT_X1R5G5B5;
-	case IMAGE_FORMAT_BGRA5551:
-		return D3DFMT_A1R5G5B5;
-	case IMAGE_FORMAT_BGRA4444:
-		return D3DFMT_A4R4G4B4;
-	case IMAGE_FORMAT_I8:
-		return D3DFMT_L8;
-	case IMAGE_FORMAT_IA88:
-		return D3DFMT_A8L8;
-	case IMAGE_FORMAT_A8:
-		return D3DFMT_A8;
-	case IMAGE_FORMAT_DXT1:
-	case IMAGE_FORMAT_DXT1_ONEBITALPHA:
-		return D3DFMT_DXT1;
-	case IMAGE_FORMAT_DXT3:
-		return D3DFMT_DXT3;
-	case IMAGE_FORMAT_DXT5:
-		return D3DFMT_DXT5;
-	case IMAGE_FORMAT_UV88:
-		return D3DFMT_V8U8;
-	case IMAGE_FORMAT_UVWQ8888:
-		return D3DFMT_Q8W8V8U8;
-	case IMAGE_FORMAT_UVLX8888:
-		return D3DFMT_X8L8V8U8;
-	case IMAGE_FORMAT_RGBA16161616F:
-		return D3DFMT_A16B16G16R16F;
-	case IMAGE_FORMAT_RGBA16161616:
-		return D3DFMT_A16B16G16R16;
-	case IMAGE_FORMAT_R32F:
-		return D3DFMT_R32F;
-	case IMAGE_FORMAT_RGBA32323232F:
-		return D3DFMT_A32B32G32R32F;
+	 switch (format) {
+        // 8-битные форматы
+        case IMAGE_FORMAT_I8:
+            return VK_FORMAT_R8_UNORM;
 
-	// ImageFormat mapped to vendor-dependent FOURCC formats (for shadow depth textures)
-	case IMAGE_FORMAT_NV_RAWZ:
-		return (D3DFORMAT)(MAKEFOURCC('R','A','W','Z'));
-	case IMAGE_FORMAT_NV_INTZ:
-		return (D3DFORMAT)(MAKEFOURCC('I','N','T','Z'));
-	case IMAGE_FORMAT_NV_NULL:
-		return (D3DFORMAT)(MAKEFOURCC('N','U','L','L'));
-	case IMAGE_FORMAT_NV_DST16:
-		return D3DFMT_D16;
-	case IMAGE_FORMAT_NV_DST24:
-		return D3DFMT_D24S8;
-	case IMAGE_FORMAT_ATI_DST16:
-		return (D3DFORMAT)(MAKEFOURCC('D','F','1','6'));
-	case IMAGE_FORMAT_ATI_DST24:
-		return (D3DFORMAT)(MAKEFOURCC('D','F','2','4'));
+        case IMAGE_FORMAT_IA88:
+            return VK_FORMAT_R8G8_UNORM;
 
-	// ImageFormats mapped to ATIxN FOURCC
-	case IMAGE_FORMAT_ATI1N:
-		return (D3DFORMAT)(MAKEFOURCC('A','T','I','1'));
-	case IMAGE_FORMAT_ATI2N:
-		return (D3DFORMAT)(MAKEFOURCC('A','T','I','2'));
+        case IMAGE_FORMAT_RGB888:
+            return VK_FORMAT_R8G8B8_UNORM;
 
-#if defined( _X360 )
-	case IMAGE_FORMAT_LINEAR_BGRA8888:
-		return D3DFMT_LIN_A8R8G8B8;
-	case IMAGE_FORMAT_LINEAR_BGRX8888:
-		return D3DFMT_LIN_X8R8G8B8;
-	case IMAGE_FORMAT_LINEAR_BGRX5551:
-		return D3DFMT_LIN_X1R5G5B5;
-	case IMAGE_FORMAT_LINEAR_I8:
-		return D3DFMT_LIN_L8;
-	case IMAGE_FORMAT_LINEAR_RGBA16161616:
-		return D3DFMT_LIN_A16B16G16R16;
-	case IMAGE_FORMAT_LE_BGRX8888:
-		return D3DFMT_LE_X8R8G8B8;
-	case IMAGE_FORMAT_LE_BGRA8888:
-		return D3DFMT_LE_A8R8G8B8;
-	case IMAGE_FORMAT_X360_DST16:
-		return D3DFMT_D16;
-	case IMAGE_FORMAT_X360_DST24:
-		return D3DFMT_D24S8;
-	case IMAGE_FORMAT_X360_DST24F:
-		return D3DFMT_D24FS8;
-#endif
+        case IMAGE_FORMAT_BGR888:
+            return VK_FORMAT_B8G8R8_UNORM;
 
-	case IMAGE_FORMAT_DXT1_RUNTIME:
-		return D3DFMT_DXT1;
-	case IMAGE_FORMAT_DXT5_RUNTIME:
-		return D3DFMT_DXT5;
-	}
+        case IMAGE_FORMAT_RGBA8888:
+            return VK_FORMAT_R8G8B8A8_UNORM;
 
-	Assert( 0 );
+        case IMAGE_FORMAT_BGRA8888:
+            return VK_FORMAT_B8G8R8A8_UNORM;
 
-	return D3DFMT_UNKNOWN;
+        // case IMAGE_FORMAT_BGRX8888:
+        //     return VK_FORMAT_B8G8R8X8_UNORM;
+
+        case IMAGE_FORMAT_ABGR8888:
+            return VK_FORMAT_A8B8G8R8_UNORM_PACK32;
+
+        // 16-битные форматы
+        case IMAGE_FORMAT_RGB565:
+            return VK_FORMAT_R5G6B5_UNORM_PACK16;
+
+        case IMAGE_FORMAT_BGR565:
+            return VK_FORMAT_B5G6R5_UNORM_PACK16;
+
+        // case IMAGE_FORMAT_RGBA5551:
+        //     return VK_FORMAT_R5G5B5A1_UNORM_PACK16;
+
+        case IMAGE_FORMAT_BGRA5551:
+            return VK_FORMAT_B5G5R5A1_UNORM_PACK16;
+
+        // case IMAGE_FORMAT_ARGB1555:
+        //     return VK_FORMAT_A1R5G5B5_UNORM_PACK16;
+
+        // case IMAGE_FORMAT_RGBA4444:
+        //     return VK_FORMAT_R4G4B4A4_UNORM_PACK16;
+
+        case IMAGE_FORMAT_BGRA4444:
+            return VK_FORMAT_B4G4R4A4_UNORM_PACK16;
+
+        // case IMAGE_FORMAT_ARGB4444:
+        //     return VK_FORMAT_A4R4G4B4_UNORM_PACK16;
+
+        // case IMAGE_FORMAT_I16:
+        //     return VK_FORMAT_R16_UNORM;
+
+        // case IMAGE_FORMAT_IA1616:
+        //     return VK_FORMAT_R16G16_UNORM;
+
+        case IMAGE_FORMAT_RGBA16161616:
+            return VK_FORMAT_R16G16B16A16_UNORM;
+
+        // 32-битные float форматы
+        case IMAGE_FORMAT_R32F:
+            return VK_FORMAT_R32_SFLOAT;
+
+        // case IMAGE_FORMAT_RG3232F:
+        //     return VK_FORMAT_R32G32_SFLOAT;
+
+        case IMAGE_FORMAT_RGB323232F:
+            return VK_FORMAT_R32G32B32_SFLOAT;
+
+        case IMAGE_FORMAT_RGBA32323232F:
+            return VK_FORMAT_R32G32B32A32_SFLOAT;
+
+        // Compressed форматы
+        case IMAGE_FORMAT_DXT1:
+            return VK_FORMAT_BC1_RGB_UNORM_BLOCK;
+
+        case IMAGE_FORMAT_DXT1_ONEBITALPHA:
+            return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+
+        case IMAGE_FORMAT_DXT3:
+            return VK_FORMAT_BC2_UNORM_BLOCK;
+
+        case IMAGE_FORMAT_DXT5:
+            return VK_FORMAT_BC3_UNORM_BLOCK;
+
+        case IMAGE_FORMAT_ATI1N:
+            return VK_FORMAT_BC4_UNORM_BLOCK;
+
+        case IMAGE_FORMAT_ATI2N:
+            return VK_FORMAT_BC5_UNORM_BLOCK;
+
+        // Depth/Stencil форматы
+        // case IMAGE_FORMAT_D16:
+        //     return VK_FORMAT_D16_UNORM;
+        //
+        // case IMAGE_FORMAT_D24S8:
+        //     return VK_FORMAT_D24_UNORM_S8_UINT;
+        //
+        // case IMAGE_FORMAT_D32F:
+        //     return VK_FORMAT_D32_SFLOAT;
+        //
+        // case IMAGE_FORMAT_D32FS8:
+        //     return VK_FORMAT_D32_SFLOAT_S8_UINT;
+
+        default:
+            return VK_FORMAT_UNDEFINED;
+    }
+
 }
 
 #pragma warning (default:4063)

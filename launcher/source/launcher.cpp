@@ -48,12 +48,10 @@
 #include <steam/steam_api.h>
 #include <vstdlib/iprocessutils.h>
 
-#include "iconfig.h"
+// #include "iconfig.h"
 
 #include <engine_launcher_api.h>
 #include <filesystem_init.h>
-
-#include "vulkansystem/IRenderBackend.h"
 
 #include <materialsystem/imaterialsystem.h>
 
@@ -445,10 +443,9 @@ bool COloproxxAppSystemGroup::Create( )
 	double st = Plat_FloatTime( );
 
 	AppSystemInfo_t appSystems[] = {
-		{ "config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
+		//{ "config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
 		    { "inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
 		     { "materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION },
-		{ "vulkanbackend" DLL_EXT_STRING,	 VULKAN_SYSTEM_INTERFACE_VERSION	 },
 		    { "engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
 		     { "",				   ""				      }
 	};

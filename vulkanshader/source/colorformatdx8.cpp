@@ -66,14 +66,14 @@ static bool TestTextureFormat( D3DFORMAT format, bool bIsRenderTarget,
 										   ( format == ATIFMT_D16 ) || ( format == ATIFMT_D24S8 ) ) )
 	{
 		hr = D3D()->CheckDeviceFormat(
-			g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+			g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
 			D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, format );
 	}
 	else if ( !IsX360() || !bIsRenderTarget )
 	{
 		// See if we can do it!
 		hr = D3D()->CheckDeviceFormat( 
-			g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+			g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
 			nUsage, D3DRTYPE_TEXTURE, format );
 	}
 	else // 360
@@ -387,23 +387,23 @@ void InitializeColorInformation( UINT displayAdapter, D3DDEVTYPE deviceType,
 
 	// Check the depth formats
     HRESULT hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
         D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24S8 );
 	g_bSupportsD24S8 = !FAILED(hr);
 
     hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
         D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24X8 );
 	g_bSupportsD24X8 = !FAILED(hr);
 
     hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
         D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D16 );
 	g_bSupportsD16 = !FAILED(hr);
 
 #if !defined( _X360 )
 	hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
 		D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D24X4S4 );
 	g_bSupportsD24X4S4 = !FAILED(hr);
 #else
@@ -412,7 +412,7 @@ void InitializeColorInformation( UINT displayAdapter, D3DDEVTYPE deviceType,
 
 #if !defined( _X360 )
 	hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat( g_DeviceFormat ),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat( g_DeviceFormat ),
 		D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D15S1 );
 	g_bSupportsD15S1 = !FAILED(hr);
 #else
@@ -427,8 +427,8 @@ void InitializeColorInformation( UINT displayAdapter, D3DDEVTYPE deviceType,
 bool D3DSupportsCompressedTextures()
 {
 	return	(g_D3DColorFormat[IMAGE_FORMAT_DXT1][0][0][0] != D3DFMT_UNKNOWN) &&
-			(g_D3DColorFormat[IMAGE_FORMAT_DXT3][0][0][0] != D3DFMT_UNKNOWN) &&
-			(g_D3DColorFormat[IMAGE_FORMAT_DXT5][0][0][0] != D3DFMT_UNKNOWN);
+		(g_D3DColorFormat[IMAGE_FORMAT_DXT3][0][0][0] != D3DFMT_UNKNOWN) &&
+		(g_D3DColorFormat[IMAGE_FORMAT_DXT5][0][0][0] != D3DFMT_UNKNOWN);
 }
 
 
@@ -437,7 +437,7 @@ bool D3DSupportsCompressedTextures()
 //-----------------------------------------------------------------------------
 ImageFormat FindNearestSupportedFormat( ImageFormat format, bool bIsVertexTexture, bool bIsRenderTarget, bool bFilterableRequired )
 {
-	return ImageLoader::D3DFormatToImageFormat( g_D3DColorFormat[format][bIsVertexTexture][bIsRenderTarget][bFilterableRequired] );
+	return ImageLoader::VKFormatToImageFormat( g_D3DColorFormat[format][bIsVertexTexture][bIsRenderTarget][bFilterableRequired] );
 }
 
 
@@ -448,7 +448,7 @@ bool D3DSupportsDepthTexture(D3DFORMAT format)
 {
 	// See if we can do it!
     HRESULT hr = D3D()->CheckDeviceFormat( 
-		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToD3DFormat(g_DeviceFormat),
+		g_DisplayAdapter, g_DeviceType, ImageLoader::ImageFormatToVKFormat(g_DeviceFormat),
         D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, format);
 
 	return !FAILED(hr);
@@ -460,8 +460,8 @@ bool D3DSupportsDepthTexture(D3DFORMAT format)
 //-----------------------------------------------------------------------------
 static inline bool IsDepthFormatCompatible( int nAdapter, ImageFormat displayFormat, ImageFormat renderTargetFormat, D3DFORMAT depthFormat )
 {
-	D3DFORMAT d3dDisplayFormat = ImageLoader::ImageFormatToD3DFormat( displayFormat );
-	D3DFORMAT d3dRenderTargetFormat = ImageLoader::ImageFormatToD3DFormat( renderTargetFormat );
+	D3DFORMAT d3dDisplayFormat = ImageLoader::ImageFormatToVKFormat( displayFormat );
+	D3DFORMAT d3dRenderTargetFormat = ImageLoader::ImageFormatToVKFormat( renderTargetFormat );
 
 	// Verify that the depth format is compatible.
 	HRESULT hr = D3D()->CheckDepthStencilMatch(	nAdapter, DX8_DEVTYPE,
@@ -560,7 +560,7 @@ static inline bool IsFrameBufferFormatValid( UINT displayAdapter, D3DDEVTYPE dev
 ImageFormat FindNearestSupportedBackBufferFormat( UINT displayAdapter, 
 	  D3DDEVTYPE deviceType, ImageFormat displayFormat, ImageFormat backBufferFormat, bool bIsWindowed )
 {
-	D3DFORMAT d3dDisplayFormat = ImageLoader::ImageFormatToD3DFormat( displayFormat );
+	D3DFORMAT d3dDisplayFormat = ImageLoader::ImageFormatToVKFormat( displayFormat );
 	switch (backBufferFormat)
 	{
 	case IMAGE_FORMAT_RGBA8888:
@@ -665,63 +665,3 @@ ImageFormat FindNearestSupportedBackBufferFormat( UINT displayAdapter,
 
 	return IMAGE_FORMAT_UNKNOWN;
 }
-
-#if defined( _X360 )
-const char *D3DFormatName( D3DFORMAT d3dFormat )
-{
-	if ( IS_D3DFORMAT_SRGB( d3dFormat ) )
-	{
-		// sanitize the format from possible sRGB state for comparison purposes
-		d3dFormat = MAKE_NON_SRGB_FMT( d3dFormat );
-	}
-
-	switch ( d3dFormat )
-	{
-	case D3DFMT_A8R8G8B8:
-		return "D3DFMT_A8R8G8B8";
-	case D3DFMT_LIN_A8R8G8B8:
-		return "D3DFMT_LIN_A8R8G8B8";
-	case D3DFMT_X8R8G8B8:
-		return "D3DFMT_X8R8G8B8";
-	case D3DFMT_LIN_X8R8G8B8:
-		return "D3DFMT_LIN_X8R8G8B8";
-	case D3DFMT_R5G6B5:
-		return "D3DFMT_R5G6B5";
-	case D3DFMT_X1R5G5B5:
-		return "D3DFMT_X1R5G5B5";
-	case D3DFMT_A1R5G5B5:
-		return "D3DFMT_A1R5G5B5";
-	case D3DFMT_A4R4G4B4:
-		return "D3DFMT_A4R4G4B4";
-	case D3DFMT_L8:
-		return "D3DFMT_L8";
-	case D3DFMT_A8L8:
-		return "D3DFMT_A8L8";
-	case D3DFMT_A8:
-		return "D3DFMT_A8";
-	case D3DFMT_DXT1:
-		return "D3DFMT_DXT1";
-	case D3DFMT_DXT3:
-		return "D3DFMT_DXT3";
-	case D3DFMT_DXT5:
-		return "D3DFMT_DXT5";
-	case D3DFMT_V8U8:
-		return "D3DFMT_V8U8";
-	case D3DFMT_Q8W8V8U8:
-		return "D3DFMT_Q8W8V8U8";
-	case D3DFMT_D16:
-		return "D3DFMT_D16";
-	case D3DFMT_D24S8:
-		return "D3DFMT_D24S8";
-	case D3DFMT_D24FS8:
-		return "D3DFMT_D24FS8";
-	case D3DFMT_LIN_D24S8:
-		return "D3DFMT_LIN_D24S8";
-	case D3DFMT_A16B16G16R16:
-		return "D3DFMT_A16B16G16R16";
-	case D3DFMT_LIN_A16B16G16R16:
-		return "D3DFMT_LIN_A16B16G16R16";
-	}
-	return "???";
-}
-#endif

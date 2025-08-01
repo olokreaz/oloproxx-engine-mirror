@@ -52,7 +52,7 @@ private:
 
 };
 
-#if !defined(_PS3)
+
 //-----------------------------------------------------------------------------
 // Purpose: Encapsulates watching a directory for file changes
 //-----------------------------------------------------------------------------
@@ -68,34 +68,19 @@ public:
 	// retrieve any changes
 	bool GetChangedFile( CUtlString *psFile );
 
-#ifdef DBGFLAG_VALIDATE
-	void Validate( CValidator &validator, const char *pchName );
-#endif
 
 private:
 	CUtlLinkedList<CUtlString> m_listChangedFiles;
 	void *m_hFile;
 	void *m_pOverlapped;
 	void *m_pFileInfo;
-#ifdef OSX
-public:
-	struct timespec m_modTime;
-	void AddFileToChangeList( const char *pchFile );
-	CUtlString m_BaseDir;
-private:
-	void *m_WatcherStream;
-#endif
+
 	friend class CDirWatcherFriend;
 
-#ifdef LINUX
-	void AddFileToChangeList( const char *pchFile );
-#endif
-#ifdef WIN32
+
 	// used by callback functions to push a file onto the list
 	void AddFileToChangeList( const char *pchFile );
 	void PostDirWatch();
-#endif
 };
-#endif // _PS3
 
 #endif // FILEIO_H

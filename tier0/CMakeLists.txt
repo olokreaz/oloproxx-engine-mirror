@@ -2,15 +2,6 @@ cmake_minimum_required( VERSION 3.22 )
 project( tier0 )
 
 
-if ( NOT DEFINED TIER0_LIB_TYPE )
-	if ( DEFINED TIIER0_SHARED )
-		set( TIER0_LIB_TYPE "shared" )
-	else ()
-		set( TIER0_LIB_TYPE "static" )
-	endif ()
-endif ()
-
-
 #[[ ============== FIXED_CONTAINERS ============== ]]
 find_package( fixed_string CONFIG REQUIRED )
 find_package( alpaca REQUIRED CONFIG )
@@ -97,13 +88,12 @@ create_target( TARGET_NAME tier0
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier0
                INCLUDE
-               PUBLIC
                PRIVATE ${FASTIO_INCLUDE_DIRS}
                PUBLIC ${REBIND_INCLUDE_DIRS} ${CONSTEXPR_INCLUDE_DIRS}
                LIBS ws2_32
                PUBLIC
                DEFINES
-               PUBLIC
+               PUBLIC  VPROF_ENABLED
                )
 
 target_sources( tier0 PRIVATE

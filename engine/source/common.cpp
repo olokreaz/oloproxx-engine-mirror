@@ -97,9 +97,7 @@ COM_ExplainDisconnection
 */
 void COM_ExplainDisconnection( bool bPrint, const char *fmt, ... )
 {
-#ifdef _X360
-	g_pMatchmaking->SessionNotification( SESSION_NOTIFY_LOST_SERVER );
-#else
+
 	va_list argptr;
 	char	string[ 1024 ];
 
@@ -107,12 +105,11 @@ void COM_ExplainDisconnection( bool bPrint, const char *fmt, ... )
 	Q_vsnprintf( string, sizeof( string ), fmt, argptr );
 	va_end( argptr );
 
-	Q_strncpy( gszDisconnectReason, string, 256 );
-	gfExtendedError = true;
-#endif
+	Q_strncpy( g_szDisconnectReason, string, 256 );
+	g_bExtendedError = true;
 
 	if ( bPrint ) {
-		if ( gszDisconnectReason[ 0 ] == '#' ) {
+		if ( g_szDisconnectReason[ 0 ] == '#' ) {
 			wchar_t	       formatStr[ 256 ];
 			const wchar_t *wpchReason = /*g_pVGuiLocalize ? g_pVGuiLocalize->Find( gszDisconnectReason ) :*/ NULL;
 			if ( wpchReason ) {
@@ -121,9 +118,9 @@ void COM_ExplainDisconnection( bool bPrint, const char *fmt, ... )
 				char conStr[ 256 ];
 				// g_pVGuiLocalize->ConvertUnicodeToANSI( formatStr, conStr, sizeof( conStr ) );
 				ConMsg( "%s\n", conStr );
-			} else ConMsg( "%s\n", gszDisconnectReason );
+			} else ConMsg( "%s\n", g_szDisconnectReason );
 		} else {
-			ConMsg( "%s\n", gszDisconnectReason );
+			ConMsg( "%s\n", g_szDisconnectReason );
 		}
 	}
 }

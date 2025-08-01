@@ -5,7 +5,7 @@
 // $NoKeywords: $
 //
 //=============================================================================//
-#define DISABLE_PROTECTED_THINGS
+
 #include "shaderdevicebase.h"
 
 #include "PMELib.h"
@@ -22,11 +22,8 @@
 #include "tier2/tier2.h"
 #include "winutils.h"
 
-#include <vulkan/vulkan_core.h>
-
-#ifdef _X360
-#include "xbox/xbox_win32stubs.h"
-#endif
+#include <vulkan/vulkan.h>
+#include <vulkan/vk_enum_string_helper.h>
 
 //-----------------------------------------------------------------------------
 // Globals
@@ -85,7 +82,7 @@ static void InitShaderAPICVars( )
 //-----------------------------------------------------------------------------
 CShaderDeviceMgrBase::CShaderDeviceMgrBase()
 {
-	m_pDXSupport = NULL;
+	m_pVKSupport = NULL;
 }
 
 CShaderDeviceMgrBase::~CShaderDeviceMgrBase()
@@ -161,10 +158,10 @@ void CShaderDeviceMgrBase::Disconnect()
 	ConVar_Unregister();
 	DisconnectTier1Libraries();
 
-	if ( m_pDXSupport )
+	if ( m_pVKSupport )
 	{
-		m_pDXSupport->deleteThis();
-		m_pDXSupport = NULL;
+		m_pVKSupport->deleteThis();
+		m_pVKSupport = NULL;
 	}
 }
 
@@ -187,8 +184,8 @@ void *CShaderDeviceMgrBase::QueryInterface( const char *pInterfaceName )
 //-----------------------------------------------------------------------------
 const HardwareCaps_t& CShaderDeviceMgrBase::GetHardwareCaps( int nAdapter ) const
 {
-	Assert( ( nAdapter >= 0 ) && ( nAdapter < GetAdapterCount() ) );
-	return m_Adapters[nAdapter].m_ActualCaps;
+	Assert( ( nAdapter >= 0 ) && ( nAdapter < GetPhysicalDevicesCount() ) );
+	return m_physicalDevices[nAdapter].m_ActualCaps;
 }
 
 
@@ -267,13 +264,13 @@ static void AddKey( KeyValues *pDest, KeyValues *pSrc )
 //-----------------------------------------------------------------------------
 // Finds if we have a dxlevel-specific config in the support keyvalues
 //-----------------------------------------------------------------------------
-KeyValues *CShaderDeviceMgrBase::FindDXLevelSpecificConfig( KeyValues *pKeyValues, int nDxLevel )
+KeyValues *CShaderDeviceMgrBase::FindVKVersionSpecificConfig( KeyValues *pKeyValues, int nVkVersion )
 {
 	KeyValues *pGroup = pKeyValues->GetFirstSubKey();
 	for( pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
-		int nFoundDxLevel = pGroup->GetInt( "name", 0 );
-		if( nFoundDxLevel == nDxLevel )
+		int nFoundVkVersion = pGroup->GetInt( "name", 0 );
+		if( nFoundVkVersion == nVkVersion )
 			return pGroup;
 	}
 
@@ -283,20 +280,15 @@ KeyValues *CShaderDeviceMgrBase::FindDXLevelSpecificConfig( KeyValues *pKeyValue
 //-----------------------------------------------------------------------------
 // Finds if we have a dxlevel and vendor-specific config in the support keyvalues
 //-----------------------------------------------------------------------------
-KeyValues *CShaderDeviceMgrBase::FindDXLevelAndVendorSpecificConfig( KeyValues *pKeyValues, int nDxLevel, int nVendorID )
+KeyValues *CShaderDeviceMgrBase::FindVKVersionAndVendorSpecificConfig( KeyValues *pKeyValues, int nVkVersion, int nVendorID )
 {
-	if ( IsX360() )
-	{
-		// 360 unique dxlevel implies hw config, vendor variance not applicable
-		return NULL;
-	}
 
 	KeyValues *pGroup = pKeyValues->GetFirstSubKey();
 	for( pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
-		int nFoundDxLevel = pGroup->GetInt( "name", 0 );
+		int nFoundVkVersion = pGroup->GetInt( "name", 0 );
 		int nFoundVendorID = ReadHexValue( pGroup, "VendorID" );
-		if( nFoundDxLevel == nDxLevel && nFoundVendorID == nVendorID )
+		if( nFoundVkVersion == nVkVersion && nFoundVendorID == nVendorID )
 			return pGroup;
 	}
 
@@ -308,12 +300,6 @@ KeyValues *CShaderDeviceMgrBase::FindDXLevelAndVendorSpecificConfig( KeyValues *
 //-----------------------------------------------------------------------------
 KeyValues *CShaderDeviceMgrBase::FindCPUSpecificConfig( KeyValues *pKeyValues, int nCPUMhz, bool bAMD )
 {
-	if ( IsX360() )
-	{
-		// 360 unique dxlevel implies hw config, cpu variance not applicable
-		return NULL;
-	}
-
 	for( KeyValues *pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
 		const char *pName = pGroup->GetString( "name", NULL );
@@ -341,12 +327,6 @@ KeyValues *CShaderDeviceMgrBase::FindCPUSpecificConfig( KeyValues *pKeyValues, i
 //-----------------------------------------------------------------------------
 KeyValues *CShaderDeviceMgrBase::FindCardSpecificConfig( KeyValues *pKeyValues, int nVendorId, int nDeviceId )
 {
-	if ( IsX360() )
-	{
-		// 360 unique dxlevel implies hw config, vendor variance not applicable
-		return NULL;
-	}
-
 	KeyValues *pGroup = pKeyValues->GetFirstSubKey();
 	for( pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
@@ -366,11 +346,6 @@ KeyValues *CShaderDeviceMgrBase::FindCardSpecificConfig( KeyValues *pKeyValues, 
 //-----------------------------------------------------------------------------
 KeyValues *CShaderDeviceMgrBase::FindMemorySpecificConfig( KeyValues *pKeyValues, int nSystemRamMB )
 {
-	if ( IsX360() )
-	{
-		// 360 unique dxlevel implies hw config, memory variance not applicable
-		return NULL;
-	}
 
 	for( KeyValues *pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
@@ -394,11 +369,6 @@ KeyValues *CShaderDeviceMgrBase::FindMemorySpecificConfig( KeyValues *pKeyValues
 //-----------------------------------------------------------------------------
 KeyValues *CShaderDeviceMgrBase::FindVidMemSpecificConfig( KeyValues *pKeyValues, int nVideoRamMB )
 {	
-	if ( IsX360() )
-	{
-		// 360 unique dxlevel implies hw config, vidmem variance not applicable
-		return NULL;
-	}
 
 	for( KeyValues *pGroup = pKeyValues->GetFirstSubKey(); pGroup; pGroup = pGroup->GetNextKey() )
 	{
@@ -511,22 +481,17 @@ static void OverrideKeyValues( KeyValues *pDst, KeyValues *pSrc )
 	//	}
 }
 
-KeyValues *CShaderDeviceMgrBase::ReadDXSupportKeyValues()
+KeyValues *CShaderDeviceMgrBase::ReadVKSupportKeyValues()
 {
-	if ( CommandLine()->CheckParm( "-ignoredxsupportcfg" ) )
+	if ( CommandLine()->CheckParm( "-ignorevksupportcfg" ) )
 		return NULL;
 
-	if ( m_pDXSupport )
-		return m_pDXSupport;
+	if ( m_pVKSupport )
+		return m_pVKSupport;
 
-	KeyValues *pCfg = new KeyValues( "dxsupport" );
+	KeyValues *pCfg = new KeyValues( "vksupport" );
 
 	const char *pPathID = "EXECUTABLE_PATH";
-	if ( IsX360() && g_pFullFileSystem->GetDVDMode() == DVDMODE_STRICT )
-	{
-		// 360 dvd optimzation, expect it inside the platform zip
-		pPathID = "PLATFORM";
-	}
 
 	// First try to read a game-specific config, if it exists
 	if ( !pCfg->LoadFromFile( g_pFullFileSystem, SUPPORT_CFG_FILE, pPathID ) )
@@ -539,7 +504,7 @@ KeyValues *CShaderDeviceMgrBase::ReadDXSupportKeyValues()
 	if ( g_pFullFileSystem->GetSearchPath( "GAME", false, pTempPath, sizeof(pTempPath) ) > 1 )
 	{
 		// Is there a mod-specific override file?
-		KeyValues *pOverride = new KeyValues( "dxsupport_override" );
+		KeyValues *pOverride = new KeyValues( "vksupport_override" );
 		if ( pOverride->LoadFromFile( g_pFullFileSystem, SUPPORT_CFG_OVERRIDE_FILE, "GAME" ) )
 		{
 			OverrideKeyValues( pCfg, pOverride );
@@ -548,7 +513,7 @@ KeyValues *CShaderDeviceMgrBase::ReadDXSupportKeyValues()
 		pOverride->deleteThis();
 	}
 
-	m_pDXSupport = pCfg;
+	m_pVKSupport = pCfg;
 	return pCfg;
 }
 
@@ -557,10 +522,10 @@ KeyValues *CShaderDeviceMgrBase::ReadDXSupportKeyValues()
 //-----------------------------------------------------------------------------
 // Returns the max dx support level achievable with this board
 //-----------------------------------------------------------------------------
-void CShaderDeviceMgrBase::ReadDXSupportLevels( HardwareCaps_t &caps )
+void CShaderDeviceMgrBase::ReadVKSupportVersion( HardwareCaps_t &caps )
 {
 	// See if the file tells us otherwise
-	KeyValues *pCfg = ReadDXSupportKeyValues();
+	KeyValues *pCfg = ReadVKSupportKeyValues();
 	if ( !pCfg )
 		return;
 
@@ -572,7 +537,7 @@ void CShaderDeviceMgrBase::ReadDXSupportLevels( HardwareCaps_t &caps )
 		ReadInt( pDeviceKeyValues, "MaxVKversion", 0, &nMaxVKSupportVersion );
 		if ( nMaxVKSupportVersion != 0 )
 		{
-			caps.m_nMaxDXSupportLevel = nMaxVKSupportVersion;
+			caps.m_nMaxVKSupportVersion = nMaxVKSupportVersion;
 		}
 
 		// Next, set the preferred dx level
@@ -581,7 +546,7 @@ void CShaderDeviceMgrBase::ReadDXSupportLevels( HardwareCaps_t &caps )
 		if ( nVKSupportVersion != 0 )
 			caps.m_nVKSupportVersion = nVKSupportVersion;
 		else
-			caps.m_nVKSupportVersion = caps.m_nMaxDXSupportLevel;
+			caps.m_nVKSupportVersion = caps.m_nMaxVKSupportVersion;
 	}
 }
 
@@ -617,14 +582,14 @@ void CShaderDeviceMgrBase::LoadHardwareCaps( KeyValues *pGroup, HardwareCaps_t &
 //-----------------------------------------------------------------------------
 void CShaderDeviceMgrBase::ReadHardwareCaps( HardwareCaps_t &caps, int nDxLevel )
 {
-	KeyValues *pCfg = ReadDXSupportKeyValues();
+	KeyValues *pCfg = ReadVKSupportKeyValues();
 	if ( !pCfg )
 		return;
 
 	// Next, read the hardware caps for that dx support level.
-	KeyValues *pDxLevelKeyValues = FindDXLevelSpecificConfig( pCfg, nDxLevel );
+	KeyValues *pDxLevelKeyValues = FindVKVersionSpecificConfig( pCfg, nDxLevel );
 	// Look for a vendor specific line for a given dxlevel.
-	KeyValues *pDXLevelAndVendorKeyValue = FindDXLevelAndVendorSpecificConfig( pCfg, nDxLevel, caps.m_VendorID );
+	KeyValues *pDXLevelAndVendorKeyValue = FindVKVersionAndVendorSpecificConfig( pCfg, nDxLevel, caps.m_VendorID );
 	// Finally, override the hardware caps based on the specific card
 	KeyValues *pCardKeyValues = FindCardSpecificConfig( pCfg, caps.m_VendorID, caps.m_DeviceID );
 
@@ -687,27 +652,27 @@ static unsigned long GetRam()
 //-----------------------------------------------------------------------------
 // Gets the recommended configuration associated with a particular dx level
 //-----------------------------------------------------------------------------
-bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, int nVendorID, int nDeviceID, KeyValues *pConfiguration ) 
+bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nVkVersion, int nVendorID, int nDeviceID, KeyValues *pConfiguration ) 
 {
 	LOCK_SHADERAPI();
 
 	const HardwareCaps_t& caps = GetHardwareCaps( nAdapter );
-	if ( nDXLevel == 0 )
+	if ( nVkVersion == 0 )
 	{ 
-		nDXLevel = caps.m_nVKSupportVersion;
+		nVkVersion = caps.m_nVKSupportVersion;
 	}
-	nDXLevel = GetClosestActualDXLevel( nDXLevel );
-	if ( nDXLevel > caps.m_nMaxDXSupportLevel )
+	nVkVersion = GetActualVkVersion( );
+	if ( nVkVersion > caps.m_nMaxVKSupportVersion )
 		return false;
 
-	KeyValues *pCfg = ReadDXSupportKeyValues();
+	KeyValues *pCfg = ReadVKSupportKeyValues();
 	if ( !pCfg )
 		return true;
 
 	// Look for a dxlevel specific line
-	KeyValues *pDxLevelKeyValues = FindDXLevelSpecificConfig( pCfg, nDXLevel );
+	KeyValues *pDxLevelKeyValues = FindVKVersionSpecificConfig( pCfg, nVkVersion );
 	// Look for a vendor specific line for a given dxlevel.
-	KeyValues *pDXLevelAndVendorKeyValue = FindDXLevelAndVendorSpecificConfig( pCfg, nDXLevel, nVendorID );
+	KeyValues *pDXLevelAndVendorKeyValue = FindVKVersionAndVendorSpecificConfig( pCfg, nVkVersion, nVendorID );
 	// Next, override with device-specific overrides
 	KeyValues *pCardKeyValues = FindCardSpecificConfig( pCfg, nVendorID, nDeviceID );
 
@@ -762,7 +727,7 @@ bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nD
 		KeyValues *pMatPicmipKeyValue = pVidMemKeyValues->FindKey( "ConVar.mat_picmip", false );
 
 		// FIXME: Man, is this brutal. If it wasn't 1 day till orange box ship, I'd do something in dxsupport maybe
-		if ( pMatPicmipKeyValue && ( ( nDXLevel == caps.m_nMaxDXSupportLevel ) || ( vidMemMB < 100 ) ) )
+		if ( pMatPicmipKeyValue && ( ( nVkVersion == caps.m_nMaxVKSupportVersion ) || ( vidMemMB < 100 ) ) )
 		{
 			KeyValues *pConfigMatPicMip = pConfiguration->FindKey( "ConVar.mat_picmip", false );
 			int newPicMip = pMatPicmipKeyValue->GetInt();
@@ -772,9 +737,9 @@ bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nD
 	}
 
 	// Hack to slam the mat_dxlevel ConVar to match the requested dxlevel
-	pConfiguration->SetInt( "ConVar.mat_dxlevel", nDXLevel );
+	pConfiguration->SetInt( "ConVar.mat_dxlevel", nVkVersion );
 
-	if ( CommandLine()->FindParm( "-debugdxsupport" ) )
+	if ( CommandLine()->FindParm( "-debugvksupport" ) )
 	{
 		CUtlBuffer tmpBuf;
 		pConfiguration->RecursiveSaveToFile( tmpBuf, 0 );
@@ -790,7 +755,7 @@ bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nD
 //-----------------------------------------------------------------------------
 bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, KeyValues *pCongifuration )
 {
-	Assert( nAdapter >= 0 && nAdapter <= GetAdapterCount() );
+	Assert( nAdapter >= 0 && nAdapter <= GetPhysicalDevicesCount() );
 	MaterialAdapterInfo_t info;
 	GetAdapterInfo( nAdapter, info );
 	return GetRecommendedConfigurationInfo( nAdapter, nDXLevel, info.m_VendorID, info.m_DeviceID, pCongifuration );
@@ -800,11 +765,13 @@ bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nD
 //-----------------------------------------------------------------------------
 // Returns only valid dx levels
 //-----------------------------------------------------------------------------
-int CShaderDeviceMgrBase::GetClosestActualDXLevel( int nDxLevel ) const
+uint32 CShaderDeviceMgrBase::GetActualVkVersion( ) const
 {
-	return VK_API_VERSION_1_4;
+	static uint32 version = 0;
+	if (version == 0)
+		ErrorIfNot( auto err = vkEnumerateInstanceVersion(  &version ); err == VK_SUCCESS, ( "vkEnumerateInstanceVersion(&version) = %s", string_VkResult( err )) );
+	return version;
 }
-
 
 //-----------------------------------------------------------------------------
 // Mode change callback
@@ -826,9 +793,7 @@ void CShaderDeviceMgrBase::InvokeModeChangeCallbacks()
 {
 	int nCount = m_ModeChangeCallbacks.Count();
 	for ( int i = 0; i < nCount; ++i )
-	{
 		m_ModeChangeCallbacks[i]();
-	}
 }
 
 
@@ -838,15 +803,7 @@ void CShaderDeviceMgrBase::InvokeModeChangeCallbacks()
 void* CShaderDeviceMgrBase::ShaderInterfaceFactory( const char *pInterfaceName, int *pReturnCode )
 {
 	if ( pReturnCode )
-	{
 		*pReturnCode = IFACE_OK;
-	}
-	if ( !Q_stricmp( pInterfaceName, SHADER_DEVICE_INTERFACE_VERSION ) )
-		return static_cast< IShaderDevice* >( g_pShaderDevice );
-	if ( !Q_stricmp( pInterfaceName, SHADERAPI_INTERFACE_VERSION ) )
-		return static_cast< IShaderAPI* >( g_pShaderAPI );
-	if ( !Q_stricmp( pInterfaceName, SHADERSHADOW_INTERFACE_VERSION ) )
-		return static_cast< IShaderShadow* >( g_pShaderShadow );
 
 	switch (Q_hash( pInterfaceName ))
 	{
@@ -854,14 +811,13 @@ void* CShaderDeviceMgrBase::ShaderInterfaceFactory( const char *pInterfaceName, 
 			return static_cast< IShaderDevice* >( g_pShaderDevice );
 		case Q_hash(SHADERAPI_INTERFACE_VERSION):
 			return static_cast< IShaderAPI* >( g_pShaderAPI );
-		case Q_hash(SHADERSHADOW_INTERFACE_VERSION):
-			return static_cast< IShaderShadow* >( g_pShaderShadow );
+		case Q_hash( SHADERSHADOW_INTERFACE_VERSION ):
+			return static_cast< IShaderShadow * >( g_pShaderShadow );
 	}
 
 	if ( pReturnCode )
-	{
 		*pReturnCode = IFACE_FAILED;
-	}
+
 	return NULL;
 }
 
@@ -881,7 +837,6 @@ CShaderDeviceBase::CShaderDeviceBase()
 	m_bInitialized = false;
 	m_nAdapter = -1;
 	m_hWnd = NULL;
-	m_hWndCookie = NULL;
 	m_dwThreadId = ThreadGetCurrentId();
 }
 
@@ -929,50 +884,6 @@ bool CShaderDeviceBase::IsAAEnabled() const
 //-----------------------------------------------------------------------------
 #define MATERIAL_SYSTEM_WINDOW_ID		0xFEEDDEAD
 
-#ifdef USE_ACTUAL_DX
-static VD3DHWND GetTopmostParentWindow( VD3DHWND hWnd )
-{
-	// Find the parent window...
-	VD3DHWND hParent = GetParent( hWnd );
-	while ( hParent )
-	{
-		hWnd = hParent;
-		hParent = GetParent( hWnd );
-	}
-
-	return hWnd;
-}
-
-static BOOL CALLBACK EnumChildWindowsProc( VD3DHWND hWnd, LPARAM lParam )
-{
-	int windowId = GetWindowLongPtr( hWnd, GWLP_USERDATA );
-	if (windowId == MATERIAL_SYSTEM_WINDOW_ID)
-	{
-		COPYDATASTRUCT copyData;
-		copyData.dwData = lParam;
-		copyData.cbData = 0;
-		copyData.lpData = 0;
-
-		SendMessage(hWnd, WM_COPYDATA, 0, (LPARAM)&copyData);
-	}
-	return TRUE;
-}
-
-static BOOL CALLBACK EnumWindowsProc( VD3DHWND hWnd, LPARAM lParam )
-{
-	EnumChildWindows( hWnd, EnumChildWindowsProc, lParam );
-	return TRUE;
-}
-
-static BOOL CALLBACK EnumWindowsProcNotThis( VD3DHWND hWnd, LPARAM lParam )
-{
-	if ( g_pShaderDevice && ( GetTopmostParentWindow( (VD3DHWND)g_pShaderDevice->GetIPCHWnd() ) == hWnd ) )
-		return TRUE;
-
-	EnumChildWindows( hWnd, EnumChildWindowsProc, lParam );
-	return TRUE;
-}
-#endif
 
 //-----------------------------------------------------------------------------
 // Adds a hook to let us know when other instances are setting the mode
@@ -984,98 +895,18 @@ static BOOL CALLBACK EnumWindowsProcNotThis( VD3DHWND hWnd, LPARAM lParam )
 #define WINDOW_PROC FARPROC
 #endif
 
-#ifdef USE_ACTUAL_DX
-static LRESULT CALLBACK ShaderDX8WndProc(VD3DHWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam )
-{
-#if !defined( _X360 )
-	// FIXME: Should these IPC messages tell when an app has focus or not?
-	// If so, we'd want to totally disable the shader api layer when an app
-	// doesn't have focus.
-
-	// Look for the special IPC message that tells us we're trying to set
-	// the mode....
-	switch(msg)
-	{
-	case WM_COPYDATA:
-		{
-			if ( !g_pShaderDevice )
-				break;
-
-			COPYDATASTRUCT* pData = (COPYDATASTRUCT*)lParam;
-
-			// that number is our magic cookie number
-			if ( pData->dwData == CShaderDeviceBase::RELEASE_MESSAGE )
-			{
-				g_pShaderDevice->OtherAppInitializing(true);
-			}
-			else if ( pData->dwData == CShaderDeviceBase::REACQUIRE_MESSAGE )  
-			{
-				g_pShaderDevice->OtherAppInitializing(false);
-			}
-			else if ( pData->dwData == CShaderDeviceBase::EVICT_MESSAGE )  
-			{
-				g_pShaderDevice->EvictManagedResourcesInternal( );
-			}
-		}
-		break;
-	}
-
-	return DefWindowProc( hWnd, msg, wParam, lParam );
-#endif
-}
-#endif
-
 
 //-----------------------------------------------------------------------------
 // Install, remove ability to talk to other shaderapi apps
 //-----------------------------------------------------------------------------
 void CShaderDeviceBase::InstallWindowHook( void* hWnd )
 {
-	Assert( m_hWndCookie == NULL );
-#ifdef USE_ACTUAL_DX
-#if !defined( _X360 )
-	VD3DHWND hParent = GetTopmostParentWindow( (VD3DHWND)hWnd );
 
-	// Attach a child window to the parent; we're gonna store special info there
-	// We can't use the USERDATA, cause other apps may want to use this.
-	HINSTANCE hInst = (HINSTANCE)GetWindowLongPtr( hParent, GWLP_HINSTANCE );
-	WNDCLASS		wc;
-	memset( &wc, 0, sizeof( wc ) );
-	wc.style         = CS_NOCLOSE | CS_PARENTDC;
-	wc.lpfnWndProc   = ShaderDX8WndProc;
-	wc.hInstance     = hInst;
-	wc.lpszClassName = "shaderdx8";
-
-	// In case an old one is sitting around still...
-	UnregisterClass( "shaderdx8", hInst );
-
-	RegisterClass( &wc );
-
-	// Create the window
-	m_hWndCookie = CreateWindow( "shaderdx8", "shaderdx8", WS_CHILD, 
-		0, 0, 0, 0, hParent, NULL, hInst, NULL );
-
-	// Marks it as a material system window
-	SetWindowLongPtr( (VD3DHWND)m_hWndCookie, GWLP_USERDATA, MATERIAL_SYSTEM_WINDOW_ID );
-#endif
-#endif
 }
 
 void CShaderDeviceBase::RemoveWindowHook( void* hWnd )
 {
-#ifdef USE_ACTUAL_DX
-#if !defined( _X360 )
-	if ( m_hWndCookie )
-	{
-		DestroyWindow( (VD3DHWND)m_hWndCookie ); 
-		m_hWndCookie = 0;
-	}
 
-	VD3DHWND hParent = GetTopmostParentWindow( (VD3DHWND)hWnd );
-	HINSTANCE hInst = (HINSTANCE)GetWindowLongPtr( hParent, GWLP_HINSTANCE );
-	UnregisterClass( "shaderdx8", hInst );
-#endif
-#endif
 }
 
 
@@ -1084,20 +915,7 @@ void CShaderDeviceBase::RemoveWindowHook( void* hWnd )
 //-----------------------------------------------------------------------------
 void CShaderDeviceBase::SendIPCMessage( IPCMessage_t msg )
 {
-#ifdef USE_ACTUAL_DX
-#if !defined( _X360 )
-	// Gotta send this to all windows, since we don't know which ones
-	// are material system apps...
-	if ( msg != EVICT_MESSAGE )
-	{
-		EnumWindows( EnumWindowsProc, (DWORD)msg );
-	}
-	else
-	{
-		EnumWindows( EnumWindowsProcNotThis, (DWORD)msg );
-	}
-#endif
-#endif
+
 }
 
 
@@ -1173,7 +991,6 @@ void CShaderDeviceBase::SetView( void* hWnd )
 	g_pShaderAPI->GetViewports( &viewport, 1 );
 
 	// Get the window (*not* client) rect of the view window
-	m_ViewHWnd = hWnd;
 	GetWindowSize( m_nWindowWidth, m_nWindowHeight );
 
 	// Reset the viewport (takes into account the view rect)
@@ -1193,7 +1010,7 @@ void CShaderDeviceBase::GetWindowSize( int& nWidth, int& nHeight ) const
 	{
 		// NOTE: Use the 'current view' (which may be the same as the main window) 
 		RECT rect;
-		GetClientRect( ( HWND )m_ViewHWnd, &rect );
+		GetClientRect( ( HWND )m_hWnd, &rect );
 		nWidth = rect.right - rect.left;
 		nHeight = rect.bottom - rect.top;
 	}

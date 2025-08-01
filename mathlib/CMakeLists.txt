@@ -42,7 +42,7 @@ create_target( TARGET_NAME mathlib
                SOURCE ${SOURCE}
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/mathlib ${PUBLIC_DIR}/tier0
-               DEFINES PUBLIC
+               DEFINES PUBLIC GLM_FORCE_SWIZZLE
                LIBS tier0 tier1
                PUBLIC glm::glm-header-only
                )

@@ -2,14 +2,7 @@ cmake_minimum_required( VERSION 3.22 )
 project( tier1 )
 
 
-if ( NOT DEFINED TIER1_LIB_TYPE )
-	if ( DEFINED TIIER0_SHARED )
-		set( TIER1_LIB_TYPE "shared" )
-	else ()
-		set( TIER1_LIB_TYPE "static" )
-	endif ()
-endif ()
-
+find_package(simdutf CONFIG REQUIRED)
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
@@ -70,7 +63,7 @@ create_target( TARGET_NAME tier1
                SOURCE ${SOURCE} ${BASE_DIR}/utils/lzma/C/LzmaDec.c
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier1 ${PUBLIC_DIR}/tier0
-               LIBS tier0 RPCRT4
+               LIBS tier0 RPCRT4 simdutf::simdutf
                DEFINES PUBLIC UTLMEMORY_TRACK
                )
 

@@ -6,7 +6,7 @@ find_package( Stb REQUIRED )
 
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
-                     ${PUBLIC_DIR}/engine
+                     ${PUBLIC_DIR}/bitmap
                      ###########################
                      float_bm4
                      ImageByteSwap
@@ -25,11 +25,11 @@ set_src_and_include( SOURCE
                      )
 
 create_target( TARGET_NAME bitmap
-               TARGET_TYPE "dll"
+               TARGET_TYPE "lib"
                NAME bitmap
                VERSION 1 0 0
-               SOURCE ${SOURCE}
-               INCLUDE_PUBLIC ${PUBLIC_DIR}
+               SOURCE ${SOURCE} ./source/imageformat.cpp
+               INCLUDE_PUBLIC ${PUBLIC_DIR}/
                INCLUDE_PRIVATE
                #[[          ]] ${Stb_INCLUDE_DIR}
                #[[          ]] ${PUBLIC_DIR}/tier0

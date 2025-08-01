@@ -21,7 +21,7 @@
 typedef int32 *DWORD_PTR;
 #endif
 
-#include "ATI_Compress.h"
+// #include "ATI_Compress.h"
 #include "bitmap/float_bm.h"
 
 #define STB_DXT_IMPLEMENTATION
@@ -672,10 +672,10 @@ namespace ImageLoader {
 	static DWORD GetDXTCEncodeType( ImageFormat imageFormat )
 	{
 		switch ( imageFormat ) {
-			case IMAGE_FORMAT_DXT1:		    return S3TC_ENCODE_RGB_FULL;
-			case IMAGE_FORMAT_DXT1_ONEBITALPHA: return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_RGB_ALPHA_COMPARE;
-			case IMAGE_FORMAT_DXT3:		    return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_ALPHA_EXPLICIT;
-			case IMAGE_FORMAT_DXT5:		    return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_ALPHA_INTERPOLATED;
+			// case IMAGE_FORMAT_DXT1:		    return S3TC_ENCODE_RGB_FULL;
+			// case IMAGE_FORMAT_DXT1_ONEBITALPHA: return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_RGB_ALPHA_COMPARE;
+			// case IMAGE_FORMAT_DXT3:		    return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_ALPHA_EXPLICIT;
+			// case IMAGE_FORMAT_DXT5:		    return S3TC_ENCODE_RGB_FULL | S3TC_ENCODE_ALPHA_INTERPOLATED;
 			default:			    return 0;
 		}
 	}

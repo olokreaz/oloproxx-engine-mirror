@@ -11,7 +11,6 @@
 
 #include "shaderapibase.h"
 #include "shaderapi/ishadershadow.h"
-#include "locald3dtypes.h"
 
 //-----------------------------------------------------------------------------
 // Vendor-specific defines
@@ -34,8 +33,8 @@ class IMaterialInternal;
 //-----------------------------------------------------------------------------
 struct BufferedState_t
 {
-	D3DXMATRIX m_Transform[3];
-	D3DVIEWPORT9 m_Viewport;
+	void* m_Transform[3];
+	void* m_Viewport;
 	int m_BoundTexture[16];
 	void *m_VertexShader;
 	void *m_PixelShader;
@@ -62,7 +61,7 @@ public:
 	virtual void GetBufferedState( BufferedState_t &state ) = 0;
 
 	// Gets the current backface cull state....
-	virtual D3DCULL GetCullMode() const = 0;
+	virtual void* GetCullMode() const = 0;
 
 	// Measures fill rate
 	virtual void ComputeFillRate() = 0;

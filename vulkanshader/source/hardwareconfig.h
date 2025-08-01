@@ -93,7 +93,7 @@ struct HardwareCaps_t : public MaterialAdapterInfo_t
 	int  m_MaxNumLights;
 	int  m_MaxBlendMatrices;
 	int  m_MaxBlendMatrixIndices;
-	int	 m_MaxVertexShaderBlendMatrices;
+	int m_MaxVertexShaderBlendMatrices;
 	int  m_MaxUserClipPlanes;
 	HDRType_t m_HDRType;
 	char m_pShaderDLL[32];
@@ -104,7 +104,7 @@ struct HardwareCaps_t : public MaterialAdapterInfo_t
 	unsigned long m_AlphaToCoverageState;					// State to ping to toggle Alpha To Coverage              (vendor-dependent)
 	unsigned long m_AlphaToCoverageEnableValue;				// Value to set above state to turn on Alpha To Coverage  (vendor-dependent)
 	unsigned long m_AlphaToCoverageDisableValue;			// Value to set above state to turn off Alpha To Coverage (vendor-dependent)
-	int	 m_nMaxViewports;
+	int m_nMaxViewports;
 	float m_flMinGammaControlPoint;
 	float m_flMaxGammaControlPoint;
 	int m_nGammaControlPointCount;
@@ -267,7 +267,7 @@ public:
 
 protected:
 	// Gets the recommended configuration associated with a particular dx level
-	void ForceCapsToDXLevel( HardwareCaps_t *pCaps, int nDxLevel, const HardwareCaps_t &actualCaps );
+	void ForceCapsToVkVersion( HardwareCaps_t *pCaps, int nVkVersion, const HardwareCaps_t &actualCaps );
 
 	// Members related to capabilities
 	HardwareCaps_t m_ActualCaps;

@@ -397,8 +397,8 @@ namespace ImageLoader {
 	// convert back and forth from D3D format to ImageFormat, regardless of
 	// whether it's supported or not
 	//-----------------------------------------------------------------------------
-	ImageFormat D3DFormatToImageFormat( D3DFORMAT format );
-	D3DFORMAT   ImageFormatToD3DFormat( ImageFormat format );
+	ImageFormat VKFormatToImageFormat( unsigned /*VkFlags*/ format );
+	unsigned   ImageFormatToVKFormat( ImageFormat format );
 
 	// Flags for ResampleRGBA8888
 	enum
@@ -503,7 +503,7 @@ namespace ImageLoader {
 	//-----------------------------------------------------------------------------
 	inline int SizeInBytes( ImageFormat fmt )
 	{
-		// return ImageFormatInfo(fmt).m_NumBytes;
+		return 0; // ImageFormatInfo(fmt).m_NumBytes;
 	}
 
 	//-----------------------------------------------------------------------------

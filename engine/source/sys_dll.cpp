@@ -6,23 +6,10 @@
 //
 //=============================================================================//
 
-#if defined( _WIN32 ) && !defined( _X360 )
-	#include "winlite.h"
-#elif defined( OSX )
-	#include <Carbon/Carbon.h>
-	#include <sys/sysctl.h>
-#elif defined( PLATFORM_BSD )
-	#include <sys/sysctl.h>
-	#include <sys/types.h>
-	#define HW_MEMSIZE HW_PHYSMEM
-#endif
-#if defined( LINUX )
-	#include <fcntl.h>
-	#include <unistd.h>
-#endif
+#include "winlite.h"
 
 #include "crtmemdebug.h"
-#include "errno.h"
+#include "cerrno"
 #include "filesystem_engine.h"
 #include "host.h"
 #include "host_cmd.h"
@@ -34,9 +21,7 @@
 #include "sys_dll.h"
 #include "tier0/icommandline.h"
 #include "tier0/vcrmode.h"
-#if defined( REPLAY_ENABLED )
-	#include "replay/ireplaysystem.h"
-#endif
+
 #include "cdll_engine_int.h"
 #include "cl_steamauth.h"
 #include "dt_send.h"
@@ -423,9 +408,9 @@ modinfo_t gmodinfo;
 HWND *pmainwindow = NULL;
 #endif
 
-char		  gszDisconnectReason[ 256 ];
+char		  g_szDisconnectReason[ 256 ];
 char		  gszExtendedDisconnectReason[ 256 ];
-bool		  gfExtendedError      = false;
+bool		  g_bExtendedError      = false;
 uint8		  g_eSteamLoginFailure = 0;
 bool		  g_bV3SteamInterface  = false;
 CreateInterfaceFn g_AppSystemFactory   = NULL;

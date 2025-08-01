@@ -70,10 +70,9 @@
 
 #include "common.h"
 
-
+#include "cmd.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "iconfig.h"
 #include "tier0/memdbgon.h"
 
 void ClearIOStates( void );
@@ -195,7 +194,7 @@ private:
 	void UpdateDesktopInformation( WPARAM wParam, LPARAM lParam );
 #endif
 
-	IConfig *m_pClinetConfig;
+
 };
 
 static CGame g_Game;
@@ -238,14 +237,17 @@ void CGame::AppActivate( bool fActive )
 	// if ( g_bTextMode ) fActive = true;
 
 	// Don't bother if we're already in the correct state
-	if ( IsActiveApp( ) == fActive ) return;
+	if ( IsActiveApp( ) == fActive )
+		return;
 
 	// Don't let video modes changes queue up another activate event
 	SetCanPostActivateEvents( false );
 
 	if ( videomode ) {
-		if ( fActive ) videomode->RestoreVideo( );
-		else videomode->ReleaseVideo( );
+		if ( fActive )
+			videomode->RestoreVideo( );
+		else
+			videomode->ReleaseVideo( );
 	}
 
 	if ( host_initialized ) {
@@ -258,7 +260,8 @@ void CGame::AppActivate( bool fActive )
 			// Clear keyboard input and deactivate the mouse while we're away.
 			ClearIOStates( );
 
-			if ( g_ClientDLL ) g_ClientDLL->IN_DeactivateMouse( );
+			if ( g_ClientDLL )
+				g_ClientDLL->IN_DeactivateMouse( );
 		}
 	}
 	SetActiveApp( fActive );
@@ -270,16 +273,15 @@ void CGame::AppActivate( bool fActive )
 void CGame::HandleMsg_WindowMove( const InputEvent_t &event )
 {
 	game->SetWindowXY( event.m_nData, event.m_nData2 );
-#ifndef SWDS
 	videomode->UpdateWindowPosition( );
-#endif
 }
 
 void CGame::HandleMsg_ActivateApp( const InputEvent_t &event ) { AppActivate( event.m_nData ? true : false ); }
 
 void CGame::HandleMsg_Close( const InputEvent_t &event )
 {
-	if ( eng->GetState( ) == IEngine::DLL_ACTIVE ) eng->SetQuitting( IEngine::QUIT_TODESKTOP );
+	if ( eng->GetState( ) == IEngine::DLL_ACTIVE )
+		eng->SetQuitting( IEngine::QUIT_TODESKTOP );
 }
 
 void CGame::DispatchInputEvent( const InputEvent_t &event )
@@ -311,7 +313,6 @@ void CGame::DispatchInputEvent( const InputEvent_t &event )
 
 void CGame::DispatchAllStoredGameMessages( )
 {
-#if !defined( NO_VCR )
 	if ( VCRGetMode( ) == VCR_Playback ) {
 		InputEvent_t event;
 		while ( VCRHook_PlaybackGameMsg( &event ) ) {
@@ -327,11 +328,7 @@ void CGame::DispatchAllStoredGameMessages( )
 		}
 		VCRHook_RecordEndGameMsg( );
 	}
-#else
-	int		    nEventCount = g_pInputSystem->GetEventCount( );
-	const InputEvent_t *pEvents	= g_pInputSystem->GetEventData( );
-	for ( int i = 0; i < nEventCount; ++i ) DispatchInputEvent( pEvents[ i ] );
-#endif
+
 }
 
 void VCR_EnterPausedState( )
@@ -339,7 +336,6 @@ void VCR_EnterPausedState( )
 	// Turn this off in case they're in single-step mode.
 	g_bVCRSingleStep = false;
 
-#ifdef WIN32
 	// This is cheesy, but GetAsyncKeyState is blocked (in protected_things.h)
 	// from being accidentally used, so we get it through it by getting its pointer directly.
 	static HINSTANCE hInst = LoadLibrary( "user32.dll" );
@@ -369,9 +365,7 @@ void VCR_EnterPausedState( )
 
 		Sleep( 2 );
 	}
-#else
-	Assert( !"Impl me" );
-#endif
+
 }
 
 #ifdef WIN32
@@ -413,45 +407,8 @@ static LRESULT WINAPI CallDefaultWindowProc( HWND hWnd, UINT uMsg, WPARAM wParam
 // Purpose: The user has accepted an invitation to a game, we need to detect if
 //			it's TF2 and restart properly if it is
 //-----------------------------------------------------------------------------
-void XBX_HandleInvite( DWORD nUserId )
-{
-#ifdef _X360
-	// Grab our invite info
-	XINVITE_INFO inviteInfo;
-	DWORD	     dwError = XInviteGetAcceptedInfo( nUserId, &inviteInfo );
-	if ( dwError != ERROR_SUCCESS ) return;
 
-	// We only care if we're asked to join an Orange Box session
-	if ( inviteInfo.dwTitleID != TITLEID_THE_ORANGE_BOX ) {
-		// Do the normal "we've been invited to a game" behavior
-		return;
-	}
 
-	// Otherwise, launch depending on our current MOD
-	if ( !Q_stricmp( GetCurrentMod( ), "tf" ) ) {
-		// We're already running TF2, so just join the session
-		if ( nUserId != XBX_GetPrimaryUserId( ) ) {
-			// Switch users, the other had the invite
-			XBX_SetPrimaryUserId( nUserId );
-		}
-
-		// Kick off our join
-		g_pMatchmaking->JoinInviteSession( &( inviteInfo.hostInfo ) );
-	} else {
-		// Save off our session ID for later retrieval
-		// NOTE: We may need to actually save off the inviter's XID and search for them later on if we took too long or the
-		//		 session they were a part of went away
-
-		XBX_SetInviteSessionId( inviteInfo.hostInfo.sessionID );
-		XBX_SetInvitedUserId( nUserId );
-
-		// Quit via the menu path "QuitNoConfirm"
-		EngineVGui( )->SystemNotification( SYSTEMNOTIFY_INVITE_SHUTDOWN );
-	}
-#endif	  //_X360
-}
-
-#if defined( WIN32 ) && !defined( USE_SDL )
 //-----------------------------------------------------------------------------
 // Main windows procedure
 //-----------------------------------------------------------------------------
@@ -473,10 +430,12 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 	// reproduce the calls to the wndproc.
 	//
 
-	if ( eng->GetQuitting( ) != IEngine::QUIT_NOTQUITTING ) return CallWindowProc( m_ChainedWindowProc, hWnd, uMsg, wParam, lParam );
+	if ( eng->GetQuitting( ) != IEngine::QUIT_NOTQUITTING )
+		return CallWindowProc( m_ChainedWindowProc, hWnd, uMsg, wParam, lParam );
 
 	// If we're playing back, listen to a couple input things used to drive VCR mode
-	if ( VCRGetMode( ) == VCR_Playback ) VCR_HandlePlaybackMessages( hWnd, uMsg, wParam, lParam );
+	if ( VCRGetMode( ) == VCR_Playback )
+		VCR_HandlePlaybackMessages( hWnd, uMsg, wParam, lParam );
 
 	//
 	// Note: NO engine state should be changed in here while in VCR record or playback.
@@ -518,10 +477,11 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 	#if !defined( NO_VCR )
 				// handle the close message, but make sure
 				// it's not because we accidently hit ALT-F4
-				if ( HIBYTE( VCRHook_GetKeyState( VK_LMENU ) ) || HIBYTE( VCRHook_GetKeyState( VK_RMENU ) ) ) return lRet;
+				if ( HIBYTE( VCRHook_GetKeyState( VK_LMENU ) ) || HIBYTE( VCRHook_GetKeyState( VK_RMENU ) ) )
+					return lRet;
 	#endif
-				// Cbuf_Clear( );
-				// Cbuf_AddText( "quit\n" );
+				Cbuf_Clear( );
+				Cbuf_AddText( "quit\n" );
 			}
 
 	#ifndef SWDS
@@ -533,9 +493,10 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 
 			lRet = CallWindowProc( m_ChainedWindowProc, hWnd, uMsg, wParam, lParam );
 
-	#ifndef SWDS
-				// if ( VCRGetMode( ) == VCR_Disabled ) S_UnblockSound( );
-	#endif
+			if ( VCRGetMode( ) == VCR_Disabled )
+			{
+				// S_UnblockSound( );
+			}
 			break;
 
 		case WM_CLOSE:
@@ -576,52 +537,11 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 		case WM_COPYDATA:
 			// Hammer -> engine remote console command.
 			// Return true to indicate that the message was handled.
-			// Cbuf_AddText( ( const char * )( ( ( COPYDATASTRUCT * )lParam )->lpData ) );
-			// Cbuf_AddText( "\n" );
+			Cbuf_AddText( ( const char * )( ( ( COPYDATASTRUCT * )lParam )->lpData ) );
+			Cbuf_AddText( "\n" );
 			lRet = 1;
 			break;
 
-	#if defined( _X360 )
-		case WM_XREMOTECOMMAND:
-			Cbuf_AddText( ( const char * )lParam );
-			Cbuf_AddText( "\n" );
-			break;
-
-		case WM_SYS_STORAGEDEVICESCHANGED:
-			if ( !EngineVGui( )->IsGameUIVisible( ) ) EngineVGui( )->ActivateGameUI( );
-			EngineVGui( )->SystemNotification( SYSTEMNOTIFY_STORAGEDEVICES_CHANGED );
-			break;
-
-		case WM_XMP_PLAYBACKCONTROLLERCHANGED: S_EnableMusic( lParam != 0 ); break;
-
-		case WM_LIVE_INVITE_ACCEPTED:	       XBX_HandleInvite( LOWORD( lParam ) ); break;
-
-		case WM_SYS_SIGNINCHANGED:
-			if ( XUserGetSigninState( XBX_GetPrimaryUserId( ) ) == eXUserSigninState_NotSignedIn ) {
-				// X360TBD: User signed out - pause the game?
-			}
-			EngineVGui( )->SystemNotification( lParam ? SYSTEMNOTIFY_USER_SIGNEDIN : SYSTEMNOTIFY_USER_SIGNEDOUT );
-			break;
-
-		case WM_SYS_UI:
-			if ( lParam ) {
-				// Don't activate it if it's already active (a sub window may be active)
-				// Multiplayer doesn't want the UI to appear, since it can't pause anyway
-				if ( !EngineVGui( )->IsGameUIVisible( ) && g_ServerGlobalVariables.maxClients == 1 ) Cbuf_AddText( "gameui_activate" );
-			}
-			EngineVGui( )->SystemNotification( lParam ? SYSTEMNOTIFY_XUIOPENING : SYSTEMNOTIFY_XUICLOSED );
-			break;
-
-		case WM_SYS_MUTELISTCHANGED:	 g_pMatchmaking->UpdateMuteList( ); break;
-
-		case WM_SYS_INPUTDEVICESCHANGED: {
-			XINPUT_CAPABILITIES caps;
-			if ( XInputGetCapabilities( XBX_GetPrimaryUserId( ), XINPUT_FLAG_GAMEPAD, &caps ) == ERROR_DEVICE_NOT_CONNECTED ) {
-				if ( EngineVGui( )->IsGameUIVisible( ) == false ) EngineVGui( )->ActivateGameUI( );
-			}
-		} break;
-
-	#endif
 
 		case WM_PAINT:
 			hdc = BeginPaint( hWnd, &ps );
@@ -629,14 +549,16 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 			GetClientRect( hWnd, &rcClient );
 	#ifndef SWDS
 			// Only renders stuff if running -noshaderapi
-			if ( videomode ) videomode->DrawNullBackground( hdc, rcClient.right, rcClient.bottom );
+			if ( videomode )
+				videomode->DrawNullBackground( hdc, rcClient.right, rcClient.bottom );
 	#endif
 			EndPaint( hWnd, &ps );
 			break;
 
 	#ifndef _X360
 		case WM_DISPLAYCHANGE:
-			if ( !m_iDesktopHeight || !m_iDesktopWidth ) UpdateDesktopInformation( wParam, lParam );
+			if ( !m_iDesktopHeight || !m_iDesktopWidth )
+				UpdateDesktopInformation( wParam, lParam );
 			break;
 	#endif
 
@@ -646,7 +568,8 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 
 	#ifndef SWDS
 				case 14:
-					if ( !videomode->IsWindowedMode( ) ) return 0;
+					if ( !videomode->IsWindowedMode( ) )
+						return 0;
 					break;
 	#endif
 			}
@@ -658,19 +581,15 @@ LRESULT CGame::WindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 	// return 0 if handled message, 1 if not
 	return lRet;
 }
-#elif defined( OSX ) || defined( LINUX ) || defined( _WIN32 ) || defined( PLATFORM_BSD )
 
-#else
-	#error
-#endif
 
 #if defined( WIN32 ) && !defined( USE_SDL )
 //-----------------------------------------------------------------------------
 // Creates the game window
 //-----------------------------------------------------------------------------
-static LRESULT WINAPI HLEngineWindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) { return g_Game.WindowProc( hWnd, uMsg, wParam, lParam ); }
+static LRESULT WINAPI EngineWindowProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) { return g_Game.WindowProc( hWnd, uMsg, wParam, lParam ); }
 
-	#define DEFAULT_EXE_ICON 101
+#define DEFAULT_EXE_ICON 101
 
 static void DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( void )
 {
@@ -715,12 +634,18 @@ bool CGame::CreateGameWindow( void )
 	char windowName[ 256 ];
 	windowName[ 0 ] = 0;
 
-	const char *appName = m_pClinetConfig->GetString( "appname" );
+	KeyValuesAD kv("GameInfo");
+
+	const char *appName;
+	if (!kv->LoadFromFile( g_pFullFileSystem, "gameinfo.txt", "GAME" ))
+		Warning("Failed to load gameinfo.txt\n");
+
+	appName = kv->GetString( "System/AppName" );
 	if ( appName && appName[ 0 ] ) Q_strncpy( windowName, appName, sizeof( windowName ) );
 
 	if ( !windowName[ 0 ] ) Q_strncpy( windowName, "OLOPROXX - ENGINE", sizeof( windowName ) );
 
-	V_strcat( windowName, " - Vulkan", sizeof( windowName ) );
+	V_strcat( windowName, " - vulkan", sizeof( windowName ) );
 
 	const char *p = CommandLine( )->ParmValue( "-window_name_suffix", "" );
 	if ( p && V_strlen( p ) ) {
@@ -728,10 +653,10 @@ bool CGame::CreateGameWindow( void )
 		V_strcat( windowName, p, sizeof( windowName ) );
 	}
 
-#if defined( WIN32 ) && !defined( USE_SDL )
 	#ifndef SWDS
 	if ( IsPC( ) ) {
-		if ( !LoadUnicode( ) ) return false;
+		if ( !LoadUnicode( ) )
+			return false;
 	}
 
 		#if !defined( _X360 )
@@ -757,15 +682,15 @@ bool CGame::CreateGameWindow( void )
 		}
 	}
 
-		#ifndef SWDS
 	char const *pszGameType = /*modinfo->GetString( "type" )*/ "";
-	if ( pszGameType && Q_stristr( pszGameType, "multiplayer" ) ) DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( );
-		#endif
+	if ( pszGameType && Q_stristr( pszGameType, "multiplayer" ) )
+		DoSomeSocketStuffInOrderToGetZoneAlarmToNoticeUs( );
 
 	wchar_t uc[ 512 ];
-	if ( IsPC( ) ) ::MultiByteToWideChar( CP_UTF8, 0, windowName, -1, uc, sizeof( uc ) / sizeof( wchar_t ) );
+	if ( IsPC( ) )
+		::MultiByteToWideChar( CP_UTF8, 0, windowName, -1, uc, sizeof( uc ) / sizeof( wchar_t ) );
 
-		// modinfo->deleteThis( );
+		 // modinfo->deleteThis( );
 		// modinfo = NULL;
 		// Oops, we didn't clean up the class registration from last cycle which
 		// might mean that the wndproc pointer is bogus
@@ -824,7 +749,7 @@ bool CGame::CreateGameWindow( void )
 	#else
 	return true;
 	#endif
-#endif
+
 }
 
 //-----------------------------------------------------------------------------
@@ -871,7 +796,7 @@ void CGame::AttachToWindow( )
 	if ( !m_hWindow ) return;
 	#if !defined( USE_SDL )
 	m_ChainedWindowProc = ( WNDPROC )GetWindowLongPtrW( m_hWindow, GWLP_WNDPROC );
-	SetWindowLongPtrW( m_hWindow, GWLP_WNDPROC, ( LONG_PTR )HLEngineWindowProc );
+	SetWindowLongPtrW( m_hWindow, GWLP_WNDPROC, ( LONG_PTR )EngineWindowProc );
 	#endif
 #endif	  // WIN32
 
@@ -903,7 +828,7 @@ void CGame::DetachFromWindow( )
 	}
 
 #if defined( WIN32 ) && !defined( USE_SDL )
-	Assert( ( WNDPROC )GetWindowLongPtrW( m_hWindow, GWLP_WNDPROC ) == HLEngineWindowProc );
+	Assert( ( WNDPROC )GetWindowLongPtrW( m_hWindow, GWLP_WNDPROC ) == EngineWindowProc );
 	SetWindowLongPtrW( m_hWindow, GWLP_WNDPROC, ( LONG_PTR )m_ChainedWindowProc );
 #endif
 }
@@ -952,13 +877,14 @@ void CGame::InputDetachFromGameWindow( )
 
 void CGame::PlayStartupVideos( void )
 {
-	if ( IsX360( ) || Plat_IsInBenchmarkMode( ) ) return;
+	if ( IsX360( ) || Plat_IsInBenchmarkMode( ) )
+		return;
 
-#ifndef SWDS
 
 	// Wait for the mode to change and stabilized
 	// FIXME: There's really no way to know when this is completed, so we have to guess a time that will mostly be correct
-	if ( videomode->IsWindowedMode( ) == false ) Sys_Sleep( 1000 );
+	if ( videomode->IsWindowedMode( ) == false )
+		Sys_Sleep( 1000 );
 
 	bool bEndGame = CommandLine( )->CheckParm( "-endgamevid" );
 	bool bRecap   = CommandLine( )->CheckParm( "-recapvid" );    // FIXME: This is a temp addition until the movie playback is centralized -- jdw
@@ -1005,7 +931,8 @@ void CGame::PlayStartupVideos( void )
 
 	while ( true ) {
 		start = COM_Parse( start );
-		if ( Q_strlen( com_token ) <= 0 ) break;
+		if ( Q_strlen( com_token ) <= 0 )
+			break;
 
 		// get the path to the media file and play it.
 		char localPath[ MAX_PATH ];
@@ -1022,8 +949,6 @@ void CGame::PlayStartupVideos( void )
 
 	// call free on the buffer since the buffer was malloc'd in COM_LoadFile
 	free( ( void * )buffer );
-
-#endif	  // SWDS
 }
 
 //-----------------------------------------------------------------------------
@@ -1083,20 +1008,12 @@ void CGame::PlayVideoAndWait( const char *filename, bool bNeedHealthWarning )
 //-----------------------------------------------------------------------------
 CGame::CGame( )
 {
-#if defined( USE_SDL )
-	m_pSDLWindow = 0;
-#endif
-
-#if defined( WIN32 )
-	#if !defined( USE_SDL )
 	unicode		    = NULL;
 	m_hUnicodeModule    = NULL;
 	m_hInstance	    = 0;
 	m_ChainedWindowProc = NULL;
-	#endif
 
 	m_hWindow = 0;
-#endif
 
 	m_x = m_y = 0;
 	m_width = m_height	 = 0;
@@ -1119,36 +1036,29 @@ bool CGame::Init( void *pvInstance )
 {
 	m_bExternallySuppliedWindow = false;
 
-#if defined( WIN32 ) && !defined( USE_SDL )
 	OSVERSIONINFO vinfo;
 	vinfo.dwOSVersionInfoSize = sizeof( vinfo );
 
 	if ( !GetVersionEx( &vinfo ) ) return false;
 
-	if ( vinfo.dwPlatformId == VER_PLATFORM_WIN32s ) return false;
+	if ( vinfo.dwPlatformId == VER_PLATFORM_WIN32s )
+		return false;
 
 	m_hInstance = ( HINSTANCE )pvInstance;
-#endif
-
-	CreateInterfaceFn factory = Sys_GetFactory( "config.dll" );
-	Assert( factory );
-	m_pClinetConfig = ( IConfig * )factory( CLIENTCONFIG_INTERFACE_VERSION, NULL );
 
 	return true;
 }
 
 bool CGame::Shutdown( void )
 {
-#if defined( WIN32 ) && !defined( USE_SDL )
 	m_hInstance = 0;
-#endif
+
 	return true;
 }
 
 bool CGame::LoadUnicode( void )
 {
 
-#ifdef WIN32
 	m_hUnicodeModule = Sys_LoadModule( "unicode" );
 	if ( !m_hUnicodeModule ) {
 		Error( "Unable to load unicode.dll" );
@@ -1166,7 +1076,7 @@ bool CGame::LoadUnicode( void )
 		Error( "Unable to load interface '%s' from unicode.dll", VENGINE_UNICODEINTERFACE_VERSION );
 		return false;
 	}
-#endif
+
 
 	return true;
 }
@@ -1190,24 +1100,6 @@ void **CGame::GetMainWindowAddress( void ) { return ( void ** )&m_hWindow; }
 
 void CGame::GetDesktopInfo( int &width, int &height, int &refreshrate )
 {
-#if defined( USE_SDL )
-
-	width	    = 640;
-	height	    = 480;
-	refreshrate = 0;
-
-	// Go through all the displays and return the size of the largest.
-	for ( int i = 0; i < SDL_GetNumVideoDisplays( ); i++ ) {
-		SDL_Rect rect;
-
-		if ( !SDL_GetDisplayBounds( i, &rect ) ) {
-			if ( ( rect.w > width ) || ( ( rect.w == width ) && ( rect.h > height ) ) ) {
-				width  = rect.w;
-				height = rect.h;
-			}
-		}
-	}
-#else
 	// order of initialization means that this might get called early.  In that case go ahead and grab the current
 	// screen window and setup based on that.
 	// we need to do this when initializing the base list of video modes, for example
@@ -1222,12 +1114,10 @@ void CGame::GetDesktopInfo( int &width, int &height, int &refreshrate )
 	width	    = m_iDesktopWidth;
 	height	    = m_iDesktopHeight;
 	refreshrate = m_iDesktopRefreshRate;
-#endif
 }
 
 void CGame::UpdateDesktopInformation( )
 {
-
 	HDC dc		      = ::GetDC( m_hWindow );
 	m_iDesktopWidth	      = ::GetDeviceCaps( dc, HORZRES );
 	m_iDesktopHeight      = ::GetDeviceCaps( dc, VERTRES );
@@ -1246,7 +1136,8 @@ void CGame::SetMainWindow( HWND window )
 	m_hWindow = window;
 
 	// update our desktop info (since the results will change if we are going to fullscreen mode)
-	if ( !m_iDesktopWidth || !m_iDesktopHeight ) UpdateDesktopInformation( );
+	if ( !m_iDesktopWidth || !m_iDesktopHeight )
+		UpdateDesktopInformation( );
 }
 
 void CGame::SetWindowXY( int x, int y )

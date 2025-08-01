@@ -38,7 +38,6 @@ class IRenderBackend;
 extern IFileSystem		     *g_pFullFileSystem;
 extern IMaterialSystem		     *materials;
 extern IMaterialSystem		     *g_pMaterialSystem;
-extern IRenderBackend		     *g_pVulkanSystem;
 extern IInputSystem		     *g_pInputSystem;
 extern INetworkSystem		     *g_pNetworkSystem;
 extern IMaterialSystemHardwareConfig *g_pMaterialSystemHardwareConfig;

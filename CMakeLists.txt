@@ -22,7 +22,7 @@ add_subdirectory( vpklib )
 add_subdirectory( filesystem )
 add_subdirectory( inputsystem )
 add_subdirectory( materialsystem )
-add_subdirectory( vulkanbackend )
+add_subdirectory( vulkanshader )
 
 add_subdirectory( engine )
 add_subdirectory( unicode )
@@ -30,7 +30,7 @@ add_subdirectory( unicode )
 add_subdirectory( game/client )
 add_subdirectory( game/server )
 
-#add_subdirectory( bitmap )
+add_subdirectory( bitmap )
 
 add_subdirectory( launcher )
 

@@ -17,38 +17,14 @@
 #include "shaderdevicebase.h"
 #include "shaderapidx8_global.h"
 #include "tier1/utlvector.h"
-
-// #define VULKAN_USE_C_API
-#ifdef VULKAN_USE_C_API
-	#include "vulkan/vulkan.h"
-#else
-	#include "vulkan/vulkan.hpp"
-#endif
-
-#ifdef VULKAN_USE_C_API
-	typedef VkInstance VkInstance_t;
-#else
-	typedef vk::Instance VkInstance_t;
-#endif
-
-
-
-//-----------------------------------------------------------------------------
-// Describes which D3DDEVTYPE to use
-//-----------------------------------------------------------------------------
-#ifndef USE_REFERENCE_RASTERIZER
-#define DX8_DEVTYPE	D3DDEVTYPE_HAL
-#else
-#define DX8_DEVTYPE	D3DDEVTYPE_REF
-#endif
-    
+#include "tier0/dbg.h"
+#include "vulkan/vulkan.h"
 
 // PC:    By default, PIX profiling is explicitly disallowed using the D3DPERF_SetOptions(1) API on PC
 // X360:  PIX_INSTRUMENTATION will only generate PIX events in RELEASE builds on 360
 // Uncomment to use PIX instrumentation:
 
 #define MAX_PIX_ERRORS		3
-
 
 //-----------------------------------------------------------------------------
 // The Base implementation of the shader device
@@ -69,16 +45,17 @@ public:
 	virtual void Shutdown();
 
 	// Methods of IShaderDevice
-	virtual int GetAdapterCount() const;
+	virtual PhysicalDeviceInfo_t& GetPhysDevice(int nAdapter);
+	virtual int GetPhysicalDevicesCount() const;
 	virtual void GetAdapterInfo( int adapter, MaterialAdapterInfo_t& info ) const;
-	virtual int GetModeCount( int nAdapter ) const;
-	virtual void GetModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter, int mode ) const;
+	virtual int GetModeCount( int nAdapter, int nDisplay ) const;
+	virtual void GetModeInfo( ShaderDisplayMode_t *pInfo, int nAdapter, int nDisplay, int mode ) const;
 	virtual void GetCurrentModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter ) const;
 	virtual bool SetAdapter( int nAdapter, int nFlags );
 	virtual CreateInterfaceFn SetMode( void *hWnd, int nAdapter, const ShaderDeviceInfo_t& mode );
 
 	// Determines hardware caps from D3D
-	bool ComputeCapsFromD3D( HardwareCaps_t *pCaps, int nAdapter );
+	bool ComputeCapsFromVk( HardwareCaps_t *pCaps, int nAdapter );
 
 	// Forces caps to a specific dx level
 	void ForceCapsToDXLevel( HardwareCaps_t *pCaps, int nDxLevel, const HardwareCaps_t &actualCaps );
@@ -96,7 +73,7 @@ protected:
 
 private:
 	// Initialize adapter information
-	void InitAdapterInfo();
+	void InitPhysicalDevicesInfo();
 
 	// Code to detect support for texture border mode (not a simple caps check)
 	void CheckBorderColorSupport( HardwareCaps_t *pCaps, int nAdapter );
@@ -108,26 +85,24 @@ private:
 	void CheckVendorDependentAlphaToCoverage( HardwareCaps_t *pCaps, int nAdapter );
 
 	// Compute the effective DX support level based on all the other caps
-	void ComputeDXSupportLevel( HardwareCaps_t &caps );
+	void ComputeVKSupportVersion( HardwareCaps_t &caps );
 
 	// Used to enumerate adapters, attach to windows
-	VkInstance_t m_vkInstance;
+	VkSurfaceKHR m_surface;
 
 	bool m_bObeyDxCommandlineOverride : 1;
-	bool m_bAdapterInfoIntialized : 1;
+	bool m_bPhysicalDeviceInfoIntialized : 1;
 };
 
-extern CShaderDeviceMgrVk* g_pShaderDeviceMgrDx8;
+extern CShaderDeviceMgrVk* g_pShaderDeviceMgrVk;
 
-#endif
-
-#define NUM_FRAME_SYNC_QUERIES 2
+#define NUM_FRAME_SYNC_QUERIES 3
 #define NUM_FRAME_SYNC_FRAMES_LATENCY 0
 
 //-----------------------------------------------------------------------------
 // The Dx8implementation of the shader device
 //-----------------------------------------------------------------------------
-class CShaderDeviceDx8 : public CShaderDeviceBase
+class CShaderDeviceVK : public CShaderDeviceBase
 {
 	// Methods of IShaderDevice
 public:
@@ -157,7 +132,7 @@ public:
 	virtual int GetCurrentAdapter() const;
 	virtual void EnableNonInteractiveMode( MaterialNonInteractiveMode_t mode, ShaderNonInteractiveInfo_t *pInfo = NULL );
 	virtual void RefreshFrontBufferNonInteractive();
-	virtual char *GetDisplayDeviceName() OVERRIDE; 
+	virtual char *GetDisplayDeviceName() OVERRIDE;
 
 	// Alternative method for ib/vs
 	// NOTE: If this works, remove GetDynamicVertexBuffer/IndexBuffer
@@ -171,8 +146,8 @@ public:
 	// Other public methods
 public:
 	// constructor, destructor
-	CShaderDeviceDx8();
-	virtual ~CShaderDeviceDx8();
+	CShaderDeviceVK();
+	virtual ~CShaderDeviceVK();
 
 	// Call this when another app is initializing or finished initializing
 	virtual void OtherAppInitializing( bool initializing );
@@ -182,7 +157,7 @@ public:
 
 	// FIXME: Make private
 	// Which device are we using?
-	uint32		m_DisplayAdapter;
+	uint32	m_DisplayAdapter;
 	uint32	m_DeviceType;
 
 protected:
@@ -194,18 +169,21 @@ protected:
 		DEVICE_STATE_NEEDS_RESET,
 	};
 
+	struct QueueFamilyIndices_t
+	{
+		int  graphicsFamily = -1;
+		int  computeFamily  = -1;
+		int  transferFamily = -1;
+		bool isComplete( ) const { return graphicsFamily >= 0 && computeFamily >= 0 && transferFamily >= 0; }
+	};
+
 	struct NonInteractiveRefreshState_t
 	{
-		// IDirect3DVertexShader9 *m_pVertexShader;
-		// IDirect3DPixelShader9 *m_pPixelShader;
-		// IDirect3DPixelShader9 *m_pPixelShaderStartup;
-		// IDirect3DPixelShader9 *m_pPixelShaderStartupPass2;
-		// IDirect3DVertexDeclaration9 *m_pVertexDecl;
-		vk::ShaderModule *m_pVertexShader;
-		IDirect3DPixelShader9 *m_pPixelShader;
-		IDirect3DPixelShader9 *m_pPixelShaderStartup;
-		IDirect3DPixelShader9 *m_pPixelShaderStartupPass2;
-		IDirect3DVertexDeclaration9 *m_pVertexDecl;
+		VkShaderModule m_pVertexShader;
+		VkShaderModule m_pPixelShader;
+		VkShaderModule m_pPixelShaderStartup;
+		VkShaderModule m_pPixelShaderStartupPass2;
+		/*IDirect3DVertexDeclaration9*/ int *m_pVertexDecl;
 
 		ShaderNonInteractiveInfo_t m_Info;
 		MaterialNonInteractiveMode_t m_Mode;
@@ -222,19 +200,19 @@ protected:
 
 protected:
 	// Creates the D3D Device
-	bool CreateD3DDevice( void* pHWnd, int nAdapter, const ShaderDeviceInfo_t &info );
+	bool CreateVKDevice( void* pHWnd, int nAdapter, const ShaderDeviceInfo_t &info );
 
 	// Actually creates the D3D Device once the present parameters are set up
-	IDirect3DDevice9* InvokeCreateDevice( void* hWnd, int nAdapter, DWORD deviceCreationFlags );
+	VkDevice InvokeCreateDevice( void* hWnd, int nAdapter, DWORD deviceCreationFlags );
 
 	// Checks for CreateQuery support
-	void DetectQuerySupport( IDirect3DDevice9* pD3DDevice );
+	bool DetectQuerySupport( VkPhysicalDevice pD3DDevice );
 
 	// Computes the presentation parameters
 	void SetPresentParameters( void* hWnd, int nAdapter, const ShaderDeviceInfo_t &info );
 
 	// Computes the supersample flags
-	D3DMULTISAMPLE_TYPE ComputeMultisampleType( int nSampleCount );
+	VkSampleCountFlagBits ComputeMultisampleType( int nSampleCount );
 
 	// Is the device active?
 	bool IsActive() const;
@@ -275,75 +253,64 @@ protected:
 	void ReacquireResourcesInternal( bool bResetState = false, bool bForceReacquire = false, char const *pszForceReason = NULL );
 
 
-
-	D3DPRESENT_PARAMETERS m_PresentParameters;
-	ImageFormat			m_AdapterFormat;
+	VkSwapchainCreateInfoKHR m_SwapchainCreateInfo;
+	VkPresentInfoKHR m_PresentInfo;
+	VkSwapchainCreateInfoKHR m_PresentParameters;
+	ImageFormat m_AdapterFormat;
 
 	// Mode info
-	int					m_DeviceSupportsCreateQuery;
+	ShaderDeviceInfo_t m_PendingVideoModeChangeConfig;
+	DeviceState_t m_DeviceState;
+	QueueFamilyIndices_t m_QueueFamilyIndices;
 
-	ShaderDeviceInfo_t	m_PendingVideoModeChangeConfig;
-	DeviceState_t		m_DeviceState;
-
-	bool				m_bOtherAppInitializing : 1;
-	bool				m_bQueuedDeviceLost : 1;
-	bool				m_IsResizing : 1;
-	bool				m_bPendingVideoModeChange : 1;
-	bool				m_bUsingStencil : 1;
-	bool				m_bResourcesReleased : 1;
+	bool m_bOtherAppInitializing : 1;
+	bool m_bQueuedDeviceLost : 1;
+	bool m_IsResizing : 1;
+	bool m_bPendingVideoModeChange : 1;
+	bool m_bUsingStencil : 1;
+	bool m_bResourcesReleased : 1;
 
 	// amount of stencil variation we have available
-	int					m_iStencilBufferBits;
-
-#ifdef _X360
-	CON_COMMAND_MEMBER_F( CShaderDeviceDx8, "360vidinfo", SpewVideoInfo360, "Get information on the video mode on the 360", 0 );
-#endif
+	int m_iStencilBufferBits;
 
 	// Frame sync objects
-	IDirect3DQuery9		*m_pFrameSyncQueryObject[NUM_FRAME_SYNC_QUERIES];
-	bool				m_bQueryIssued[NUM_FRAME_SYNC_QUERIES];
-	int					m_currentSyncQuery;
-	IDirect3DTexture9	*m_pFrameSyncTexture;
+	/*IDirect3DQuery9*/ int	*m_pFrameSyncQueryObject[ NUM_FRAME_SYNC_QUERIES ];
+	bool m_bQueryIssued[ NUM_FRAME_SYNC_QUERIES ];
+	int m_currentSyncQuery;
+	/*IDirect3DTexture9*/ int *m_pFrameSyncTexture;
 
-
-	CUtlString			m_sDisplayDeviceName;
+	CUtlString m_sDisplayDeviceName;
 
 	// Used for x360 only
-	NonInteractiveRefreshState_t m_NonInteractiveRefresh;
-	CThreadFastMutex m_nonInteractiveModeMutex;
 	friend class CShaderDeviceMgrVk;
 
-	int	m_numReleaseResourcesRefCount;		// This is holding the number of ReleaseResources calls queued up,
-											// for every ReleaseResources call there should be a matching call to
-											// ReacquireResources, only the last top-level ReacquireResources will
-											// have effect. Nested ReleaseResources calls are bugs.
+	int m_numReleaseResourcesRefCount;	// This is holding the number of ReleaseResources calls queued up,
+						// for every ReleaseResources call there should be a matching call to
+						// ReacquireResources, only the last top-level ReacquireResources will
+						// have effect. Nested ReleaseResources calls are bugs.
 };
 
 
 //-----------------------------------------------------------------------------
 // Globals
 //-----------------------------------------------------------------------------
-extern IDirect3DDevice9 *g_pD3DDevice;
-FORCEINLINE IDirect3DDevice9 *Dx9Device()
-{
-	return g_pD3DDevice;
-}
 
-extern CShaderDeviceDx8* g_pShaderDeviceDx8;
+extern VkDevice g_VkDevice;
+extern VkInstance g_vkInstance;
 
-
+extern CShaderDeviceVK* g_pShaderDeviceVk;
 //-----------------------------------------------------------------------------
 // Inline methods
 //-----------------------------------------------------------------------------
-FORCEINLINE bool CShaderDeviceDx8::IsActive() const
+FORCEINLINE bool CShaderDeviceVK::IsActive() const
 {
-	return ( g_pD3DDevice != NULL );
+	return g_VkDevice != NULL;
 }
 
 // used to determine if we're deactivated
-FORCEINLINE bool CShaderDeviceDx8::IsDeactivated() const 
+FORCEINLINE bool CShaderDeviceVK::IsDeactivated() const
 { 
-	return ( IsPC() && ( ( m_DeviceState != DEVICE_STATE_OK ) || m_bQueuedDeviceLost || m_numReleaseResourcesRefCount ) ); 
+	return IsPC() && ( ( m_DeviceState != DEVICE_STATE_OK ) /*|| m_bQueuedDeviceLost || m_numReleaseResourcesRefCount*/ );
 }
 
 

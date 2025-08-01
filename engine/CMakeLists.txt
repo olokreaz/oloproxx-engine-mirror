@@ -150,6 +150,7 @@ create_config( CONFIG_NAME engine
                VERSION 1 0 0
                CFGS
                "ENGINE_NAME=\"oloproxx engine\""
+               "STAGING_ONLY"
                )
 
 create_target( TARGET_NAME engine
@@ -183,6 +184,6 @@ create_target( TARGET_NAME engine
                PRIVATE cryptopp::cryptopp
                PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
                PUBLIC engine_config
-               DEPENDS vulkanbackend materialsystem unicode client server
+               DEPENDS vulkanshader materialsystem unicode client server
                )
 

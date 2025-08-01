@@ -9,9 +9,6 @@
 #ifndef COLORFORMATDX8_H
 #define COLORFORMATDX8_H
 
-#include <pixelwriter.h>
-#include "togl/rendermechanism.h"
-
 // FOURCC formats for ATI shadow depth textures
 #define ATIFMT_D16		((D3DFORMAT)(MAKEFOURCC('D','F','1','6')))
 #define ATIFMT_D24S8	((D3DFORMAT)(MAKEFOURCC('D','F','2','4')))
@@ -31,13 +28,13 @@
 //-----------------------------------------------------------------------------
 // Finds the nearest supported frame buffer format
 //-----------------------------------------------------------------------------
-ImageFormat FindNearestSupportedBackBufferFormat( unsigned int displayAdapter, D3DDEVTYPE deviceType,
+ImageFormat FindNearestSupportedBackBufferFormat( unsigned int displayAdapter, int deviceType,
 	ImageFormat displayFormat, ImageFormat backBufferFormat, bool bIsWindowed );
 
 //-----------------------------------------------------------------------------
 // Initializes the color format informat; call it every time display mode changes
 //-----------------------------------------------------------------------------
-void InitializeColorInformation( unsigned int displayAdapter, D3DDEVTYPE deviceType, 
+void InitializeColorInformation( unsigned int displayAdapter, int deviceType,
 								 ImageFormat displayFormat );
 
 //-----------------------------------------------------------------------------
@@ -58,3 +55,4 @@ D3DFORMAT FindNearestSupportedDepthFormat( int nAdapter, ImageFormat displayForm
 const char *D3DFormatName( D3DFORMAT d3dFormat );
 
 #endif // COLORFORMATDX8_H
+

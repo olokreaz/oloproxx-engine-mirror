@@ -148,7 +148,7 @@ abstract_class IShaderDeviceMgr : public IAppSystem
 {
 public:
 	// Gets the number of adapters...
-	virtual int GetAdapterCount() const = 0;
+	virtual int GetPhysicalDevicesCount() const = 0;
 
 	// Returns info about each adapter
 	virtual void GetAdapterInfo( int nAdapter, MaterialAdapterInfo_t& info ) const = 0;
@@ -157,10 +157,10 @@ public:
 	virtual bool GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, KeyValues *pConfiguration ) = 0;
 
 	// Returns the number of modes
-	virtual int GetModeCount( int nAdapter ) const = 0;
+	virtual int GetModeCount( int nAdapter, int nDisplay ) const = 0;
 
 	// Returns mode information..
-	virtual void GetModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter, int nMode ) const = 0;
+	virtual void GetModeInfo( ShaderDisplayMode_t * pInfo, int nAdapter, int nDisplay, int nMode ) const = 0;
 
 	// Returns the current mode info for the requested adapter
 	virtual void GetCurrentModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter ) const = 0;

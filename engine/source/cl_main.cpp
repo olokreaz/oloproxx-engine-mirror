@@ -697,7 +697,7 @@ void CL_Connect( const char *address, const char *pszSourceTag )
 	cl.Connect( address, pszSourceTag );
 
 	// Reset error conditions
-	gfExtendedError = false;
+	g_bExtendedError = false;
 }
 
 CON_COMMAND_F( connect, "Connect to specified server.", FCVAR_DONTRECORD )

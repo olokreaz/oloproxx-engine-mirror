@@ -4,7 +4,7 @@
 //
 //=============================================================================//
 
-#include "nvtc.h"
+// #include "nvtc.h"
 #include "bitmap/imageformat.h"
 #include "basetypes.h"
 #include "tier0/dbg.h"
@@ -960,3 +960,4 @@ void GenerateMipmapLevelsLQ( unsigned char* pSrc, unsigned char* pDst, int width
 
 } // ImageLoader namespace ends
 
+#include <winapifamily.h>

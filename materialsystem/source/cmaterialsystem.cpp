@@ -2,7 +2,7 @@
 
 #include "tier2/tier2.h"
 
-#include "vulkansystem/IRenderBackend.h"
+
 #include <stdexcept>
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -179,8 +179,8 @@ bool CMaterialSystem::Connect( CreateInterfaceFn factory )
 	if ( !retVal )
 		return retVal;
 
-	if ( !m_pVulkanSystem )
-		m_pVulkanSystem = ( IRenderBackend* )factory( VULKAN_SYSTEM_INTERFACE_VERSION, NULL );
+	// if ( !m_pVulkanSystem )
+		// m_pVulkanSystem = ( IRenderBackend* )factory( VULKAN_SYSTEM_INTERFACE_VERSION, NULL );
 
 	return true;
 }
@@ -277,12 +277,12 @@ bool			       CMaterialSystem::UpdateConfig( bool bForceUpdate ) { throw std::lo
 bool			       CMaterialSystem::OverrideConfig( const MaterialSystem_Config_t& config, bool bForceUpdate ) { throw std::logic_error( "Not implemented" ); }
 const MaterialSystem_Config_t& CMaterialSystem::GetCurrentConfigForVideoCard( ) const { throw std::logic_error( "Not implemented" ); }
 bool			       CMaterialSystem::GetRecommendedConfigurationInfo( int nDXLevel, KeyValues* pKeyValues ) { throw std::logic_error( "Not implemented" ); }
-int			       CMaterialSystem::GetDisplayAdapterCount( ) const { return m_pVulkanSystem->GetAdapterCount( ); }
+int			       CMaterialSystem::GetDisplayAdapterCount( ) const { return 0; }
 
-int CMaterialSystem::GetCurrentAdapter( ) const { return m_pVulkanSystem->GetCurrentAdapter( ); }
+int CMaterialSystem::GetCurrentAdapter( ) const { return 0; }
 
 void					  CMaterialSystem::GetDisplayAdapterInfo( int adapter, MaterialAdapterInfo_t& info ) const { throw std::logic_error( "Not implemented" ); }
-int					  CMaterialSystem::GetModeCount( int adapter ) const { m_pVulkanSystem->GetModeCount( adapter ); }
+int					  CMaterialSystem::GetModeCount( int adapter ) const { return 0; }
 void					  CMaterialSystem::GetModeInfo( int adapter, int mode, MaterialVideoMode_t& info ) const { throw std::logic_error( "Not implemented" ); }
 void					  CMaterialSystem::AddModeChangeCallBack( ModeChangeCallbackFunc_t func ) { throw std::logic_error( "Not implemented" ); }
 void					  CMaterialSystem::GetDisplayMode( MaterialVideoMode_t& mode ) const { throw std::logic_error( "Not implemented" ); }

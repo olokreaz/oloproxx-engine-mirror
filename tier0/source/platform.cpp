@@ -275,7 +275,7 @@ bool GetMemoryInformation( MemoryInformation *pOutMemoryInfo )
 
 	if ( !GlobalMemoryStatusEx( &memStat ) ) return false;
 
-	const uint cOneMb = 1024 * 1024;
+	constexpr uint cOneMb = 1024 * 1024;
 
 	switch ( pOutMemoryInfo->m_nStructVersion ) {
 		case 0:

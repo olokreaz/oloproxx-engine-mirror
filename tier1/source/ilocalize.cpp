@@ -6,6 +6,8 @@
 	#include <iconv.h>
 #endif
 
+#include <simdutf.h>
+
 #include "tier1/ilocalize.h"
 #include "utlstring.h"
 
@@ -18,12 +20,38 @@ int ILocalize::ConvertANSIToUnicode(const char *ansi, wchar_t *unicode, int unic
 {
 #ifdef POSIX
 	// Q_UTF8ToUnicode returns the number of bytes. This function is expected to return the number of chars.
-	return Q_UTF8ToUnicode(ansi, unicode, unicodeBufferSizeInBytes) / sizeof( wchar_t );
+	// return Q_UTF8ToUnicode(ansi, unicode, unicodeBufferSizeInBytes) / sizeof( wchar_t );
 #else
-	int chars = MultiByteToWideChar(CP_UTF8, 0, ansi, -1, unicode, unicodeBufferSizeInBytes / sizeof(wchar_t));
-	unicode[(unicodeBufferSizeInBytes / sizeof(wchar_t)) - 1] = 0;
-	return chars;
+	// int chars = MultiByteToWideChar(CP_UTF8, 0, ansi, -1, unicode, unicodeBufferSizeInBytes / sizeof(wchar_t));
+	// unicode[(unicodeBufferSizeInBytes / sizeof(wchar_t)) - 1] = 0;
+	// return chars;
 #endif
+
+	// Определяем длину входящей строки
+	size_t ansiLength = Q_strlen(ansi);
+	size_t outLen;
+
+	// Размер в кодовых точках wchar_t, так как требуется выделить место для символов
+	int unicodeBufferSizeInWchars = unicodeBufferSizeInBytes / sizeof(wchar_t);
+	if constexpr ( sizeof(wchar_t) == 2 )
+	{
+		auto len = simdutf::utf16_length_from_utf8( ansi, ansiLength );
+		Assert( len < unicodeBufferSizeInWchars );
+		outLen = simdutf::convert_utf8_to_utf16( ansi, ansiLength, reinterpret_cast<char16_t*>(unicode)  );
+		Assert(outLen == ansiLength);
+		Assert(simdutf::validate_utf16(reinterpret_cast<char16_t*>(unicode) , outLen ));
+	} else if constexpr (sizeof(wchar_t) == 4)
+	{
+		auto len = simdutf::utf32_length_from_utf8( ansi, ansiLength );
+		Assert( len < unicodeBufferSizeInWchars );
+		outLen = simdutf::convert_utf8_to_utf32( ansi, ansiLength, reinterpret_cast<char32_t*>(unicode) );
+		Assert(outLen == ansiLength);
+		Assert(simdutf::validate_utf32(reinterpret_cast<char32_t*>(unicode) , outLen ));
+	}
+
+	unicode[(unicodeBufferSizeInBytes / sizeof(wchar_t)) - 1] = 0;
+
+	return outLen;
 }
 
 //-----------------------------------------------------------------------------
@@ -32,12 +60,38 @@ int ILocalize::ConvertANSIToUnicode(const char *ansi, wchar_t *unicode, int unic
 int ILocalize::ConvertUnicodeToANSI(const wchar_t *unicode, char *ansi, int ansiBufferSize)
 {
 #ifdef POSIX
-	return Q_UnicodeToUTF8(unicode, ansi, ansiBufferSize);
+	// return Q_UnicodeToUTF8(unicode, ansi, ansiBufferSize);
 #else
-	int result = WideCharToMultiByte(CP_UTF8, 0, unicode, -1, ansi, ansiBufferSize, NULL, NULL);
-	ansi[ansiBufferSize - 1] = 0;
-	return result;
+	// int result = WideCharToMultiByte(CP_UTF8, 0, unicode, -1, ansi, ansiBufferSize, NULL, NULL);
+	// ansi[ansiBufferSize - 1] = 0;
+	// return result;
 #endif
+
+	// Определяем длину входящей строки
+	size_t ansiLength = Q_wcslen(unicode);
+	size_t outLen;
+
+	// Размер в кодовых точках wchar_t, так как требуется выделить место для символов
+	int unicodeBufferSizeInWchars = ansiBufferSize / sizeof(wchar_t);
+	if constexpr ( sizeof(wchar_t) == 2 )
+	{
+		auto len = simdutf::utf8_length_from_utf16( reinterpret_cast<const char16_t*>(unicode), ansiLength );
+		Assert( len < unicodeBufferSizeInWchars );
+		outLen = simdutf::convert_utf16_to_utf8( reinterpret_cast<const char16_t*>(unicode), ansiLength, ansi );
+		Assert(outLen == ansiLength);
+		Assert(simdutf::validate_utf8(ansi , outLen ));
+	} else if constexpr (sizeof(wchar_t) == 4)
+	{
+		auto len = simdutf::utf8_length_from_utf32( reinterpret_cast<const char32_t*>(unicode), ansiLength );
+		Assert( len < unicodeBufferSizeInWchars );
+		outLen = simdutf::convert_utf32_to_utf8(  reinterpret_cast<const char32_t*>(unicode), ansiLength,ansi );
+		Assert(outLen == ansiLength);
+		Assert(simdutf::validate_utf8(ansi , outLen ));
+	}
+
+	ansi[(ansiLength - 1)] = 0;
+
+	return outLen;
 }
 
 //-----------------------------------------------------------------------------
