@@ -13,11 +13,10 @@
 #pragma once
 #endif
 
-
+#include "shaderapivk_global.h"
 #include "shaderdevicebase.h"
-#include "shaderapidx8_global.h"
-#include "tier1/utlvector.h"
 #include "tier0/dbg.h"
+#include "tier1/utlvector.h"
 #include "vulkan/vulkan.h"
 
 // PC:    By default, PIX profiling is explicitly disallowed using the D3DPERF_SetOptions(1) API on PC
@@ -46,8 +45,8 @@ public:
 
 	// Methods of IShaderDevice
 	virtual PhysicalDeviceInfo_t& GetPhysDevice(int nAdapter);
-	virtual int GetPhysicalDevicesCount() const;
-	virtual void GetAdapterInfo( int adapter, MaterialAdapterInfo_t& info ) const;
+	virtual int GetDeviceCount() const;
+	virtual void GetDeviceInfo( int adapter, MaterialAdapterInfo_t& info ) const;
 	virtual int GetModeCount( int nAdapter, int nDisplay ) const;
 	virtual void GetModeInfo( ShaderDisplayMode_t *pInfo, int nAdapter, int nDisplay, int mode ) const;
 	virtual void GetCurrentModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter ) const;

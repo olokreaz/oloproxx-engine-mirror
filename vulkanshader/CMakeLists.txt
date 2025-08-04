@@ -13,16 +13,15 @@ set_src_and_include( SOURCE
                      winutils
                      hardwareconfig
                      
+                     shaderapivk
                      shaderdevice
                      shaderdevicebase
-                     shaderdevicebase
-                     
                      )
 
 
 create_target( TARGET_NAME vulkanshader
                TARGET_TYPE dll
-               NAME vulkanshader
+               NAME shaderapivk
                VERSION 1 0 0
                SOURCE ${SOURCE}
                INCLUDE_PUBLIC
@@ -33,6 +32,7 @@ create_target( TARGET_NAME vulkanshader
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${PUBLIC_DIR}/tier2
                #[[          ]] ${BASE_DIR}/common
+               #[[          ]] ${BASE_DIR}/materialsystem/source
                LIBS
                PRIVATE tier0 tier1 tier2
                PRIVATE appframework mathlib bitmap

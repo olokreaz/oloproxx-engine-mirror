@@ -959,5 +959,3 @@ void GenerateMipmapLevelsLQ( unsigned char* pSrc, unsigned char* pDst, int width
 
 
 } // ImageLoader namespace ends
-
-#include <winapifamily.h>

@@ -130,7 +130,7 @@ public:
 	virtual bool PreferReducedFillrate( ) const = 0;
 
 	// This is the max dx support level supported by the card
-	virtual int GetMaxDXSupportLevel( ) const = 0;
+	virtual int GetMaxVkSupportVersion( ) const = 0;
 
 	// Does the card specify fog color in linear space when sRGBWrites are enabled?
 	virtual bool SpecifiesFogColorInLinearSpace( ) const = 0;

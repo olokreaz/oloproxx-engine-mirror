@@ -769,9 +769,9 @@ bool CHardwareConfig::PreferReducedFillrate() const
 }
 
 // This is the max dx support level supported by the card
-int CHardwareConfig::GetMaxDXSupportLevel() const
+int CHardwareConfig::GetMaxVkSupportVersion() const
 {
-	return m_ActualCaps.m_nMaxVKSupportVersion;
+	return VK_API_VERSION_MINOR(VK_API_VERSION_1_4); // m_ActualCaps.m_nMaxVKSupportVersion;
 }
 
 bool CHardwareConfig::SpecifiesFogColorInLinearSpace() const

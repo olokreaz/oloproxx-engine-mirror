@@ -22,6 +22,7 @@ set_src_and_include( SOURCE
                      tgaloader
                      tgawriter
                      bitmap
+                     colorconversion
                      )
 
 create_target( TARGET_NAME bitmap

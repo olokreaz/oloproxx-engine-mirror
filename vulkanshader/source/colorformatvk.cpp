@@ -7,16 +7,15 @@
 //===========================================================================//
 
 #define DISABLE_PROTECTED_THINGS
-#include "togl/rendermechanism.h"
-#include "locald3dtypes.h"
-#include "colorformatdx8.h"
-#include "shaderapidx8_global.h"
 #include "bitmap/imageformat.h"
+#include "colorformatvk.h"
+#include "locald3dtypes.h"
 #include "shaderapi/ishaderutil.h"
+#include "shaderapidx8_global.h"
+#include "shaderdevicedx8.h"
 #include "tier0/dbg.h"
 #include "tier1/strtools.h"
-#include "shaderdevicedx8.h"
-
+#include "togl/rendermechanism.h"
 
 // Must be last
 #include "tier0/memdbgon.h"

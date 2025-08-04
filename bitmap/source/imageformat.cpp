@@ -102,7 +102,6 @@ namespace ImageLoader
 //-----------------------------------------------------------------------------
 const ImageFormatInfo_t& ImageFormatInfo( ImageFormat fmt )
 {
-	Assert( ( NUM_IMAGE_FORMATS + 1 ) == sizeof( g_ImageFormatInfo ) / sizeof( g_ImageFormatInfo[0] ) );
 	Assert( unsigned( fmt + 1 ) <= ( NUM_IMAGE_FORMATS ) );
 	return g_ImageFormatInfo[ fmt + 1 ];
 }

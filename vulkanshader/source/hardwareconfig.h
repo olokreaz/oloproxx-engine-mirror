@@ -228,7 +228,7 @@ public:
 	virtual bool SupportsColorOnSecondStream() const;
 	virtual bool SupportsStaticPlusDynamicLighting() const;
 	virtual bool PreferReducedFillrate() const;
-	virtual int	 GetMaxDXSupportLevel() const;
+	virtual int	 GetMaxVkSupportVersion() const;
 	virtual bool SpecifiesFogColorInLinearSpace() const;
 	virtual bool SupportsSRGB() const;
 	virtual bool FakeSRGBWrite() const;

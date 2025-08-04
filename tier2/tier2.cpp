@@ -27,7 +27,6 @@
 IFileSystem		      *g_pFullFileSystem		 = 0;
 IMaterialSystem		      *materials			 = 0;
 IMaterialSystem		      *g_pMaterialSystem		 = 0;
-// IRenderBackend	      *g_pVulkanSystem			 = 0;
 IInputSystem		      *g_pInputSystem			 = 0;
 INetworkSystem		      *g_pNetworkSystem			 = 0;
 IMaterialSystemHardwareConfig *g_pMaterialSystemHardwareConfig	 = 0;
@@ -45,21 +44,25 @@ IQueuedLoader		      *g_pQueuedLoader			 = 0;
 void ConnectTier2Libraries( CreateInterfaceFn *pFactoryList, int nFactoryCount )
 {
 	// Don't connect twice..
-	Assert( !g_pFullFileSystem && !materials && !g_pInputSystem && !g_pNetworkSystem && !p4 && !mdllib && !g_pMaterialSystemDebugTextureInfo && !g_VBAllocTracker && !g_pMaterialSystemHardwareConfig && !g_pQueuedLoader );
+	Assert( !g_pFullFileSystem && !materials && !g_pInputSystem && !g_pNetworkSystem && !p4 && !mdllib && !g_pMaterialSystemDebugTextureInfo
+		&& !g_VBAllocTracker && !g_pMaterialSystemHardwareConfig && !g_pQueuedLoader );
 
-	for ( int i = 0; i < nFactoryCount; ++i ) {
-		if ( !g_pFullFileSystem ) g_pFullFileSystem = ( IFileSystem * )pFactoryList[ i ]( FILESYSTEM_INTERFACE_VERSION, NULL );
-		if ( !materials ) g_pMaterialSystem = materials = ( IMaterialSystem * )pFactoryList[ i ]( MATERIAL_SYSTEM_INTERFACE_VERSION, NULL );
-	//	if ( !g_pVulkanSystem ) g_pVulkanSystem = ( IRenderBackend * )pFactoryList[ i ]( VULKAN_SYSTEM_INTERFACE_VERSION, NULL );
-		if ( !g_pInputSystem ) g_pInputSystem = ( IInputSystem * )pFactoryList[ i ]( INPUTSYSTEM_INTERFACE_VERSION, NULL );
-		// if ( !g_pNetworkSystem )
-		// {
-		// 	g_pNetworkSystem = ( INetworkSystem * )pFactoryList[i]( NETWORKSYSTEM_INTERFACE_VERSION, NULL );
-		// }
-		// if ( !g_pMaterialSystemHardwareConfig )
-		// {
-		// 	g_pMaterialSystemHardwareConfig = ( IMaterialSystemHardwareConfig * )pFactoryList[i]( MATERIALSYSTEM_HARDWARECONFIG_INTERFACE_VERSION, NULL );
-		// }
+	for ( int i = 0; i < nFactoryCount; ++i )
+	{
+		if ( !g_pFullFileSystem )
+			g_pFullFileSystem = ( IFileSystem * )pFactoryList[ i ]( FILESYSTEM_INTERFACE_VERSION, NULL );
+		if ( !materials )
+			g_pMaterialSystem = materials = ( IMaterialSystem * )pFactoryList[ i ]( MATERIAL_SYSTEM_INTERFACE_VERSION, NULL );
+		//	if ( !g_pVulkanSystem ) g_pVulkanSystem = ( IRenderBackend * )pFactoryList[ i ]( VULKAN_SYSTEM_INTERFACE_VERSION, NULL );
+		if ( !g_pInputSystem )
+			g_pInputSystem = ( IInputSystem * )pFactoryList[ i ]( INPUTSYSTEM_INTERFACE_VERSION, NULL );
+		if ( !g_pNetworkSystem )
+			g_pNetworkSystem = ( INetworkSystem * )pFactoryList[ i ]( NETWORKSYSTEM_INTERFACE_VERSION, NULL );
+		if ( !g_pMaterialSystemHardwareConfig )
+		{
+			g_pMaterialSystemHardwareConfig
+					= ( IMaterialSystemHardwareConfig * )pFactoryList[ i ]( MATERIALSYSTEM_HARDWARECONFIG_INTERFACE_VERSION, NULL );
+		}
 		// if ( !g_pMaterialSystemDebugTextureInfo )
 		// {
 		// 	g_pMaterialSystemDebugTextureInfo = (IDebugTextureInfo*)pFactoryList[i]( DEBUG_TEXTURE_INFO_VERSION, 0 );
@@ -68,10 +71,8 @@ void ConnectTier2Libraries( CreateInterfaceFn *pFactoryList, int nFactoryCount )
 		// {
 		// 	g_VBAllocTracker = (IVBAllocTracker*)pFactoryList[i]( VB_ALLOC_TRACKER_INTERFACE_VERSION, 0 );
 		// }
-		// if ( !colorcorrection )
-		// {
-		// 	colorcorrection = ( IColorCorrectionSystem * )pFactoryList[i]( COLORCORRECTION_INTERFACE_VERSION, NULL );
-		// }
+		if ( !colorcorrection )
+			colorcorrection = ( IColorCorrectionSystem * )pFactoryList[ i ]( COLORCORRECTION_INTERFACE_VERSION, NULL );
 		// if ( !p4 )
 		// {
 		// 	p4 = ( IP4 * )pFactoryList[i]( P4_INTERFACE_VERSION, NULL );
@@ -80,7 +81,8 @@ void ConnectTier2Libraries( CreateInterfaceFn *pFactoryList, int nFactoryCount )
 		// {
 		// 	mdllib = ( IMdlLib * )pFactoryList[i]( MDLLIB_INTERFACE_VERSION, NULL );
 		// }
-		if ( !g_pQueuedLoader ) g_pQueuedLoader = ( IQueuedLoader * )pFactoryList[ i ]( QUEUEDLOADER_INTERFACE_VERSION, NULL );
+		if ( !g_pQueuedLoader )
+			g_pQueuedLoader = ( IQueuedLoader * )pFactoryList[ i ]( QUEUEDLOADER_INTERFACE_VERSION, NULL );
 	}
 }
 

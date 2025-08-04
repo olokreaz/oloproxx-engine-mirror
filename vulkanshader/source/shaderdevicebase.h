@@ -81,6 +81,8 @@ public:
 
 	// Returns only valid dx levels
 	uint32 GetActualVkVersion( ) const;
+	// Returns the amount of video memory in bytes for a particular adapter
+	virtual int GetVidMemBytes( int nAdapter ) const = 0;
 
 protected:
 	struct DisplayInfo_t
@@ -109,9 +111,6 @@ private:
 	// Gets the recommended configuration associated with a particular dx level
 	bool GetRecommendedConfigurationInfo( int nAdapter, int nVkVersion, int nVendorID, int nDeviceID, KeyValues *pConfiguration );
 
-	// Returns the amount of video memory in bytes for a particular adapter
-	virtual int GetVidMemBytes( int nAdapter ) const = 0;
-
 	// Looks for override keyvalues in the vksupport cfg keyvalues
 	KeyValues *FindVKVersionSpecificConfig( KeyValues *pKeyValues, int nVkVersion );
 	KeyValues *FindVKVersionAndVendorSpecificConfig( KeyValues *pKeyValues, int nVkVersion, int nVendorID );
@@ -121,6 +120,7 @@ private:
 	KeyValues *FindCardSpecificConfig( KeyValues *pKeyValues, int nVendorID, int nDeviceID );
 
 protected:
+
 	// Stores adapter info for all adapters
 	CUtlVector<PhysicalDeviceInfo_t> m_physicalDevices;
 

@@ -40,6 +40,7 @@
 #include "common.h"
 #include "eiface.h"
 #include "etwprof.h"
+#include "gl_matsysiface.h"
 #include "iengine.h"
 #include "igame.h"
 #include "ivideomode.h"
@@ -1029,6 +1030,7 @@ bool CEngineAPI::OnStartup( void *pInstance, const char *pStartupModName )
 	// Try to create the window
 	COM_TimestampedLog( "videomode->Init" );
 
+	materials->ModInit();
 	// This needs to be after Shader_Init and registry->Init
 	// This way mods can have different default video settings
 	if ( !videomode->Init( ) )
@@ -1039,11 +1041,10 @@ bool CEngineAPI::OnStartup( void *pInstance, const char *pStartupModName )
 	if ( !InitRegistry( pStartupModName ) )
 		goto onStartupShutdownVideoMode;
 
-	// materials->ModInit();
 
 	// Setup the material system config record, CreateGameWindow depends on it
 	// (when we're running stand-alone)
-	// InitMaterialSystemConfig( InEditMode() );
+	// InitMaterialSystemConfig(false);
 
 	ShutdownRegistry( );
 	return true;

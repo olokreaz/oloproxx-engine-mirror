@@ -16,6 +16,8 @@ find_path( REBIND_INCLUDE_DIRS "rebind/core.hpp" )
 find_path( CONSTEXPR_INCLUDE_DIRS "cx_algorithm.h" )
 
 
+find_package(fmt CONFIG REQUIRED)
+find_package(Tracy CONFIG REQUIRED)
 # this is heuristically generated, and may not be correct
 
 
@@ -91,9 +93,9 @@ create_target( TARGET_NAME tier0
                PRIVATE ${FASTIO_INCLUDE_DIRS}
                PUBLIC ${REBIND_INCLUDE_DIRS} ${CONSTEXPR_INCLUDE_DIRS}
                LIBS ws2_32
-               PUBLIC
+               PUBLIC fmt::fmt Tracy::TracyClient
                DEFINES
-               PUBLIC  VPROF_ENABLED
+               PUBLIC VPROF_ENABLED TRACY_ENABLED
                )
 
 target_sources( tier0 PRIVATE

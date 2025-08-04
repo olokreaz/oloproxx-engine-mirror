@@ -6,7 +6,6 @@
 if ( NOT OX_CONFIGURED )
 	set( OX_CONFIGURED )
 
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++2c")
 	
 	if ( NOT DEFINED ENGINE_SRC_DIR )
 		message( FATAL_ERROR "\$\{ENGINE_SRC_DIR\} is a required" )
@@ -41,8 +40,7 @@ if ( NOT OX_CONFIGURED )
 		set( OX_DEV OFF )
 	endif ()
 	
-	set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++2c" )
-	
+	# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++23")
 	set( VCPKG_ROOT $ENV{VCPKG_ROOT} )
 	
 	include( oloproxx-engine/cmake/common.cmake )
@@ -257,12 +255,10 @@ if ( NOT OX_CONFIGURED )
 		                        -fopenmp
 		                        -ffast-math
 		                        -fenable-matrix
-		                        -fcxx-modules
 		                        ########################################
 		                        -Wno-date-time
 		                        
 		                        # -Xlinker /force
-		                        -Xlinker /errorlimit:0
 		                        )
 		
 		

@@ -1,7 +1,7 @@
 cmake_minimum_required( VERSION 3.22 )
 project( oloproxx-engine )
 
-set( CMAKE_CXX_STANDARD 26 )
+set( CMAKE_CXX_STANDARD 23 )
 
 add_subdirectory( oloproxx-libs/all )
 
@@ -18,6 +18,9 @@ add_subdirectory( tier3 )
 add_subdirectory( mathlib )
 add_subdirectory( vstdlib )
 add_subdirectory( vpklib )
+add_subdirectory( vtf )
+
+add_subdirectory( bitmap )
 
 add_subdirectory( filesystem )
 add_subdirectory( inputsystem )
@@ -30,7 +33,6 @@ add_subdirectory( unicode )
 add_subdirectory( game/client )
 add_subdirectory( game/server )
 
-add_subdirectory( bitmap )
 
 add_subdirectory( launcher )
 

@@ -40,6 +40,8 @@ set_src_and_include( SOURCE
                      
                      filesystem_engine
                      
+                     # matsys_interface
+                     
                      common
                      randomstream
                      toolframework

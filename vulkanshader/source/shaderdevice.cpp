@@ -6,16 +6,16 @@
 //
 //===========================================================================//
 #include "shaderdevice.h"
-#include "shaderapi/ishaderutil.h"
-#include "shaderapidx8_global.h"
 #include "filesystem.h"
+#include "shaderapi/ishaderutil.h"
+#include "shaderapivk_global.h"
 #include "tier0/icommandline.h"
 #include "tier2/tier2.h"
 // #include "shadershadowdx8.h"
-#include "colorformatdx8.h"
+#include "colorformatvk.h"
 #include "materialsystem/IShader.h"
-#include "shaderapidx8.h"
-#include "shaderapidx8_global.h"
+#include "shaderapivk.h"
+#include "shaderapivk_global.h"
 // #include "imeshdx8.h"
 #include "materialsystem/materialsystem_config.h"
 // #include "vertexshaderdx8.h"
@@ -34,8 +34,8 @@
 static CShaderDeviceMgrVk g_ShaderDeviceMgrVk;
 CShaderDeviceMgrVk* g_pShaderDeviceMgrVk = &g_ShaderDeviceMgrVk;
 
-CShaderDeviceVK *g_pShaderDeviceVk = nullptr;
-IShaderAPIVK *g_pShaderAPIVK = nullptr;
+// CShaderDeviceVK *g_pShaderDeviceVk = nullptr;
+// IShaderAPIVK *g_pShaderAPIVK = nullptr;
 
 VkDevice g_VkDevice = VK_NULL_HANDLE;
 VkInstance g_vkInstance = VK_NULL_HANDLE;
@@ -104,7 +104,7 @@ static bool CheckInstanceExtention()
 	auto err = vkEnumerateInstanceExtensionProperties( NULL, &nCount, NULL );
 	ErrorIfNot( err == VK_SUCCESS, ("VK: vkEnumerateInstanceExtensionProperties() = %s", string_VkResult( err )) );
 	CUtlVector<VkExtensionProperties> alloweds;
-	alloweds.EnsureCapacity( nCount );
+	alloweds.SetCount( nCount );
 	vkEnumerateInstanceExtensionProperties( NULL, &nCount, alloweds.Base() );
 
 	CUtlVector<const char*> accepteds;
@@ -193,13 +193,13 @@ bool CShaderDeviceMgrVk::Connect( CreateInterfaceFn factory )
 	if ( !BaseClass::Connect( factory ) )
 		return false;
 
-	KeyValuesAD kv("GameInfo");
+	KeyValuesAD kv("gameinfo");
 
-	if (!kv->LoadFromFile(g_pFullFileSystem, "gameinfo.txt", "GAME"))
+	if (!kv->LoadFromFile(g_pFullFileSystem, "gameinfo.txt"))
 		Error("Can't load gameinfo.txt");
 
 	uint32 vkApiVersion = GetActualVkVersion(  );
-	Msg("Version vulkan API: %u.%u.%uv", VK_VERSION_MAJOR( vkApiVersion ), VK_VERSION_MINOR( vkApiVersion ), VK_VERSION_PATCH( vkApiVersion ));
+	Msg("Version vulkan API: %u.%u.%uv\n", VK_VERSION_MAJOR( vkApiVersion ), VK_VERSION_MINOR( vkApiVersion ), VK_VERSION_PATCH( vkApiVersion ));
 
 	g_vkInstance = vkCreateInstanceHook(vkApiVersion,
 		kv->GetString( "System/AppName", "Unknown" ), kv->GetInt( "System/AppVersion", MAKE_VERSION( 1,0,0 ) ),
@@ -281,7 +281,7 @@ void CShaderDeviceMgrVk::InitPhysicalDevicesInfo()
 	auto err = vkEnumeratePhysicalDevices( g_vkInstance, &nCount, NULL );
 	ErrorIfNot( err == VK_SUCCESS, ("VK: vkEnumeratePhysicalDevices() = %s", string_VkResult( err )) );
 	CUtlVector<VkPhysicalDevice> physDevices;
-	physDevices.EnsureCapacity( nCount );
+	physDevices.SetCount( nCount );
 	vkEnumeratePhysicalDevices( g_vkInstance, &nCount, physDevices.Base(  ) );
 
 	for( int i = 0; i < nCount; ++i )
@@ -296,8 +296,8 @@ void CShaderDeviceMgrVk::InitPhysicalDevicesInfo()
 		uint32 nDisplayCount;
 		err = vkGetPhysicalDeviceDisplayPropertiesKHR( dev, &nDisplayCount, NULL );
 		ErrorIfNot( err == VK_SUCCESS, ("VK: getDisplayPropertiesKHR( &nDisplayCount, NULL ) = %s", string_VkResult( err )) );
-		displays.EnsureCapacity( nDisplayCount );
-		info.m_Displays.EnsureCapacity( nDisplayCount );
+		displays.SetCount( nDisplayCount );
+		info.m_Displays.SetCount( nDisplayCount );
 		vkGetPhysicalDeviceDisplayPropertiesKHR( dev, &nDisplayCount, displays.Base(  ) );
 
 		FOR_EACH_VEC( info.m_Displays, dispIndex )
@@ -310,7 +310,7 @@ void CShaderDeviceMgrVk::InitPhysicalDevicesInfo()
 			uint32 nModeCount;
 			err = vkGetDisplayModePropertiesKHR( dev, disp.display, &nModeCount, NULL );
 			ErrorIfNot( err == VK_SUCCESS, ("VK: getDisplayModePropertiesKHR( disp.displayMode, &nModeCount, NULL ) = %s", string_VkResult( err )) );
-			dispInfo.m_Modes.EnsureCapacity( nModeCount );
+			dispInfo.m_Modes.SetCount( nModeCount );
 			vkGetDisplayModePropertiesKHR( dev, disp.display, &nModeCount, dispInfo.m_Modes.Base(  ) );
 		}
 
@@ -1156,7 +1156,7 @@ void CShaderDeviceMgrVk::ComputeVKSupportVersion( HardwareCaps_t &caps )
 //-----------------------------------------------------------------------------
 // Gets the number of adapters...
 //-----------------------------------------------------------------------------
-int CShaderDeviceMgrVk::GetPhysicalDevicesCount() const
+int CShaderDeviceMgrVk::GetDeviceCount() const
 {
 	// FIXME: Remove call to InitAdapterInfo once Steam startup issues are resolved.
 	// const_cast<CShaderDeviceMgrVk*>( this )->InitAdapterInfo();
@@ -1168,7 +1168,7 @@ int CShaderDeviceMgrVk::GetPhysicalDevicesCount() const
 //-----------------------------------------------------------------------------
 // Returns info about each adapter
 //-----------------------------------------------------------------------------
-void CShaderDeviceMgrVk::GetAdapterInfo( int nAdapter, MaterialAdapterInfo_t& info ) const
+void CShaderDeviceMgrVk::GetDeviceInfo( int nAdapter, MaterialAdapterInfo_t& info ) const
 {
 	// FIXME: Remove call to InitAdapterInfo once Steam startup issues are resolved.
 	// const_cast<CShaderDeviceMgrVk*>( this )->InitAdapterInfo();
@@ -1192,7 +1192,7 @@ bool CShaderDeviceMgrVk::SetAdapter( int nAdapter, int nAdapterFlags )
 	// Set up hardware information for this adapter...
 
 	g_pShaderDeviceVk->m_DisplayAdapter = nAdapter;
-	if ( g_pShaderDeviceVk->m_DisplayAdapter >= (uint32)GetPhysicalDevicesCount() )
+	if ( g_pShaderDeviceVk->m_DisplayAdapter >= (uint32)GetDeviceCount() )
 	{
 		g_pShaderDeviceVk->m_DisplayAdapter = 0;
 	}
@@ -1219,7 +1219,7 @@ bool CShaderDeviceMgrVk::SetAdapter( int nAdapter, int nAdapterFlags )
 int CShaderDeviceMgrVk::GetModeCount( int nAdapter, int nDisplay ) const
 {
 	LOCK_SHADERAPI();
-	Assert( g_vkInstance && (nAdapter < GetPhysicalDevicesCount() ) );
+	Assert( g_vkInstance && (nAdapter < GetDeviceCount() ) );
 
 	uint32 nCount;
 	VkDisplayKHR disp;
@@ -1239,7 +1239,7 @@ void CShaderDeviceMgrVk::GetModeInfo( ShaderDisplayMode_t *pInfo, int nAdapter, 
 	Assert( pInfo->m_nVersion == SHADER_DISPLAY_MODE_VERSION );
 
 	LOCK_SHADERAPI();
-	Assert( g_vkInstance && (nAdapter < GetPhysicalDevicesCount() ) );
+	Assert( g_vkInstance && (nAdapter < GetDeviceCount() ) );
 	Assert( nDisplay < GetModeCount( nAdapter, nDisplay ) );
 	Assert( nMode < GetModeCount( nAdapter, nDisplay ) );
 
@@ -1303,7 +1303,7 @@ CreateInterfaceFn CShaderDeviceMgrVk::SetMode( void *hWnd, int nAdapter, const S
 {
 	LOCK_SHADERAPI();
 
-	Assert( nAdapter < GetPhysicalDevicesCount() );
+	Assert( nAdapter < GetDeviceCount() );
 
 	bool bReacquireResourcesNeeded = false;
 	if ( g_pShaderDevice )
@@ -1352,7 +1352,7 @@ CreateInterfaceFn CShaderDeviceMgrVk::SetMode( void *hWnd, int nAdapter, const S
 //-----------------------------------------------------------------------------
 bool CShaderDeviceMgrVk::ValidateMode( int nAdapter, const ShaderDeviceInfo_t &info ) const
 {
-	if ( nAdapter >= GetPhysicalDevicesCount( ) )
+	if ( nAdapter >= GetDeviceCount( ) )
 		return false;
 
 	ShaderDisplayMode_t displayMode;

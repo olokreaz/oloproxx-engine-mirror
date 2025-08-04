@@ -28,8 +28,8 @@ class CShaderAPIBase : public IShaderAPI
 {
 public:
 	// constructor, destructor
-	CShaderAPIBase();
-	virtual ~CShaderAPIBase();
+	CShaderAPIBase() {}
+	virtual ~CShaderAPIBase() {}
 
 	// Called when the device is initializing or shutting down
 	virtual bool OnDeviceInit() = 0;
@@ -55,7 +55,7 @@ public:
 
 	// Methods of IShaderDynamicAPI
 public:
-	virtual void GetCurrentColorCorrection( ShaderColorCorrectionInfo_t* pInfo );
+	virtual void GetCurrentColorCorrection( ShaderColorCorrectionInfo_t* pInfo ) {}
 
 protected:
 };

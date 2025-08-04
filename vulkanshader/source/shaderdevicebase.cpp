@@ -184,7 +184,7 @@ void *CShaderDeviceMgrBase::QueryInterface( const char *pInterfaceName )
 //-----------------------------------------------------------------------------
 const HardwareCaps_t& CShaderDeviceMgrBase::GetHardwareCaps( int nAdapter ) const
 {
-	Assert( ( nAdapter >= 0 ) && ( nAdapter < GetPhysicalDevicesCount() ) );
+	Assert( ( nAdapter >= 0 ) && ( nAdapter < GetDeviceCount() ) );
 	return m_physicalDevices[nAdapter].m_ActualCaps;
 }
 
@@ -755,9 +755,9 @@ bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nV
 //-----------------------------------------------------------------------------
 bool CShaderDeviceMgrBase::GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, KeyValues *pCongifuration )
 {
-	Assert( nAdapter >= 0 && nAdapter <= GetPhysicalDevicesCount() );
+	Assert( nAdapter >= 0 && nAdapter <= GetDeviceCount() );
 	MaterialAdapterInfo_t info;
-	GetAdapterInfo( nAdapter, info );
+	GetDeviceInfo( nAdapter, info );
 	return GetRecommendedConfigurationInfo( nAdapter, nDXLevel, info.m_VendorID, info.m_DeviceID, pCongifuration );
 }
 

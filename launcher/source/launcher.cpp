@@ -262,20 +262,14 @@ void UTIL_ComputeBaseDir( )
 {
 	g_szBasedir[ 0 ] = 0;
 
-	if ( IsX360( ) )
-	{
-		char const* pBaseDir = CommandLine( )->ParmValue( "-basedir" );
-		if ( pBaseDir )
-			strcpy( g_szBasedir, pBaseDir );
-	}
 
 	if ( !g_szBasedir[ 0 ] && GetExecutableName( g_szBasedir, sizeof( g_szBasedir ) ) )
 	{
-		char* pBuffer = strrchr( g_szBasedir, '\\' );
+		char* pBuffer = Q_strrchr( g_szBasedir, '\\' );
 		if ( *pBuffer )
 			*( pBuffer + 1 ) = '\0';
 
-		int j = strlen( g_szBasedir );
+		int j = Q_strlen( g_szBasedir );
 		if ( j > 0 )
 		{
 			if ( ( g_szBasedir[ j - 1 ] == '\\' ) || ( g_szBasedir[ j - 1 ] == '/' ) )
@@ -283,12 +277,10 @@ void UTIL_ComputeBaseDir( )
 		}
 	}
 
-	if constexpr ( IsPC( ) )
-	{
-		char const* pOverrideDir = CommandLine( )->CheckParm( "-basedir" );
-		if ( pOverrideDir )
-			strcpy( g_szBasedir, pOverrideDir );
-	}
+	char const* pOverrideDir = CommandLine( )->CheckParm( "-basedir" );
+	if ( pOverrideDir )
+		Q_strcpy( g_szBasedir, pOverrideDir );
+
 
 #ifdef WIN32
 	Q_strlower( g_szBasedir );
@@ -411,18 +403,18 @@ DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, cha
 
 	_chdir( GetBaseDirectory( ) );
 
-	if constexpr ( IsPC( ) )
+	CONST_IF ( IsPC( ) )
 	{
 		// initialize winsock
 		WSAData wsaData;
-		int	nError = ::WSAStartup( MAKEWORD( 2, 0 ), &wsaData );
+		int nError = ::WSAStartup( MAKEWORD( 2, 0 ), &wsaData );
 		if ( nError )
 			Msg( "Warning! Failed to start Winsock via WSAStartup = 0x%x.\n", nError );
 	}
 
 	COloproxxAppSystemGroup sourceSystems;
-	CSteamApplication	steamApplication( &sourceSystems );
-	auto			nRetVal = steamApplication.Run( );
+	CSteamApplication steamApplication( &sourceSystems );
+	auto nRetVal = steamApplication.Run( );
 
 	CONST_IF( IsPC( ) )
 	{
@@ -444,6 +436,7 @@ bool COloproxxAppSystemGroup::Create( )
 
 	AppSystemInfo_t appSystems[] = {
 		//{ "config" DLL_EXT_STRING,	   CLIENTCONFIG_INTERFACE_VERSION	  },
+		    { "engine" DLL_EXT_STRING,	       CVAR_QUERY_INTERFACE_VERSION	    },
 		    { "inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
 		     { "materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION },
 		    { "engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
@@ -535,15 +528,8 @@ bool COloproxxAppSystemGroup::PreInit( )
 	if (FileSystem_LoadSearchPaths( searchPathsInit ) != FS_OK )
 		return false;
 
-	if constexpr ( IsPC( ) || !IsX360( ) )
-	{
-		fsInfo.m_pFileSystem->AddSearchPath( "platform", "PLATFORM" );
-	}
-	else
-	{
-		// 360 needs absolute paths
-		FileSystem_AddSearchPath_Platform( g_pFullFileSystem, steamInfo.m_GameInfoPath );
-	}
+
+	fsInfo.m_pFileSystem->AddSearchPath( "platform", "PLATFORM" );
 
 	CONST_IF( IsPC( ) )
 	{

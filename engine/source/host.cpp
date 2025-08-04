@@ -2047,7 +2047,7 @@ void _Host_RunFrame_Input( float accumulated_extra_samples, bool bFinalTick )
 	g_HostTimes.StartFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
 	// process console commands
-	// Cbuf_Execute( );
+	Cbuf_Execute( );
 
 	g_HostTimes.EndFrameSegment( FRAME_SEGMENT_CMD_EXECUTE );
 
@@ -2709,7 +2709,7 @@ void _Host_RunFrame( float time )
 			_Host_RunFrame_Input( prevremainder, bFinalTick );
 			prevremainder = 0;
 			// process any asynchronous network traffic (TCP), set net_time
-			// NET_RunFrame( Plat_FloatTime( ) );
+			NET_RunFrame( Plat_FloatTime( ) );
 		}
 
 		Host_SetClientInSimulation( false );
@@ -2792,7 +2792,7 @@ void _Host_RunFrame( float time )
 					pGameJob->WaitForFinishAndRelease( );
 				}
 			}
-			//	SV_FrameExecuteThreadDeferred( );
+				SV_FrameExecuteThreadDeferred( );
 		}
 
 		//-------------------
@@ -2801,7 +2801,7 @@ void _Host_RunFrame( float time )
 
 		Host_Speeds( );
 
-		//		Host_UpdateMapList( );
+		Host_UpdateMapList( );
 
 		host_framecount++;
 		// #if !defined( SWDS )

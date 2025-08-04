@@ -1,15 +1,6 @@
 cmake_minimum_required( VERSION 3.22 )
 project( vpklib )
 
-
-if ( NOT DEFINED VSTDLIB_LIB_TYPE )
-	if ( DEFINED TIIER0_SHARED )
-		set( VSTDLIB_LIB_TYPE "shared" )
-	else ()
-		set( VSTDLIB_LIB_TYPE "static" )
-	endif ()
-endif ()
-
 #set_src_and_include( SOURCE
 #                     ./
 #                     ${PUBLIC_DIR}/vpklib

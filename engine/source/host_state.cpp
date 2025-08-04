@@ -509,11 +509,13 @@ void CHostState::FrameUpdate( float time )
 
 	g_bAbortServerSet = true;
 
-	while ( true ) {
+	while ( true )
+	{
 		int oldState = m_currentState;
 
 		// execute the current state (and transition to the next state if not in HS_RUN)
-		switch ( m_currentState ) {
+		switch ( m_currentState )
+		{
 			case HS_NEW_GAME:
 				// g_pMDLCache->BeginMapLoad( );
 				State_NewGame( );
@@ -529,7 +531,7 @@ void CHostState::FrameUpdate( float time )
 				break;
 			case HS_CHANGE_LEVEL_SP:
 				// g_pMDLCache->BeginMapLoad( );
-				m_flShortFrameTime = 1.5f; // 1.5s of slower frames
+				m_flShortFrameTime = 1.5f;    // 1.5s of slower frames
 				State_ChangeLevelSP( );
 				break;
 			case HS_RUN:	       State_Run( time ); break;
@@ -542,16 +544,19 @@ void CHostState::FrameUpdate( float time )
 		}
 
 		// only do a single pass at HS_RUN per frame.  All other states loop until they reach HS_RUN
-		if ( oldState == HS_RUN ) break;
+		if ( oldState == HS_RUN )
+			break;
 
 		// shutting down
-		if ( oldState == HS_SHUTDOWN || oldState == HS_RESTART ) break;
+		if ( oldState == HS_SHUTDOWN || oldState == HS_RESTART )
+			break;
 
 		// Only HS_RUN is allowed to persist across loops!!!
 		// Also, detect circular state graphs (more than 8 cycling changes is probably a loop)
 		// NOTE: In the current graph, there are at most 2.
 #if _DEBUG
-		if ( ( m_currentState == oldState ) || ( ++loopCount > 8 ) ) Host_Error( "state crash!\n" );
+		if ( ( m_currentState == oldState ) || ( ++loopCount > 8 ) )
+			Host_Error( "state crash!\n" );
 #endif
 	}
 }

@@ -69,7 +69,7 @@ typedef uint64 VertexFormat_t;
 // V081 - 10/25/2016 - Added new Suspend/Resume texture streaming interfaces. Might also have added more calls here due
 //                     to the streaming work that didn't get bumped, but we're not guarding versions on the TF branch
 //                     very judiciously since we need to audit them when merging to SDK branch either way.
-#define MATERIAL_SYSTEM_INTERFACE_VERSION "VMaterialSystem001"
+#define MATERIAL_SYSTEM_INTERFACE_VERSION "MaterialSystem"
 
 enum ShaderParamType_t
 {
@@ -389,7 +389,7 @@ struct MaterialAdapterInfo_t
 	unsigned int m_SubSysID;
 	unsigned int m_Revision;
 	int	     m_nVKSupportVersion;	   // This is the *preferred* vk support version
-	int	     m_nMaxVKSupportVersion;
+	int	     m_nMaxVKSupportVersion = ((((uint32_t)(0)) << 29U) | (((uint32_t)(1)) << 22U) | (((uint32_t)(4)) << 12U) | ((uint32_t)(0)));
 	unsigned int m_nDriverVersionHigh;
 	unsigned int m_nDriverVersionLow;
 };
@@ -553,7 +553,7 @@ DECLARE_POINTER_HANDLE( MaterialLock_t );
 //
 //-----------------------------------------------------------------------------
 
-abstract_class IMaterialSystem : public IAppSystem
+class IMaterialSystem : public IAppSystem
 {
 public:
 	// Placeholder for API revision
@@ -625,19 +625,19 @@ public:
 	// -----------------------------------------------------------
 
 	// Gets the number of adapters...
-	virtual int GetDisplayAdapterCount( ) const = 0;
+	virtual int GetDeviceCount( ) const = 0;
 
 	// Returns the current adapter in use
 	virtual int GetCurrentAdapter( ) const = 0;
 
 	// Returns info about each adapter
-	virtual void GetDisplayAdapterInfo( int adapter, MaterialAdapterInfo_t &info ) const = 0;
+	virtual void GetDeviceInfo( int adapter, MaterialAdapterInfo_t &info ) const = 0;
 
 	// Returns the number of modes
-	virtual int GetModeCount( int adapter ) const = 0;
+	virtual int GetModeCount( int adapter, int display ) const = 0;
 
 	// Returns mode information..
-	virtual void GetModeInfo( int adapter, int mode, MaterialVideoMode_t &info ) const = 0;
+	virtual void GetModeInfo( int adapter, int nDisplay, int mode, MaterialVideoMode_t &info ) const = 0;
 
 	virtual void AddModeChangeCallBack( ModeChangeCallbackFunc_t func ) = 0;
 

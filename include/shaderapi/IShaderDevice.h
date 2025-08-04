@@ -148,10 +148,10 @@ abstract_class IShaderDeviceMgr : public IAppSystem
 {
 public:
 	// Gets the number of adapters...
-	virtual int GetPhysicalDevicesCount() const = 0;
+	virtual int GetDeviceCount() const = 0;
 
 	// Returns info about each adapter
-	virtual void GetAdapterInfo( int nAdapter, MaterialAdapterInfo_t& info ) const = 0;
+	virtual void GetDeviceInfo( int nAdapter, MaterialAdapterInfo_t& info ) const = 0;
 
 	// Gets recommended congifuration for a particular adapter at a particular dx level
 	virtual bool GetRecommendedConfigurationInfo( int nAdapter, int nDXLevel, KeyValues *pConfiguration ) = 0;
