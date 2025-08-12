@@ -808,7 +808,7 @@ void COM_InitFilesystem( const char *pFullModPath )
 	// Set LOGDIR to be something reasonable
 	COM_SetupLogDir( NULL );
 
-	//	g_pFileSystem->PrintSearchPaths();
+	g_pFileSystem->PrintSearchPaths();
 }
 
 const char *COM_DXLevelToString( int dxlevel )

@@ -19,8 +19,8 @@ const unsigned short INVALID_STRING_INDEX = ( unsigned short )-1;
 // table index is sent in log2(MAX_TABLES) bits
 #define MAX_TABLES 32	 // Table id is 4 bits
 
-#define INTERFACENAME_NETWORKSTRINGTABLESERVER "VEngineServerStringTable001"
-#define INTERFACENAME_NETWORKSTRINGTABLECLIENT "VEngineClientStringTable001"
+#define INTERFACENAME_NETWORKSTRINGTABLESERVER "EngineServerStringTable"
+#define INTERFACENAME_NETWORKSTRINGTABLECLIENT "EngineClientStringTable"
 
 class INetworkStringTable;
 

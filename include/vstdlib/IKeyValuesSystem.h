@@ -52,6 +52,6 @@ public:
 
 VSTDLIB_INTERFACE IKeyValuesSystem *KeyValuesSystem();
 
-// #define KEYVALUESSYSTEM_INTERFACE_VERSION "KeyValuesSystem002"
+#define KEYVALUESSYSTEM_INTERFACE_VERSION "KeyValuesSystem001"
 
 #endif // VSTDLIB_IKEYVALUESSYSTEM_H

@@ -727,7 +727,7 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 	initInfo.m_pFileSystem->MarkPathIDByRequestOnly( "mod_write", true );
 
 #ifdef _DEBUG	
-	initInfo.m_pFileSystem->PrintSearchPaths();
+	// initInfo.m_pFileSystem->PrintSearchPaths();
 #endif
 
 	return FS_OK;

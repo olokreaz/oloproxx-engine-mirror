@@ -15,6 +15,7 @@ create_target( TARGET_NAME shaderlib
                NAME shaderlib
                VERSION 1 0 0
                SOURCE ${SOURCE}
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/shaderlib ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1 ${PUBLIC_DIR}/common ../source
                INCLUDE

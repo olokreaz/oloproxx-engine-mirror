@@ -18,14 +18,14 @@ set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/vstdlib
                      coroutine
-                     #                     coroutine_win64
                      cvar
-                     #                     getstackptr64
                      jobthread
                      KeyValuesSystem
                      processutils
                      random
                      vcover
+                     # coroutine_win64 | |
+                     # getstackptr64   | V
                      )
 
 
@@ -34,12 +34,12 @@ create_target( TARGET_NAME vstdlib
                NAME vstdlib
                VERSION 1 0 0
                SOURCE ${SOURCE} #[[./source/coroutine_win64.cpp]] ./source/coroutine_win64.s ./source/getstackptr64.s
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/vstdlib ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
                INCLUDE
-               TESTS
-               LIBS
-               PRIVATE tier0 tier1
+               DEFINES
+               LIBS PRIVATE tier0 tier1
                )
 
 set_source_files_properties(

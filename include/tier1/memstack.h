@@ -27,7 +27,7 @@ public:
 
 	int GetSize();
 	int GetMaxSize();
-	int	GetUsed();
+	int GetUsed();
 	
 	void *Alloc( unsigned bytes, bool bClear = false ) RESTRICT;
 

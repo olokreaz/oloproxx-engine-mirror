@@ -33,6 +33,13 @@ add_subdirectory( unicode )
 add_subdirectory( game/client )
 add_subdirectory( game/server )
 
+add_subdirectory( compiler )
 
 add_subdirectory( launcher )
 
+install_file(
+	INSTALL_DIR game
+	FILES
+	${CMAKE_SOURCE_DIR}/steam.inf
+	${CMAKE_SOURCE_DIR}/gameinfo.txt
+	)

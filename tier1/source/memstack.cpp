@@ -30,8 +30,8 @@ MEMALLOC_DEFINE_EXTERNAL_TRACKING(CMemoryStack);
 
 //-----------------------------------------------------------------------------
 
-CMemoryStack::CMemoryStack()
- : 	m_pBase( NULL ),
+CMemoryStack::CMemoryStack() :
+	m_pBase( NULL ),
 	m_pNextAlloc( NULL ),
 	m_pAllocLimit( NULL ),
 	m_pCommitLimit( NULL ),
@@ -58,10 +58,6 @@ bool CMemoryStack::Init( unsigned maxSize, unsigned commitSize, unsigned initial
 {
 	Assert( !m_pBase );
 
-#ifdef _X360
-	m_bPhysical = false;
-#endif
-
 	m_maxSize = maxSize;
 	m_alignment = AlignValue( alignment, 4 );
 
@@ -76,14 +72,10 @@ bool CMemoryStack::Init( unsigned maxSize, unsigned commitSize, unsigned initial
 
 	unsigned pageSize;
 
-#ifndef _X360
 	SYSTEM_INFO sysInfo;
 	GetSystemInfo( &sysInfo );
 	Assert( !( sysInfo.dwPageSize & (sysInfo.dwPageSize-1)) );
 	pageSize = sysInfo.dwPageSize;
-#else
-	pageSize = 64*1024;
-#endif
 
 	if ( m_commitSize == 0 )
 	{
@@ -186,12 +178,6 @@ int CMemoryStack::GetSize()
 
 bool CMemoryStack::CommitTo( byte *pNextAlloc ) RESTRICT
 {
-#ifdef _X360
-	if ( m_bPhysical )
-	{
-		return NULL;
-	}
-#endif
 #if defined(_WIN32)
 	unsigned char *	pNewCommitLimit = AlignValue( pNextAlloc, m_commitSize );
 	unsigned 		commitSize 		= pNewCommitLimit - m_pCommitLimit;

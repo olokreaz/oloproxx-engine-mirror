@@ -25,6 +25,12 @@
 #include <cstring>
 #include <cx_fnv1.h>
 
+#include <fmt/core.h>
+#include <fmt/args.h>
+#include <fmt/printf.h>
+
+using namespace fmt::literals;
+
 class CUtlBuffer;
 class CUtlString;
 
@@ -106,7 +112,6 @@ inline wchar_t *_wcsupr( wchar_t *start )
 #endif	  // POSIX
 
 #ifdef _DEBUG
-
 	#define V_memset( dest, fill, count ) _V_memset( __FILE__, __LINE__, ( dest ), ( fill ), ( count ) )
 	#define V_memcpy( dest, src, count )  _V_memcpy( __FILE__, __LINE__, ( dest ), ( src ), ( count ) )
 	#define V_memmove( dest, src, count ) _V_memmove( __FILE__, __LINE__, ( dest ), ( src ), ( count ) )
@@ -120,7 +125,6 @@ inline wchar_t *_wcsupr( wchar_t *start )
 	#define V_wcslen( pwch )	      _V_wcslen( __FILE__, __LINE__, ( pwch ) )
 	#define V_wcslower( start )	      _V_wcslower( __FILE__, __LINE__, ( start ) )
 	#define V_wcsupr( start )	      _V_wcsupr( __FILE__, __LINE__, ( start ) )
-
 #else
 
 inline void	V_memset( void *dest, int fill, int count ) { memset( dest, fill, count ); }
@@ -819,6 +823,39 @@ template< class NameArray > bool V_GenerateUniqueName( OUT_Z_CAP( memsize ) char
 	return true;
 }
 
+template<class... T> inline constexpr size_t V_fmtn(char* pBuffer, size_t N,  fmt::format_string<T...> fmt, T&&... args )
+{
+	auto res = fmt::format_to_n( pBuffer, N, fmt, std::forward<T>(args)... );
+	if (res.size > N)
+	{
+		pBuffer[N - 1] = 0;
+		return N - 1;
+	}
+	else
+	{
+		*res.out = 0;
+		return res.size;
+	}
+}
+
+template<size_t N, class... T> inline constexpr size_t V_fmt(char (&szBuffer)[N], fmt::format_string<T...> fmt, T&&... args )
+{
+	/*auto res = fmt::format_to_n( szBuffer, N, fmt, std::forward<T>(args)... );
+	if (res.size > N)
+	{
+		szBuffer[N - 1] = 0;
+		return N - 1;
+	}
+	else
+	{
+		*res.out = 0;
+		return res.size;
+	}*/
+	return V_fmtn( szBuffer, N, fmt, std::forward<T>(args)... );
+}
+
+
+
 //
 // This utility class is for performing UTF-8 <-> UTF-16 conversion.
 // It is intended for use with function/method parameters.
@@ -1140,7 +1177,9 @@ size_t Q_URLDecode( OUT_CAP( nDecodeDestLen ) char *pchDecodeDest, int nDecodeDe
 	#define Q_GenerateUniqueName	  V_GenerateUniqueName
 	#define Q_MakeRelativePath	  V_MakeRelativePath
 	#define Q_qsort_s		  V_qsort_s
-	#define Q_hash( str ) cx::fnv1(str)
+	#define Q_hash			  cx::fnv1
+	#define Q_fmt			  V_fmt
+	#define Q_fmtn			  V_fmtn
 
 #endif	  // !defined( VSTDLIB_DLL_EXPORT )
 

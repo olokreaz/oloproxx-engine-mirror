@@ -143,13 +143,13 @@ public:
 	
 	bool		LoadFile( char const *filename );
 
-	KeyValues	*Instance( char const *kvfilename );
+	KeyValues*	Instance( char const *kvfilename );
 	bool		InstanceInPlace( KeyValues& head, char const *kvfilename );
 	bool		LookupKeyValuesRootKeyName( char const *kvfilename, char *outbuf, size_t bufsize );
 
-	int			First() const;
-	int			Next( int i ) const;
-	int			InvalidIndex() const;
+	int		First() const;
+	int		Next( int i ) const;
+	int		InvalidIndex() const;
 
 	void		GetFileName( int index, char *buf, size_t bufsize );
 
@@ -164,8 +164,8 @@ private:
 		{
 		}
 		FileNameHandle_t	hFile;
-		short				nFirstIndex;
-		short				nCount;
+		short			nFirstIndex;
+		short			nCount;
 
 		static bool Less( const FileInfo_t& lhs, const FileInfo_t& rhs )
 		{

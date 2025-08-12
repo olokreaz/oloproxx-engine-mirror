@@ -10,7 +10,6 @@ find_package(BZip2 REQUIRED)
 find_package( Vulkan REQUIRED )
 find_package( cryptopp CONFIG REQUIRED)
 
-
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
                      ${PUBLIC_DIR}/engine
@@ -150,8 +149,9 @@ set_src_and_include( AUDIO
 
 create_config( CONFIG_NAME engine
                VERSION 1 0 0
-               CFGS
+               CFG
                "ENGINE_NAME=\"oloproxx engine\""
+               DEFINE
                "STAGING_ONLY"
                )
 
@@ -173,6 +173,7 @@ create_target( TARGET_NAME engine
                ${PUBLIC_DIR}/dispcoll.cpp
                ${PUBLIC_DIR}/dt_send.cpp
                ${PUBLIC_DIR}/builddisp.cpp
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE
                #[[          ]] ${PUBLIC_DIR}/engine

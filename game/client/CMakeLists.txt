@@ -18,6 +18,7 @@ create_target( TARGET_NAME client
                SOURCE ${SOURCE}
                ${PUBLIC_DIR}/tier0/memoverride.cpp
                ${PUBLIC_DIR}/crtmemdebug.cpp
+               INSTALL_DIR game/bin
                INCLUDE_PUBLIC
                #[[          ]] ${PUBLIC_DIR}/
                INCLUDE_PRIVATE

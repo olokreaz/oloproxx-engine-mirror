@@ -113,8 +113,11 @@ set( CLANG_LIBS
      clangTransformer
      )
 
-add_library( clang_libs INTERFACE )
-target_link_libraries( clang_libs INTERFACE ${CLANG_LIBS} ${LLVM_ALL_LIB} ${LLVM_X86_64_LIB} )
+set( LLVM_ALL_LIB ${LLVM_ALL_LIB} ${LLVM_X86_64_LIB} )
+set( CLANG_ALL_LIB ${CLANG_LIBS} ${LLVM_ALL_LIB} )
 
-add_library( llvm_libs INTERFACE )
-target_link_libraries( llvm_libs INTERFACE ${LLVM_ALL_LIB} ${LLVM_X86_64_LIB} )
+#add_library( clang_libs INTERFACE )
+#target_link_libraries( clang_libs INTERFACE ${CLANG_LIBS} ${LLVM_ALL_LIB} ${LLVM_X86_64_LIB} )
+
+#add_library( llvm_libs INTERFACE )
+#target_link_libraries( llvm_libs INTERFACE ${LLVM_ALL_LIB} ${LLVM_X86_64_LIB} )

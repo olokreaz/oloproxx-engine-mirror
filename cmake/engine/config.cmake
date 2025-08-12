@@ -10,8 +10,9 @@ if ( NOT OX_CONFIGURED )
 	if ( NOT DEFINED ENGINE_SRC_DIR )
 		message( FATAL_ERROR "\$\{ENGINE_SRC_DIR\} is a required" )
 	endif ()
+
 	
-	
+#	set( INSTALL_DIR )
 	set( BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${ENGINE_SRC_DIR} )
 	set( PUBLIC_DIR ${BASE_DIR}/include )
 	
@@ -57,6 +58,7 @@ if ( NOT OX_CONFIGURED )
 		     TARGET_NAME
 		     TARGET_TYPE
 		     NAME
+		     INSTALL_DIR
 		     )
 		
 		set( multi_value_args
@@ -266,72 +268,42 @@ if ( NOT OX_CONFIGURED )
 		                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
 		                       )
 		
+		
+		if (ARG_INSTALL_DIR AND (ARG_TARGET_TYPE STREQUAL "exec" OR ARG_TARGET_TYPE STREQUAL "dll"))
+			# Установка самого таргета
+			install(
+				TARGETS ${__target}
+				RUNTIME DESTINATION ${ARG_INSTALL_DIR}
+				# LIBRARY DESTINATION ${ARG_INSTALL_DIR}
+				# ARCHIVE DESTINATION ${ARG_INSTALL_DIR}
+				)
+			
+			# Автоматическая установка зависимостей (DLL/SO)
+			install(
+				FILES $<TARGET_RUNTIME_DLLS:${__target}>
+				DESTINATION ${ARG_INSTALL_DIR}
+				COMPONENT Runtime
+				)
+			
+			# Копирование зависимостей рядом с бинарником (для билда, не только install)
+#			add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+#			                   COMMAND ${CMAKE_COMMAND} -E copy
+#			                   $<TARGET_RUNTIME_DLLS:${TARGET_NAME}>
+#			                   $<TARGET_FILE_DIR:${TARGET_NAME}>
+#			                   COMMAND_EXPAND_LISTS
+#			                   )
+		endif()
+		
 		if ( DEFINED CONF_STAGING_ONLY )
 			target_compile_definitions( ${__target} PRIVATE STAGING_ONLY )
-		endif ()
-		
-		if ( ARG_TESTS )
-			# Генерация main.cpp для Boost.Test
-			set( tests_main "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}_test_main.cpp" )
-			file( WRITE ${tests_main} "
-#define BOOST_TEST_MODULE ${ARG_TARGET_NAME} tests
-#include <boost/test/unit_test.hpp>
-        " )
-			message( STATUS "Generated Boost.Test main file: ${tests_main}" )
-			
-			# Обновляем путь к тестам
-			set( test_files ${tests_main} )
-			foreach ( test_file IN LISTS ARG_TESTS )
-				list( APPEND test_files "${CMAKE_CURRENT_SOURCE_DIR}/tests//${test_file}.cpp" )
-			endforeach ()
-			
-			message( "tests Find: ${test_files}" )
-			
-			# Добавляем новый тестовый таргет
-			add_executable( ${ARG_TARGET_NAME}_test ${test_files} )
-			target_link_libraries( ${ARG_TARGET_NAME}_test PRIVATE ${__target} Boost::unit_test_framework )
-			set_target_properties( ${ARG_TARGET_NAME}_test PROPERTIES
-			                       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/${ARG_TARGET_NAME}"
-			                       )
-			
-			target_compile_options( ${ARG_TARGET_NAME}_test PRIVATE
-			                        -fvectorize
-			                        -fexceptions
-			                        -std=c++2c
-			                        -Wno-deprecated-declarations
-			                        -fchar8_t
-			                        -fcxx-exceptions
-			                        -fcoroutines
-			                        -fcoro-aligned-allocation
-			                        -fdeclspec
-			                        -fcxx-modules
-			                        -fcolor-diagnostics
-			                        -v
-			                        
-			                        ########################################
-			                        -fforce-enable-int128
-			                        
-			                        -fmerge-all-constants
-			                        
-			                        -fopenmp
-			                        
-			                        -funroll-loops
-			                        
-			                        -std=c++2c
-			                        
-			                        ########################################
-			                        
-			                        
-			                        )
-		
 		endif ()
 	endfunction ()
 	
 	### create_config( CONFIG_NAME:str VERSION:[int,int,int] CFGS[] )
 	function ( create_config )
 		set( options )
-		set( one_value_args CONFIG_NAME  )
-		set( multi_value_args VERSION CFGS )
+		set( one_value_args CONFIG_NAME )
+		set( multi_value_args VERSION CFG DEFINE )
 		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
 		
 		if ( NOT DEFINED ARG_CONFIG_NAME )
@@ -346,12 +318,66 @@ if ( NOT OX_CONFIGURED )
 			target_interface_version( ${ARG_CONFIG_NAME}_config ${__arg_target_name__} ${ARG_VERSION} )
 		endif (  )
 		
-		if ( DEFINED ARG_CFGS )
-			foreach ( cfg IN LISTS ARG_CFGS )
+		if ( DEFINED ARG_CFG )
+			foreach ( cfg IN LISTS ARG_CFG )
 				target_compile_definitions( ${ARG_CONFIG_NAME}_config INTERFACE CFG_${cfg} )
 			endforeach ()
 		endif (  )
+		if ( DEFINED ARG_DEFINE )
+			foreach ( def IN LISTS ARG_DEFINE )
+				target_compile_definitions( ${ARG_CONFIG_NAME}_config INTERFACE ${def} )
+			endforeach ()
+		endif (  )
 	endfunction (  )
+
+	function(install_file)
+		# Определяем одно- и многозначные аргументы
+		set(one_value_args INSTALL_DIR)
+		set(multi_value_args FILES DIRECTORY)
+		
+		# Парсим аргументы
+		cmake_parse_arguments(
+			ARG
+			"${one_value_args}"      # Однозначные аргументы
+			"${multi_value_args}"     # Многозначные аргументы
+			""                        # Необязательные аргументы
+			${ARGN}                  # Переданные аргументы
+			)
+		
+		# Проверяем, что указаны INSTALL_DIR и FILES
+		if(NOT ARG_INSTALL_DIR)
+			message(FATAL_ERROR "INSTALL_DIR must be specified.")
+		endif()
+		
+		# Указываем директорию установки
+		# set(install_dir "${CMAKE_INSTALL_PREFIX}/${ARG_INSTALL_DIR}")
+		
+		# Устанавливаем файлы
+		foreach(file IN LISTS ARG_FILES)
+			if(EXISTS "${file}")
+				install(FILES "${file}" DESTINATION "${ARG_INSTALL_DIR}")
+				message(STATUS "Installing file: ${file} to ${ARG_INSTALL_DIR}")
+			else()
+				message(WARNING "File does not exist: ${file}")
+			endif()
+		endforeach()
+  
+		# Устанавливаем файлы
+		foreach(dir IN LISTS ARG_DIRECTORY)
+			if(EXISTS "${dir}")
+				install(DIRECTORY "${ARG_DIRECTORY}/" DESTINATION "${ARG_INSTALL_DIR}" FILES_MATCHING PATTERN "*")
+				message(STATUS "Installing file: ${dir} to ${ARG_DIRECTORY}")
+			else()
+				message(WARNING "File does not exist: ${dir}")
+			endif()
+		endforeach()
+		
+		# Устанавливаем директорию, если указана
+#		if(INSTALL_FILES_DIRECTORY)
+#			install(DIRECTORY "${INSTALL_FILES_DIRECTORY}/" DESTINATION "${install_dir}" FILES_MATCHING PATTERN "*")
+#			message(STATUS "Installing directory: ${INSTALL_FILES_DIRECTORY} to ${install_dir}")
+#		endif()
+	endfunction()
 	
 	add_subdirectory( ${ENGINE_SRC_DIR}
 	                  engine

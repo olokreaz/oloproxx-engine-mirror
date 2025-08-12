@@ -1310,7 +1310,7 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
 	if ( currCount != m_SearchPaths.Count( ) ) {
 		if ( IsDebug( ) ) {
 			// spew updated search paths
-			PrintSearchPaths();
+			// PrintSearchPaths();
 		}
 	}
 }

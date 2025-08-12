@@ -115,7 +115,7 @@ private:
 	void LoadAllShaderDLLs();
 
 	// Load the "mshader_" DLLs.
-	void LoadModShaderDLLs( int dxSupportLevel );
+	void LoadModShaderDLLs( int vkSupportVersion );
 
 	// Unload all the shader DLLs...
 	void UnloadAllShaderDLLs();
@@ -319,15 +319,14 @@ void CShaderSystem::LoadAllShaderDLLs( )
 	}
 
 	// Load up standard shader DLLs...
-	uint32 dxSupportLevel = HardwareConfig()->GetMaxVkSupportVersion();
-	Assert( dxSupportLevel >= 0 );
+	uint32 vkSupportVersion = HardwareConfig()->GetMaxVkSupportVersion();
+	Assert( vkSupportVersion >= 0 );
 
-	// 360 only supports its dx9 dll
-	int dxStart = IsX360() ? 9 : 6;
+	int vkStart = 0;
 	char buf[32];
-	for ( i = dxStart; i <= dxSupportLevel; ++i )
+	for ( i = vkStart; i <= vkSupportVersion; ++i )
 	{
-		Q_snprintf( buf, sizeof( buf ), "stdshader_vk%d%s", i, DLL_EXT_STRING );
+		Q_fmtn(buf, sizeof(buf), "stdshader_vk{}{}", i , DLL_EXT_STRING );
 		LoadShaderDLL( buf );
 	}
 
@@ -344,13 +343,6 @@ void CShaderSystem::LoadAllShaderDLLs( )
 		LoadShaderDLL( pShaderName );
 	}
 
-#ifdef _DEBUG
-	// For fast-iteration debugging
-	if ( CommandLine()->FindParm( "-testshaders" ) )
-	{
-		LoadShaderDLL( "shader_test" DLL_EXT_STRING );
-	}
-#endif
 }
 
 const char *COM_GetModDirectory()
@@ -358,7 +350,7 @@ const char *COM_GetModDirectory()
 	static char modDir[MAX_PATH];
 	if ( Q_strlen( modDir ) == 0 )
 	{
-		const char *gamedir = CommandLine()->ParmValue("-game", CommandLine()->ParmValue( "-defaultgamedir", "hl2" ) );
+		const char *gamedir = CommandLine()->ParmValue("-game", CommandLine()->ParmValue( "-defaultgamedir", "game" ) );
 		Q_strncpy( modDir, gamedir, sizeof(modDir) );
 		if ( strchr( modDir, '/' ) || strchr( modDir, '\\' ) )
 		{
@@ -371,10 +363,9 @@ const char *COM_GetModDirectory()
 	return modDir;
 }
 
-void CShaderSystem::LoadModShaderDLLs( int dxSupportLevel )
+void CShaderSystem::LoadModShaderDLLs( int vkSupportVersion )
 {
-	if ( IsX360() )
-		return;
+
 
 	// Don't do this for Valve mods. They don't need them, and attempting to load them is an opportunity for cheaters to get their code into the process
 	const char *pGameDir = COM_GetModDirectory();
@@ -391,21 +382,19 @@ void CShaderSystem::LoadModShaderDLLs( int dxSupportLevel )
 	// First load the ones with dx_ prefix.
 	char buf[256];
 
-	int dxStart = 6;
-	for ( int i = dxStart; i <= dxSupportLevel; ++i )
+	int vkStart = 6;
+	for ( int i = vkStart; i <= vkSupportVersion; ++i )
 	{
-		Q_snprintf( buf, sizeof( buf ), "game_shader_dx%d%s", i, DLL_EXT_STRING );
+		Q_fmt(buf, "game_shader_dx{}{}", i , DLL_EXT_STRING );
 		LoadShaderDLL( buf, pModShaderPathID, true );
 	}
 
-	// Now load the ones with any dx_ prefix.
 	FileFindHandle_t findHandle;
 	const char *pFilename = g_pFullFileSystem->FindFirstEx( "game_shader_generic*", pModShaderPathID, &findHandle );
 	while ( pFilename )
 	{
 		Q_snprintf( buf, sizeof( buf ), "%s%s", pFilename, DLL_EXT_STRING );
 		LoadShaderDLL( buf, pModShaderPathID, true );
-
 		pFilename = g_pFullFileSystem->FindNext( findHandle );
 	}
 }
@@ -819,6 +808,7 @@ void CShaderSystem::CreateDebugMaterials()
 	for ( i = 0; i < MATERIAL_DEBUG_COUNT; ++i )
 	{
 		char shaderName[64];
+		Q_fmt( shaderName, "___{}_{}.vmt", s_pDebugShaderName[i], i );
 		Q_snprintf( shaderName, sizeof( shaderName ), "___%s_%d.vmt", s_pDebugShaderName[i], i );
 		m_pDebugMaterials[i] = static_cast<IMaterialInternal*>(MaterialSystem()->CreateMaterial( shaderName, pVMTKeyValues[i] ));
 		if( m_pDebugMaterials[i] )

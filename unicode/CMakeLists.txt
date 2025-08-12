@@ -15,6 +15,7 @@ create_target( TARGET_NAME unicode
                NAME unicode
                VERSION 1 0 0
                SOURCE ${SOURCE}
+               INSTALL_DIR bin
                INCLUDE_PUBLIC
                #[[          ]] ${PUBLIC_DIR}/
                #               INCLUDE_PRIVATE

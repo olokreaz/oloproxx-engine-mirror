@@ -30,6 +30,7 @@ create_target( TARGET_NAME bitmap
                NAME bitmap
                VERSION 1 0 0
                SOURCE ${SOURCE} ./source/imageformat.cpp
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}/
                INCLUDE_PRIVATE
                #[[          ]] ${Stb_INCLUDE_DIR}

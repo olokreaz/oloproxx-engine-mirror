@@ -15,6 +15,7 @@ create_target( TARGET_NAME server
                NAME server
                VERSION 1 0 0
                SOURCE ${SOURCE}
+               INSTALL_DIR game/bin
                INCLUDE_PUBLIC
                #[[          ]] ${PUBLIC_DIR}/
                INCLUDE_PRIVATE

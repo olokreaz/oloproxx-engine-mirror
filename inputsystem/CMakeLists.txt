@@ -18,6 +18,7 @@ create_target( TARGET_NAME inputsystem
                NAME inputsystem
                VERSION 1 0 0
                SOURCE ${SOURCE} ${PUBLIC_DIR}/tier0/memoverride.cpp
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/inputsystem #[[${PUBLIC_DIR}/tier0]]
                DEFINES VERSION_SAFE_STEAM_API_INTERFACES

@@ -93,7 +93,7 @@ private:
 	CUtlMap<CUtlString, KeyValues*> m_KeyValueCache;
 };
 
-// EXPOSE_SINGLE_INTERFACE(CKeyValuesSystem, IKeyValuesSystem, KEYVALUES_INTERFACE_VERSION);
+EXPOSE_SINGLE_INTERFACE(CKeyValuesSystem, IKeyValuesSystem, KEYVALUESSYSTEM_INTERFACE_VERSION);
 
 //-----------------------------------------------------------------------------
 // Instance singleton and expose interface to rest of code
@@ -196,7 +196,7 @@ void *CKeyValuesSystem::AllocKeyValuesMemory(int size)
 	// allocate, if we don't have one yet
 	if (!m_pMemPool)
 	{
-		m_pMemPool = new CUtlMemoryPool(m_iMaxKeyValuesSize, 1024, UTLMEMORYPOOL_GROW_FAST, "CKeyValuesSystem::m_pMemPool" );
+		m_pMemPool = new CUtlMemoryPool(m_iMaxKeyValuesSize, 1024, CUtlMemoryPool::GROW_FAST, "CKeyValuesSystem::m_pMemPool" );
 		m_pMemPool->SetErrorReportFunc( KVLeak );
 	}
 

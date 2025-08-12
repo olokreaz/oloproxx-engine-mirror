@@ -3,7 +3,7 @@ project( tier0 )
 
 
 #[[ ============== FIXED_CONTAINERS ============== ]]
-find_package( fixed_string CONFIG REQUIRED )
+# find_package( fixed_string CONFIG REQUIRED )
 find_package( alpaca REQUIRED CONFIG )
 
 #[[ ============== PARSER/FORMATER ============== ]]
@@ -87,6 +87,7 @@ create_target( TARGET_NAME tier0
                NAME tier0
                VERSION 1 0 0
                SOURCE ${SOURCE}
+               INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier0
                INCLUDE
