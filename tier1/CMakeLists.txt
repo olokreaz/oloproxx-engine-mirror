@@ -71,7 +71,3 @@ create_target( TARGET_NAME tier1
 target_compile_options( tier1 PRIVATE
                         -Wno-register
                         )
-
-#target_sources( tier1 PRIVATE
-#
-#                )

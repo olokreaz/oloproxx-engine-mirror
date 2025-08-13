@@ -26,7 +26,7 @@ set_src_and_include( SOURCE
                      )
 
 create_target( TARGET_NAME bitmap
-               TARGET_TYPE "lib"
+               TARGET_TYPE lib
                NAME bitmap
                VERSION 1 0 0
                SOURCE ${SOURCE} ./source/imageformat.cpp

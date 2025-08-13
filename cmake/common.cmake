@@ -93,13 +93,6 @@ function ( target_version tget NAME MAJOR MINOR PATCH )
 		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
 		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
 		)
-	#	add_compile_definitions(
-	#		"CONF_VERSION_${NAME}_MAJOR=${MAJOR}"
-	#		"CONF_VERSION_${NAME}_MINOR=${MINOR}"
-	#		"CONF_VERSION_${NAME}_PATCH=${PATCH}"
-	#		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
-	#		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
-	#		)
 endfunction ()
 function ( target_interface_version tget NAME MAJOR MINOR PATCH )
 	target_compile_definitions(
@@ -110,13 +103,6 @@ function ( target_interface_version tget NAME MAJOR MINOR PATCH )
 		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
 		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
 		)
-	#	add_compile_definitions(
-	#		"CONF_VERSION_${NAME}_MAJOR=${MAJOR}"
-	#		"CONF_VERSION_${NAME}_MINOR=${MINOR}"
-	#		"CONF_VERSION_${NAME}_PATCH=${PATCH}"
-	#		"CONF_VERSION_${NAME}_STR=\"${MAJOR}.${MINOR}.${PATCH}\""
-	#		"CONF_VERSION_${NAME}=(((unsigned int)${MAJOR} << 32) | ((unsigned int)${MINOR} << 16) | (unsigned int)${PATCH})"
-	#		)
 endfunction ()
 
 function ( copy_resource_dynamic SOURCE_DIR TARGET_DIR )
@@ -148,7 +134,7 @@ function ( set_src_and_include VAR SRC_DIR INC_DIR )
 	set( INC_EXTENSIONS "hpp;h;h++" )
 	
 	foreach ( BASE_NAME ${ARGN} )
-		message( STATUS "Checking for source and include files with base name: ${BASE_NAME}" )
+		message( VERBOSE "Checking for source and include files with base name: ${BASE_NAME}" )
 		foreach ( EXT ${SRC_EXTENSIONS} )
 			set( SRC_FILE "${SRC_DIR}/${BASE_NAME}.${EXT}" )
 			if ( EXISTS ${SRC_FILE} )
@@ -168,14 +154,14 @@ function ( set_src_and_include VAR SRC_DIR INC_DIR )
 		set( ${VAR}_SRC ${SRC_FILES} )
 		set( ${VAR}_t ${SRC_FILES} )
 	else ()
-		message( STATUS "No source files found in directory: ${SRC_DIR}" )
+		message( VERBOSE "No source files found in directory: ${SRC_DIR}" )
 	endif ()
 	
 	if ( INC_FILES )
 		set( ${VAR}_INC ${INC_FILES} )
 		set( ${VAR}_t ${${VAR}_t} ${INC_FILES} )
 	else ()
-		message( STATUS "No include files found in directory: ${INC_DIR}" )
+		message( VERBOSE "No include files found in directory: ${INC_DIR}" )
 	endif ()
 	
 	set( ${VAR} ${${VAR}_t} PARENT_SCOPE )

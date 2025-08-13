@@ -14,6 +14,8 @@ create_target( TARGET_NAME launcher
                TARGET_TYPE dll
                NAME launcher
                VERSION 1 0 0
+               INSTALL_DIR bin
+               
                SOURCE ${SOURCE}
                INSTALL_DIR bin
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier0 ${BASE_DIR}/common
@@ -23,7 +25,5 @@ create_target( TARGET_NAME launcher
                PRIVATE tier0 tier1 tier2 tier3
                PRIVATE appframework filesystem_stdio
                DEPENDS engine inputsystem
-               
                )
-
 

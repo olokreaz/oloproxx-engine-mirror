@@ -30,7 +30,7 @@ set_src_and_include( SOURCE
 
 
 create_target( TARGET_NAME vstdlib
-               TARGET_TYPE "dll"
+               TARGET_TYPE dll
                NAME vstdlib
                VERSION 1 0 0
                SOURCE ${SOURCE} #[[./source/coroutine_win64.cpp]] ./source/coroutine_win64.s ./source/getstackptr64.s

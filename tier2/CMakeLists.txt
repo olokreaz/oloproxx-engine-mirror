@@ -35,7 +35,6 @@ create_target( TARGET_NAME tier2
                ${PUBLIC_DIR}/tier0
                ${PUBLIC_DIR}/tier1
                ${BASE_DIR}/common
-               INCLUDE
                LIBS steam_works tier0
                )
 

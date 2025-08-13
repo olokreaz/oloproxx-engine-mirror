@@ -9,7 +9,7 @@ set_src_and_include( SOURCE
                      )
 
 create_target( TARGET_NAME appframework
-               TARGET_TYPE "lib"
+               TARGET_TYPE lib
                NAME appframework
                VERSION 1 0 0
                SOURCE ${SOURCE} ${PUBLIC_DIR}/filesystem_init.cpp
