@@ -45,7 +45,7 @@
 
 struct _CrtMemState;
 
-	#define MEMALLOC_VERSION 1
+#define MEMALLOC_VERSION 1
 
 typedef size_t ( *MemAllocFailHandler_t )( size_t );
 

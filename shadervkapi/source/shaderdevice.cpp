@@ -188,28 +188,11 @@ static VkInstance vkCreateInstanceHook(uint32 vkApiVersion, const char* pAppName
 //-----------------------------------------------------------------------------
 bool CShaderDeviceMgrVk::Connect( CreateInterfaceFn factory )
 {
-	LOCK_SHADERAPI();
 
 	if ( !BaseClass::Connect( factory ) )
 		return false;
 
-	KeyValuesAD kv("gameinfo");
-
-	if (!kv->LoadFromFile(g_pFullFileSystem, "gameinfo.txt"))
-		Error("Can't load gameinfo.txt");
-
-	uint32 vkApiVersion = GetActualVkVersion(  );
-	Msg("Version vulkan API: %u.%u.%uv\n", VK_VERSION_MAJOR( vkApiVersion ), VK_VERSION_MINOR( vkApiVersion ), VK_VERSION_PATCH( vkApiVersion ));
-
-	g_vkInstance = vkCreateInstanceHook(vkApiVersion,
-		kv->GetString( "System/AppName", "Unknown" ), kv->GetInt( "System/AppVersion", MAKE_VERSION( 1,0,0 ) ),
-		CFG_ENGINE_NAME, CONF_VERSION_ENGINE
-		);
-
-	if ( !g_vkInstance )
-		return false;
-
-	return true;
+	 return true;
 }
 
 void CShaderDeviceMgrVk::Disconnect()
@@ -231,8 +214,27 @@ void CShaderDeviceMgrVk::Disconnect()
 //-----------------------------------------------------------------------------
 InitReturnVal_t CShaderDeviceMgrVk::Init( )
 {
+	LOCK_SHADERAPI();
+
 	// FIXME: Remove call to InitAdapterInfo once Steam startup issues are resolved.
 	// Do it in Connect instead.
+
+	KeyValuesAD kv("gameinfo");
+
+	if (!kv->LoadFromFile(g_pFullFileSystem, "gameinfo.txt", "GAME"))
+		Error("Can't load gameinfo.txt");
+
+	uint32 vkApiVersion = GetActualVkVersion(  );
+	Msg("Version vulkan API: %u.%u.%uv\n", VK_VERSION_MAJOR( vkApiVersion ), VK_VERSION_MINOR( vkApiVersion ), VK_VERSION_PATCH( vkApiVersion ));
+
+	g_vkInstance = vkCreateInstanceHook(vkApiVersion,
+		kv->GetString( "System/AppName", "Unknown" ), kv->GetInt( "System/AppVersion", MAKE_VERSION( 1,0,0 ) ),
+		CFG_ENGINE_NAME, CONF_VERSION_ENGINE
+		);
+
+	if ( !g_vkInstance )
+		return INIT_FAILED;
+
 	InitPhysicalDevicesInfo();
 
 	return INIT_OK;

@@ -376,8 +376,6 @@ void TryToLoadSteamOverlayDLL( )
 
 DLL_EXPORT int LauncherMain( HINSTANCE* hInstance, HINSTANCE* hPrevInstance, char* lpCmdLine, int nCmdShow )
 {
-
-
 	CommandLine( )->CreateCmdLine( IsPC( ) ? VCRHook_GetCommandLine( ) : lpCmdLine );
 
 	if ( CommandLine( )->FindParm( "--console" ) )
