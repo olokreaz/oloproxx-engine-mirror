@@ -216,14 +216,14 @@ protected:
 	// Is the device active?
 	bool IsActive() const;
 
-	// Try to reset the device, returned true if it succeeded
-	bool TryDeviceReset();
-
-	// Queue up the fact that the device was lost
-	void MarkDeviceLost();
-
-	// Deals with lost devices
-	void CheckDeviceLost( bool bOtherAppInitializing );
+	// // Try to reset the device, returned true if it succeeded
+	// bool TryDeviceReset();
+	//
+	// // Queue up the fact that the device was lost
+	// void MarkDeviceLost();
+	//
+	// // Deals with lost devices
+	// void CheckDeviceLost( bool bOtherAppInitializing );
 
 	// Changes the window size
 	bool ResizeWindow( const ShaderDeviceInfo_t &info );
@@ -272,7 +272,6 @@ protected:
 	// amount of stencil variation we have available
 	int m_iStencilBufferBits;
 
-	// Frame sync objects
 	/*IDirect3DQuery9*/ int	*m_pFrameSyncQueryObject[ NUM_FRAME_SYNC_QUERIES ];
 	bool m_bQueryIssued[ NUM_FRAME_SYNC_QUERIES ];
 	int m_currentSyncQuery;

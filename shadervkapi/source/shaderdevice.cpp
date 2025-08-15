@@ -216,9 +216,6 @@ InitReturnVal_t CShaderDeviceMgrVk::Init( )
 {
 	LOCK_SHADERAPI();
 
-	// FIXME: Remove call to InitAdapterInfo once Steam startup issues are resolved.
-	// Do it in Connect instead.
-
 	KeyValuesAD kv("gameinfo");
 
 	if (!kv->LoadFromFile(g_pFullFileSystem, "gameinfo.txt", "GAME"))
@@ -2287,7 +2284,7 @@ void CShaderDeviceVK::OtherAppInitializing( bool initializing )
 
 	// NOTE: OtherApp is set in this way because we need to know we're
 	// active as we release and restore everything
-	CheckDeviceLost( initializing );
+	// CheckDeviceLost( initializing );
 
 	if ( !IsDeactivated() )
 	{
@@ -2326,37 +2323,37 @@ void CShaderDeviceVK::HandleThreadEvent( uint32 threadEvent )
 //-----------------------------------------------------------------------------
 // We lost the device, but we have a chance to recover
 //-----------------------------------------------------------------------------
-bool CShaderDeviceVK::TryDeviceReset()
-{
-	if ( IsX360() )
-		return true;
-
-	// Don't try to reset the device until we're sure our resources have been released
-	if ( !m_bResourcesReleased )
-	{
-		return false;
-	}
-
-	// FIXME: Make this rebuild the Dx9Device from scratch!
-	// Helps with compatibility
-	HRESULT hr = /*Dx9Device()->Reset( &m_PresentParameters )*/0;
-	bool bResetSuccess = !FAILED(hr);
-
-#if defined(IS_WINDOWS_PC) && defined(SHADERAPIDX9)
-	if ( bResetSuccess && g_ShaderDeviceUsingD3D9Ex )
-	{
-		bResetSuccess = SUCCEEDED( Dx9Device()->TestCooperativeLevel() );
-		if ( bResetSuccess )
-		{
-			Warning("video driver has crashed and been reset, re-uploading resources now");
-		}
-	}
-#endif
-
-	if ( bResetSuccess )
-		m_bResourcesReleased = false;
-	return bResetSuccess;
-}
+// bool CShaderDeviceVK::TryDeviceReset()
+// {
+// 	if ( IsX360() )
+// 		return true;
+//
+// 	// Don't try to reset the device until we're sure our resources have been released
+// 	if ( !m_bResourcesReleased )
+// 	{
+// 		return false;
+// 	}
+//
+// 	// FIXME: Make this rebuild the Dx9Device from scratch!
+// 	// Helps with compatibility
+// 	HRESULT hr = /*Dx9Device()->Reset( &m_PresentParameters )*/0;
+// 	bool bResetSuccess = !FAILED(hr);
+//
+// #if defined(IS_WINDOWS_PC) && defined(SHADERAPIDX9)
+// 	if ( bResetSuccess && g_ShaderDeviceUsingD3D9Ex )
+// 	{
+// 		bResetSuccess = SUCCEEDED( Dx9Device()->TestCooperativeLevel() );
+// 		if ( bResetSuccess )
+// 		{
+// 			Warning("video driver has crashed and been reset, re-uploading resources now");
+// 		}
+// 	}
+// #endif
+//
+// 	if ( bResetSuccess )
+// 		m_bResourcesReleased = false;
+// 	return bResetSuccess;
+// }
 
 
 //-----------------------------------------------------------------------------
@@ -2503,13 +2500,13 @@ bool CShaderDeviceVK::ResizeWindow( const ShaderDeviceInfo_t &info )
 //-----------------------------------------------------------------------------
 // Queue up the fact that the device was lost
 //-----------------------------------------------------------------------------
-void CShaderDeviceVK::MarkDeviceLost( )
-{
-	if ( IsX360() )
-		return;
-
-	m_bQueuedDeviceLost = true;
-}
+// void CShaderDeviceVK::MarkDeviceLost( )
+// {
+// 	if ( IsX360() )
+// 		return;
+//
+// 	m_bQueuedDeviceLost = true;
+// }
 
 
 //-----------------------------------------------------------------------------
@@ -2519,132 +2516,132 @@ void CShaderDeviceVK::MarkDeviceLost( )
 ConVar mat_forcelostdevice( "mat_forcelostdevice", "0" );
 #endif
 
-void CShaderDeviceVK::CheckDeviceLost( bool bOtherAppInitializing )
-{
-#if !defined( _X360 )
-	// FIXME: We could also queue up if WM_SIZE changes and look at that
-	// but that seems to only make sense if we have resizable windows where
-	// we do *not* allocate buffers as large as the entire current video mode
-	// which we're not doing
-#ifdef _WIN32
-	m_bIsMinimized = ( static_cast<BOOL>(IsIconic( ( HWND )m_hWnd )) == (BOOL)TRUE );
-#else
-	m_bIsMinimized = ( IsIconic( (VD3DHWND)m_hWnd ) == TRUE );
-#endif
-	m_bOtherAppInitializing = bOtherAppInitializing;
-
-#ifdef _DEBUG
-	if ( mat_forcelostdevice.GetBool() )
-	{
-		mat_forcelostdevice.SetValue( 0 );
-		MarkDeviceLost();
-	}
-#endif
-
-	HRESULT hr = /*D3D_OK*/0;
-
-	{
-		// RECORD_COMMAND( DX8_TEST_COOPERATIVE_LEVEL, 0 );
-		// hr = Dx9Device()->TestCooperativeLevel();
-	}
-
-	// If some other call returned device lost previously in the frame, spoof the return value from TCL
-	if ( m_bQueuedDeviceLost )
-	{
-		hr = (hr != /*D3D_OK*/0) ? hr : /*D3DERR_DEVICENOTRESET*/0;
-		m_bQueuedDeviceLost = false;
-	}
-
-	if ( m_DeviceState == DEVICE_STATE_OK )
-	{
-		// We can transition out of ok if bOtherAppInitializing is set
-		// or if we become minimized, or if TCL returns anything other than D3D_OK.
-		if ( ( hr != /*D3D_OK*/0 ) || m_bIsMinimized )
-		{
-			// purge unreferenced materials
-			g_pShaderUtil->UncacheUnusedMaterials( true );
-
-			// We were ok, now we're not. Release resources
-			ReleaseResources();
-			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
-		}
-		else if ( bOtherAppInitializing )
-		{
-			// purge unreferenced materials
-			g_pShaderUtil->UncacheUnusedMaterials( true );
-
-			// We were ok, now we're not. Release resources
-			ReleaseResources();
-			m_DeviceState = DEVICE_STATE_OTHER_APP_INIT;
-		}
-	}
-
-	// Immediately checking devicelost after ok helps in the case where we got D3DERR_DEVICENOTRESET
-	// in which case we want to immdiately try to switch out of DEVICE_STATE_LOST and into DEVICE_STATE_NEEDS_RESET
-	if ( m_DeviceState == DEVICE_STATE_LOST_DEVICE )
-	{
-		// We can only try to reset if we're not minimized and not lost
-		if ( !m_bIsMinimized && (hr != /*D3DERR_DEVICELOST*/0) )
-		{
-			m_DeviceState = DEVICE_STATE_NEEDS_RESET;
-		}
-	}
-
-	// Immediately checking needs reset also helps for the case where we got D3DERR_DEVICENOTRESET
-	if ( m_DeviceState == DEVICE_STATE_NEEDS_RESET )
-	{
-		if ( ( hr == /*D3DERR_DEVICELOST*/0 ) || m_bIsMinimized )
-		{
-			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
-		}
-		else
-		{
-			bool bResetSucceeded = TryDeviceReset();
-			if ( bResetSucceeded )
-			{
-				if ( !bOtherAppInitializing	)
-				{
-					m_DeviceState = DEVICE_STATE_OK;
-
-					// We were bad, now we're ok. Restore resources and reset render state.
-					ReacquireResourcesInternal( true, true, "NeedsReset" );
-				}
-				else
-				{
-					m_DeviceState = DEVICE_STATE_OTHER_APP_INIT;
-				}
-			}
-		}
-	}
-
-	if ( m_DeviceState == DEVICE_STATE_OTHER_APP_INIT )
-	{
-		if ( ( hr != /*D3D_OK*/0 ) || m_bIsMinimized )
-		{
-			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
-		}
-		else if ( !bOtherAppInitializing )
-		{
-			m_DeviceState = DEVICE_STATE_OK;
-
-			// We were bad, now we're ok. Restore resources and reset render state.
-			ReacquireResourcesInternal( true, true, "OtherAppInit" );
-		}
-	}
-
-	// Do mode change if we have a video mode change.
-	if ( m_bPendingVideoModeChange && !IsDeactivated() )
-	{
-#ifdef _DEBUG
-		Warning( "mode change!\n" );
-#endif
-		// now purge unreferenced materials
-		g_pShaderUtil->UncacheUnusedMaterials( true );
-
-		ResizeWindow( m_PendingVideoModeChangeConfig );
-	}
-#endif
-}
+// void CShaderDeviceVK::CheckDeviceLost( bool bOtherAppInitializing )
+// {
+// #if !defined( _X360 )
+// 	// FIXME: We could also queue up if WM_SIZE changes and look at that
+// 	// but that seems to only make sense if we have resizable windows where
+// 	// we do *not* allocate buffers as large as the entire current video mode
+// 	// which we're not doing
+// #ifdef _WIN32
+// 	m_bIsMinimized = ( static_cast<BOOL>(IsIconic( ( HWND )m_hWnd )) == (BOOL)TRUE );
+// #else
+// 	m_bIsMinimized = ( IsIconic( (VD3DHWND)m_hWnd ) == TRUE );
+// #endif
+// 	m_bOtherAppInitializing = bOtherAppInitializing;
+//
+// #ifdef _DEBUG
+// 	if ( mat_forcelostdevice.GetBool() )
+// 	{
+// 		mat_forcelostdevice.SetValue( 0 );
+// 		MarkDeviceLost();
+// 	}
+// #endif
+//
+// 	HRESULT hr = /*D3D_OK*/0;
+//
+// 	{
+// 		// RECORD_COMMAND( DX8_TEST_COOPERATIVE_LEVEL, 0 );
+// 		// hr = Dx9Device()->TestCooperativeLevel();
+// 	}
+//
+// 	// If some other call returned device lost previously in the frame, spoof the return value from TCL
+// 	if ( m_bQueuedDeviceLost )
+// 	{
+// 		hr = (hr != /*D3D_OK*/0) ? hr : /*D3DERR_DEVICENOTRESET*/0;
+// 		m_bQueuedDeviceLost = false;
+// 	}
+//
+// 	if ( m_DeviceState == DEVICE_STATE_OK )
+// 	{
+// 		// We can transition out of ok if bOtherAppInitializing is set
+// 		// or if we become minimized, or if TCL returns anything other than D3D_OK.
+// 		if ( ( hr != /*D3D_OK*/0 ) || m_bIsMinimized )
+// 		{
+// 			// purge unreferenced materials
+// 			g_pShaderUtil->UncacheUnusedMaterials( true );
+//
+// 			// We were ok, now we're not. Release resources
+// 			ReleaseResources();
+// 			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
+// 		}
+// 		else if ( bOtherAppInitializing )
+// 		{
+// 			// purge unreferenced materials
+// 			g_pShaderUtil->UncacheUnusedMaterials( true );
+//
+// 			// We were ok, now we're not. Release resources
+// 			ReleaseResources();
+// 			m_DeviceState = DEVICE_STATE_OTHER_APP_INIT;
+// 		}
+// 	}
+//
+// 	// Immediately checking devicelost after ok helps in the case where we got D3DERR_DEVICENOTRESET
+// 	// in which case we want to immdiately try to switch out of DEVICE_STATE_LOST and into DEVICE_STATE_NEEDS_RESET
+// 	if ( m_DeviceState == DEVICE_STATE_LOST_DEVICE )
+// 	{
+// 		// We can only try to reset if we're not minimized and not lost
+// 		if ( !m_bIsMinimized && (hr != /*D3DERR_DEVICELOST*/0) )
+// 		{
+// 			m_DeviceState = DEVICE_STATE_NEEDS_RESET;
+// 		}
+// 	}
+//
+// 	// Immediately checking needs reset also helps for the case where we got D3DERR_DEVICENOTRESET
+// 	if ( m_DeviceState == DEVICE_STATE_NEEDS_RESET )
+// 	{
+// 		if ( ( hr == /*D3DERR_DEVICELOST*/0 ) || m_bIsMinimized )
+// 		{
+// 			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
+// 		}
+// 		else
+// 		{
+// 			bool bResetSucceeded = TryDeviceReset();
+// 			if ( bResetSucceeded )
+// 			{
+// 				if ( !bOtherAppInitializing	)
+// 				{
+// 					m_DeviceState = DEVICE_STATE_OK;
+//
+// 					// We were bad, now we're ok. Restore resources and reset render state.
+// 					ReacquireResourcesInternal( true, true, "NeedsReset" );
+// 				}
+// 				else
+// 				{
+// 					m_DeviceState = DEVICE_STATE_OTHER_APP_INIT;
+// 				}
+// 			}
+// 		}
+// 	}
+//
+// 	if ( m_DeviceState == DEVICE_STATE_OTHER_APP_INIT )
+// 	{
+// 		if ( ( hr != /*D3D_OK*/0 ) || m_bIsMinimized )
+// 		{
+// 			m_DeviceState = DEVICE_STATE_LOST_DEVICE;
+// 		}
+// 		else if ( !bOtherAppInitializing )
+// 		{
+// 			m_DeviceState = DEVICE_STATE_OK;
+//
+// 			// We were bad, now we're ok. Restore resources and reset render state.
+// 			ReacquireResourcesInternal( true, true, "OtherAppInit" );
+// 		}
+// 	}
+//
+// 	// Do mode change if we have a video mode change.
+// 	if ( m_bPendingVideoModeChange && !IsDeactivated() )
+// 	{
+// #ifdef _DEBUG
+// 		Warning( "mode change!\n" );
+// #endif
+// 		// now purge unreferenced materials
+// 		g_pShaderUtil->UncacheUnusedMaterials( true );
+//
+// 		ResizeWindow( m_PendingVideoModeChangeConfig );
+// 	}
+// #endif
+// }
 
 
 //-----------------------------------------------------------------------------
@@ -2921,7 +2918,7 @@ void CShaderDeviceVK::Present()
 			bValidPresent = false;
 		}
 		// check for lost device early in threaded mode
-		CheckDeviceLost( m_bOtherAppInitializing );
+		// CheckDeviceLost( m_bOtherAppInitializing );
 		if ( m_DeviceState != DEVICE_STATE_OK )
 		{
 			bValidPresent = false;
@@ -2983,7 +2980,7 @@ void CShaderDeviceVK::Present()
 		}
 		if ( hr != 0/*D3DERR_DEVICELOST*/ )
 		{
-			MarkDeviceLost();
+			// MarkDeviceLost();
 		}
 	}
 
@@ -2991,7 +2988,7 @@ void CShaderDeviceVK::Present()
 
 	if ( bInMainThread )
 	{
-		CheckDeviceLost( m_bOtherAppInitializing );
+		// CheckDeviceLost( m_bOtherAppInitializing );
 	}
 
 	g_pShaderAPI->AdvancePIXFrame();

@@ -1795,14 +1795,14 @@ void CL_Move( float accumulated_extra_samples, bool bFinalTick )
 
 void CL_LatchInterpolationAmount( )
 {
-	// if ( !cl.IsConnected( ) ) return;
-	//
-	// float dt			  = cl.m_NetChannel->GetTimeSinceLastReceived( );
-	// float flClientInterpolationAmount = ROUND_TO_TICKS( cl.GetClientInterpAmount( ) );
-	//
-	// float flInterp = 0.0f;
-	// if ( flClientInterpolationAmount > 0.001 ) flInterp = clamp( dt / flClientInterpolationAmount, 0.0f, 3.0f );
-	// cl.m_NetChannel->SetInterpolationAmount( flInterp );
+	if ( !cl.IsConnected( ) ) return;
+
+	float dt			  = cl.m_NetChannel->GetTimeSinceLastReceived( );
+	float flClientInterpolationAmount = ROUND_TO_TICKS( cl.GetClientInterpAmount( ) );
+
+	float flInterp = 0.0f;
+	if ( flClientInterpolationAmount > 0.001 ) flInterp = clamp( dt / flClientInterpolationAmount, 0.0f, 3.0f );
+	cl.m_NetChannel->SetInterpolationAmount( flInterp );
 }
 
 //-----------------------------------------------------------------------------

@@ -11,19 +11,19 @@
 #include "gl_shader.h"
 #include "const.h"
 #include "gl_cvars.h"
-#include "gl_lightmap.h"
-#include "decal_private.h"
+// #include "gl_lightmap.h"
+// #include "decal_private.h"
 #include "gl_model_private.h"
-#include "r_local.h"
-#include "materialproxyfactory.h"
-#include "enginestats.h"
-#include "editor_sendcommand.h"
+// #include "r_local.h"
+// #include "materialproxyfactory.h"
+// #include "enginestats.h"
+// #include "editor_sendcommand.h"
 #include "gl_matsysiface.h"
 #include "vmodes.h"
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "tier1/strtools.h"
 #include "filesystem.h"
-#include "traceinit.h"
+// #include "traceinit.h"
 #include "sys_dll.h"
 #include "tier0/icommandline.h"
 #include "materialsystem/idebugtextureinfo.h"
@@ -40,7 +40,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-static CMaterialProxyFactory s_MaterialProxyFactory;
+// static CMaterialProxyFactory s_MaterialProxyFactory;
 
 
 //-----------------------------------------------------------------------------
@@ -78,8 +78,8 @@ bool Shader_Connect( bool bSetProxyFactory )
 	}
 
 	materials->SetAdapter( nAdapter, nModeFlags );
-	if ( bSetProxyFactory )
-		materials->SetMaterialProxyFactory( &s_MaterialProxyFactory );
+	// if ( bSetProxyFactory )
+	// 	materials->SetMaterialProxyFactory( &s_MaterialProxyFactory );
 
 	Shader_ConnectOtherMatSysInterfaces( );
 	return g_pMaterialSystemHardwareConfig && g_pMaterialSystemDebugTextureInfo;

@@ -3680,7 +3680,7 @@ void CShaderAPI::ForceHardwareSync( void )
 	{
 		ForceHardwareSync_WithManagedTexture( );
 	}
-	else if ( m_pFrameSyncQueryObject[ 0 ] )
+	else if ( m_pFrameSyncQueryObject[ 0 ] == VK_NULL_HANDLE )
 	{
 		// FIXME: Could install a callback into the materialsystem to do something while waiting for
 		// the frame to finish (update sound, etc.)
@@ -10465,7 +10465,7 @@ void CShaderAPI::HandleDeviceLost( )
 	if ( !IsDeactivated( ) )
 		{} // Dx9Device( )->EndScene( );
 
-	CheckDeviceLost( m_bOtherAppInitializing );
+	// CheckDeviceLost( m_bOtherAppInitializing );
 
 	if ( !IsDeactivated( ) )
 		{} // Dx9Device( )->BeginScene( );

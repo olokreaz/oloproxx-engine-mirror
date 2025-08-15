@@ -181,9 +181,9 @@ struct ModelVertexDX7_t
 {
 	Vector			m_vecPosition;
 	Vector2D		m_flBoneWeights;
-	unsigned int	m_nBoneIndices;
+	unsigned int		m_nBoneIndices;
 	Vector			m_vecNormal;
-	unsigned int	m_nColor;	// ARGB
+	unsigned int		m_nColor; // ARGB
 	Vector2D		m_vecTexCoord;
 };
 
@@ -225,8 +225,8 @@ public:
 	CPrimList() = default;
 	CPrimList( int nFirstIndex, int nIndexCount );
 
-	int			m_FirstIndex;
-	int			m_NumIndices;
+	int m_FirstIndex;
+	int m_NumIndices;
 };
 
 inline CPrimList::CPrimList( int nFirstIndex, int nIndexCount )

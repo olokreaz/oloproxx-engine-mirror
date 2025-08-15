@@ -326,7 +326,7 @@ void CShaderSystem::LoadAllShaderDLLs( )
 	char buf[32];
 	for ( i = vkStart; i <= vkSupportVersion; ++i )
 	{
-		Q_fmtn(buf, sizeof(buf), "stdshader_vk{}{}", i , DLL_EXT_STRING );
+		Q_fmtn(buf, sizeof(buf), "stdshader_vk{}", DLL_EXT_STRING );
 		LoadShaderDLL( buf );
 	}
 

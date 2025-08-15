@@ -84,7 +84,7 @@ void ProjectPointOnPlane( Vector& dst, const Vector& p, const Vector& normal )
 */
 void PerpendicularVector( Vector& dst, const Vector& src )
 {
-	int	pos;
+	int pos;
 	int i;
 	float minelem = 1.0F;
 	Vector tempvec;
@@ -230,7 +230,7 @@ public:
 	const VMatrix &ViewMatrix( void );
 	const VMatrix &WorldToScreenMatrix( void );
 
-	float	GetFramerate( void ) { return m_framerate; }
+	float		GetFramerate( void ) { return m_framerate; }
 	virtual float	GetZNear( void ) { return m_zNear; }
 	virtual float	GetZFar( void ) { return m_zFar; }
 
@@ -428,7 +428,7 @@ void CRender::OnViewActive( Frustum frustumPlanes )
 
 	if ( !m_ViewStack.Top().m_bNoDraw )
 	{
-//		R_SceneBegin( );
+		// R_SceneBegin( );
 	}
 
 	// debug, build leaf volume
@@ -720,7 +720,7 @@ int __cdecl LightmapPageCompareFunc( const void *pElem0, const void *pElem1 )
 	const LightmapUpdateInfo_t *pSurf1 = (const LightmapUpdateInfo_t *)pElem1;
 //	int page0 = materialSortInfoArray[MSurf_MaterialSortID( (pSurf0->m_SurfHandle) )].lightmapPageID;
 //	int page1 = materialSortInfoArray[MSurf_MaterialSortID( (pSurf1->m_SurfHandle) )].lightmapPageID;
-	return false; // page0 - page1;
+	return 0; // page0 - page1;
 }
 
 void CRender::BeginUpdateLightmaps( void )
@@ -741,8 +741,8 @@ void CRender::UpdateBrushModelLightmap( model_t *model, IClientRenderable *pRend
 {
 	AssertOnce( m_iLightmapUpdateDepth );
 
-//	if( !r_drawbrushmodels.GetBool() || !m_iLightmapUpdateDepth )
-//		return;
+// 	if( !r_drawbrushmodels.GetBool() || !m_iLightmapUpdateDepth )
+// 		return;
 
 //	R_MarkDlightsOnBrushModel( model, pRenderable );
 	if ( model->flags & MODELFLAG_HAS_DLIGHT )
@@ -1173,7 +1173,7 @@ void CRender::DrawSceneBegin( void )
 
 void CRender::DrawSceneEnd( void )
 {
-//	R_SceneEnd();
+// 	R_SceneEnd();
 //	LeafVisDraw();
 }
 

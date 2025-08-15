@@ -140,6 +140,16 @@ set_src_and_include( SOURCE
                      sv_redirect
                      )
 
+
+
+set_src_and_include( GRAPHICS
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source
+                     ${PUBLIC_DIR}/engine
+                     ###########################
+                     gl_screen
+                     gl_shader
+                     )
+
 set_src_and_include( AUDIO
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/audio
                      ${PUBLIC_DIR}/engine
@@ -159,7 +169,7 @@ create_target( TARGET_NAME engine
                TARGET_TYPE "dll"
                NAME engine
 #               VERSION 1 0 0
-               SOURCE ${SOURCE} ${AUDIO}
+               SOURCE ${SOURCE} ${AUDIO} ${GRAPHICS}
                ${BASE_DIR}/common/steamid.cpp
                ${BASE_DIR}/common/netmessages.cpp
                ${BASE_DIR}/common/SteamAppStartup.cpp

@@ -1722,18 +1722,18 @@ Refresh the screen
 */
 void Host_UpdateScreen( void )
 {
-	// #ifndef SWDS
-	//
-	// 	#ifdef _DEBUG
-	// 	if ( r_ForceRestore.GetInt( ) ) {
-	// 		ForceMatSysRestore( );
-	// 		r_ForceRestore.SetValue( 0 );
-	// 	}
-	// 	#endif	  // _DEBUG
-	//
-	// 	// Refresh the screen
-	// 	SCR_UpdateScreen( );
-	// #endif
+	#ifndef SWDS
+
+		#ifdef _DEBUG
+		// if ( r_ForceRestore.GetInt( ) ) {
+		// 	ForceMatSysRestore( );
+		// 	r_ForceRestore.SetValue( 0 );
+		// }
+		#endif	  // _DEBUG
+
+		// Refresh the screen
+		SCR_UpdateScreen( );
+	#endif
 }
 
 /*
@@ -2323,7 +2323,7 @@ CON_COMMAND( host_runofftime, "Run off some time without rendering/updating soun
 
 	ConMsg( "Skipping ahead for %f seconds\n", advanceTime );
 
-	// SCR_UpdateScreen( );
+	 SCR_UpdateScreen( );
 	// SCR_UpdateScreen( );
 }
 
@@ -2767,7 +2767,7 @@ void _Host_RunFrame( float time )
 		//-------------------
 		g_HostTimes.MarkSwapTime( );
 #ifndef SWDS
-		if ( !/*sv.IsDedicated( )*/ false ) {
+		if ( !sv.IsDedicated( ) ) {
 			VPROF( "_Host_RunFrame - ClientDLL_Update" );
 			tmZone( TELEMETRY_LEVEL0, TMZF_NONE, "_Host_RunFrame - ClientDLL_Update" );
 
