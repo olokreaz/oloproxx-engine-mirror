@@ -10,37 +10,19 @@ find_package(BZip2 REQUIRED)
 find_package( Vulkan REQUIRED )
 find_package( cryptopp CONFIG REQUIRED)
 
-set_src_and_include( SOURCE
+set_src_and_include( BASE_SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
                      ${PUBLIC_DIR}/engine
                      ###########################
-                     sys_mainwind
-                     sys_getmodes
-                     sys_engine
-                     sys_dll2
-                     sys_dll
-                     sys
                      cvar
-                     
                      keys
                      vmodes
-                     
                      enginesingleuserfilter
                      vengineserver_impl
-                     
-                     host_state
-                     host_cmd
-                     host_listmaps
-                     host
-                     
                      ivideomode
                      igame
                      iengine
-                     
                      filesystem_engine
-                     
-                     # matsys_interface
-                     
                      common
                      randomstream
                      toolframework
@@ -53,18 +35,43 @@ set_src_and_include( SOURCE
                      cmodel
                      precache
                      console
-                     
                      checksum_engine
                      bitbuf_errorhandler
-                     
                      DownloadListGenerator
                      MapReslistGenerator
+                     clockdriftmgr
+                     downloadthread
+                     pr_edict
+                     GameEventManager
+                     changeframelist
+                     debugoverlay
+                     )
+
+
+set_src_and_include( HOST_SYS_SOURCE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
+                     ${PUBLIC_DIR}/engine
+                     ###########################
+                     host_state
+                     host_cmd
+                     host_listmaps
+                     host
+                     sys_mainwind
+                     sys_getmodes
+                     sys_engine
+                     sys_dll2
+                     sys_dll
+                     sys
+                     )
+
+set_src_and_include( NET_SOURCE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
+                     ${PUBLIC_DIR}/engine
+                     ###########################
                      packed_entity
-                     
                      net_chan
                      net_ws
                      net_ws_queued_packet_sender
-                     
                      download
                      dt
                      dt_localtransfer
@@ -76,31 +83,25 @@ set_src_and_include( SOURCE
                      dt_send_eng
                      dt_instrumentation
                      dt_instrumentation_server
-                     
                      NetworkStringTableItem
-                     
                      networkstringtable
                      networkstringtableserver
                      networkstringtableclient
-                     
                      LocalNetworkBackdoor
-                     clockdriftmgr
                      socketcreator
-                     GameEventManager
-                     changeframelist
                      servermsghandler
-                     downloadthread
-                     debugoverlay
-                     
-                     pr_edict
-                     
-                     # Client sources
-                     cdll_engine_int
+                     )
+
+set_src_and_include( CLIENT_SOURCE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
+                     ${PUBLIC_DIR}/engine
+                     ###########################
                      client_pch
-                     
+                     EngineSoundClient
+                     cdll_engine_int
                      baseclient
                      baseclientstate
-                     
+                     clientframe
                      cl_steamauth
                      cl_rcon
                      cl_main
@@ -109,21 +110,14 @@ set_src_and_include( SOURCE
                      cl_bounded_cvars
                      cl_localnetworkbackdoor
                      cl_ents_parse
-                     
-                     clientframe
-                     
-                     EngineSoundClient
-                     
-                     # Client Render Sources
-#                     v_main
-                     
-                     gl_drawlights
-                     gl_rmain
-                     gl_draw
-                     
-                     # Server sources
-                     baseserver
+                     )
+
+set_src_and_include( SERVER_SOURCE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
+                     ${PUBLIC_DIR}/engine
+                     ###########################
                      server_pch
+                     baseserver
                      sv_main
                      sv_plugin
                      sv_rcon
@@ -140,22 +134,51 @@ set_src_and_include( SOURCE
                      sv_redirect
                      )
 
-
-
-set_src_and_include( GRAPHICS
+set_src_and_include( GRAPHICS_SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source
                      ${PUBLIC_DIR}/engine
                      ###########################
                      gl_screen
                      gl_shader
+                     gl_drawlights
+                     gl_rmain
+                     gl_draw
                      )
 
-set_src_and_include( AUDIO
+set_src_and_include( AUDIO_SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/audio
                      ${PUBLIC_DIR}/engine
                      ###########################
                      snd_dma
                      )
+
+set_src_and_include( COMMON_SOURCE
+                     ${BASE_DIR}/common/
+                     ${BASE_DIR}/common/
+                     ###########################
+                     steamid
+                     netmessages
+                     SteamAppStartup
+                     SourceAppInfo
+                     )
+
+set_src_and_include( PUBLIC_SOURCE
+                     ${PUBLIC_DIR}/
+                     ${PUBLIC_DIR}/
+                     ###########################
+                     crtmemdebug
+                     XUnzip
+                     XZip
+                     disp_common
+                     disp_powerinfo
+                     dispcoll
+                     dt_send
+                     builddisp
+                     tier0/memoverride
+                     )
+
+
+
 
 create_config( CONFIG_NAME engine
                VERSION 1 0 0
@@ -166,23 +189,27 @@ create_config( CONFIG_NAME engine
                )
 
 create_target( TARGET_NAME engine
-               TARGET_TYPE "dll"
+               TARGET_TYPE dll
                NAME engine
 #               VERSION 1 0 0
-               SOURCE ${SOURCE} ${AUDIO} ${GRAPHICS}
-               ${BASE_DIR}/common/steamid.cpp
-               ${BASE_DIR}/common/netmessages.cpp
-               ${BASE_DIR}/common/SteamAppStartup.cpp
-               ${BASE_DIR}/common/SourceAppInfo.cpp
-               ${PUBLIC_DIR}/tier0/memoverride.cpp
-               ${PUBLIC_DIR}/crtmemdebug.cpp
-               ${PUBLIC_DIR}/XUnzip.cpp
-               ${PUBLIC_DIR}/XZip.cpp
-               ${PUBLIC_DIR}/disp_common.cpp
-               ${PUBLIC_DIR}/disp_powerinfo.cpp
-               ${PUBLIC_DIR}/dispcoll.cpp
-               ${PUBLIC_DIR}/dt_send.cpp
-               ${PUBLIC_DIR}/builddisp.cpp
+               SOURCE
+               ${COMMON_SOURCE} ${PUBLIC_SOURCE}
+               ${BASE_SOURCE} ${HOST_SYS_SOURCE} ${NET_SOURCE} ${AUDIO_SOURCE}
+               ${CLIENT_SOURCE} ${GRAPHICS_SOURCE}
+               ${SERVER_SOURCE}
+#               ${PUBLIC_DIR}/tier0/memoverride.cpp
+#               ${BASE_DIR}/common/steamid.cpp
+#               ${BASE_DIR}/common/netmessages.cpp
+#               ${BASE_DIR}/common/SteamAppStartup.cpp
+#               ${BASE_DIR}/common/SourceAppInfo.cpp
+#               ${PUBLIC_DIR}/crtmemdebug.cpp
+#               ${PUBLIC_DIR}/XUnzip.cpp
+#               ${PUBLIC_DIR}/XZip.cpp
+#               ${PUBLIC_DIR}/disp_common.cpp
+#               ${PUBLIC_DIR}/disp_powerinfo.cpp
+#               ${PUBLIC_DIR}/dispcoll.cpp
+#               ${PUBLIC_DIR}/dt_send.cpp
+#               ${PUBLIC_DIR}/builddisp.cpp
                INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE
