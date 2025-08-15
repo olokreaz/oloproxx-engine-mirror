@@ -13,10 +13,6 @@ if ( NOT OX_CONFIGURED )
 	set( BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${ENGINE_SRC_DIR} )
 	set( PUBLIC_DIR ${BASE_DIR}/include )
 	
-	set(GIT_VERSION_HEADER "${CMAKE_BINARY_DIR}/generated/git_version.h")
-	
-	# найти git (не обязательно, но полезно)
-
 	# попытаемся получить короткий хэш из ENGINE_SRC_DIR
 	execute_process(
 		COMMAND git rev-parse --short=8 HEAD
@@ -26,16 +22,14 @@ if ( NOT OX_CONFIGURED )
 		ERROR_QUIET
 		OUTPUT_STRIP_TRAILING_WHITESPACE
 		)
-	
-	message( STATUS "git rev-parse --short=8 HEAD: ${_git_rev_output} | ${_git_rev_result} | ${ENGINE_SRC_DIR}" )
-	
+
 	if (_git_rev_result EQUAL 0 AND _git_rev_output)
 		set(GIT_COMMIT_HASH "${_git_rev_output}")
 	else()
 		unset(GIT_COMMIT_HASH)
 	endif()
 
-	message(STATUS "Generated git version header: ${GIT_VERSION_HEADER} (hash=${GIT_COMMIT_HASH})")
+	message(STATUS "Generated git version ${GIT_COMMIT_HASH}")
 	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( OX_BUILD_DEBUG ON )
