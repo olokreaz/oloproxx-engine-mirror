@@ -93,7 +93,7 @@ create_target( TARGET_NAME tier0
                INCLUDE
                PRIVATE ${FASTIO_INCLUDE_DIRS}
                PUBLIC ${REBIND_INCLUDE_DIRS} ${CONSTEXPR_INCLUDE_DIRS}
-               LIBS ws2_32
+               LIBS ws2_32 engine_config
                PUBLIC fmt::fmt Tracy::TracyClient
                DEFINES
                PUBLIC VPROF_ENABLED TRACY_ENABLED

@@ -178,7 +178,43 @@ set_src_and_include( PUBLIC_SOURCE
                      )
 
 
+create_target( TARGET_NAME engine
+               TARGET_TYPE dll
+               NAME engine
+               SOURCE
+               ${COMMON_SOURCE} ${PUBLIC_SOURCE}
+               ${BASE_SOURCE} ${HOST_SYS_SOURCE} ${NET_SOURCE} ${AUDIO_SOURCE}
+               ${CLIENT_SOURCE} ${GRAPHICS_SOURCE}
+               ${SERVER_SOURCE}
+               INSTALL_DIR bin
+               INCLUDE_PUBLIC ${PUBLIC_DIR}
+               INCLUDE_PRIVATE
+               ${PUBLIC_DIR}/engine
+               ${PUBLIC_DIR}/engine/audio
+               ${PUBLIC_DIR}/tier0
+               ${PUBLIC_DIR}/tier1
+               ${BASE_DIR}/common
+               LIBS
+               PRIVATE tier0 tier1 tier2 tier3 steam_works mathlib vstdlib appframework
+               PRIVATE ws2_32 user32 WinInet
+               PRIVATE cryptopp::cryptopp
+               PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
+               PUBLIC engine_config
+               DEPENDS vulkanshader materialsystem unicode client server
+               )
 
+get_target_property(_copts engine COMPILE_OPTIONS)
+
+file( MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated/ )
+
+file( WRITE ${CMAKE_BINARY_DIR}/generated/flags_version.h
+"
+// auto gen
+#pragma once
+
+#define CFLAGS \"${_copts}\"
+"
+      )
 
 create_config( CONFIG_NAME engine
                VERSION 1 0 0
@@ -188,42 +224,7 @@ create_config( CONFIG_NAME engine
                "STAGING_ONLY"
                )
 
-create_target( TARGET_NAME engine
-               TARGET_TYPE dll
-               NAME engine
-#               VERSION 1 0 0
-               SOURCE
-               ${COMMON_SOURCE} ${PUBLIC_SOURCE}
-               ${BASE_SOURCE} ${HOST_SYS_SOURCE} ${NET_SOURCE} ${AUDIO_SOURCE}
-               ${CLIENT_SOURCE} ${GRAPHICS_SOURCE}
-               ${SERVER_SOURCE}
-#               ${PUBLIC_DIR}/tier0/memoverride.cpp
-#               ${BASE_DIR}/common/steamid.cpp
-#               ${BASE_DIR}/common/netmessages.cpp
-#               ${BASE_DIR}/common/SteamAppStartup.cpp
-#               ${BASE_DIR}/common/SourceAppInfo.cpp
-#               ${PUBLIC_DIR}/crtmemdebug.cpp
-#               ${PUBLIC_DIR}/XUnzip.cpp
-#               ${PUBLIC_DIR}/XZip.cpp
-#               ${PUBLIC_DIR}/disp_common.cpp
-#               ${PUBLIC_DIR}/disp_powerinfo.cpp
-#               ${PUBLIC_DIR}/dispcoll.cpp
-#               ${PUBLIC_DIR}/dt_send.cpp
-#               ${PUBLIC_DIR}/builddisp.cpp
-               INSTALL_DIR bin
-               INCLUDE_PUBLIC ${PUBLIC_DIR}
-               INCLUDE_PRIVATE
-               #[[          ]] ${PUBLIC_DIR}/engine
-               #[[          ]] ${PUBLIC_DIR}/engine/audio
-               #[[          ]] ${PUBLIC_DIR}/tier0
-               #[[          ]] ${PUBLIC_DIR}/tier1
-               #[[          ]] ${BASE_DIR}/common
-               LIBS
-               PRIVATE tier0 tier1 tier2 tier3 steam_api mathlib vstdlib appframework
-               PRIVATE ws2_32 user32 WinInet
-               PRIVATE cryptopp::cryptopp
-               PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
-               PUBLIC engine_config
-               DEPENDS vulkanshader materialsystem unicode client server
-               )
+target_compile_options( engine_config INTERFACE -include "${CMAKE_BINARY_DIR}/generated/flags_version.h" )
+
+
 

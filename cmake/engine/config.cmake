@@ -199,6 +199,8 @@ if ( NOT OX_CONFIGURED )
 		                            #		                            VPROF_ENABLED
 		                            )
 		
+		target_include_directories( ${__target} PRIVATE "${CMAKE_BINARY_DIR}/generated" )
+		
 		if ( OX_PLATFORM_WINDOWS )
 			target_compile_definitions( ${__target} PRIVATE
 			                            _WIN32
@@ -251,6 +253,18 @@ if ( NOT OX_CONFIGURED )
 		set_target_properties( ${__target} PROPERTIES
 		                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
 		                       )
+		
+		set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin" )
+		add_custom_command(
+			TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
+			POST_BUILD
+			COMMAND pwsh -NoProfile -ExecutionPolicy Bypass
+			-File "${VCPKG_ROOT}/scripts/buildsystems/msbuild/applocal.ps1"
+			-targetBinary $<TARGET_FILE:${ARG_TARGET_NAME}>  # Генераторный путь к бинарнику
+			-installedDir "${INSTALL_DIR}"              # Директория с DLL
+			-OutVariable out
+			COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
+			)
 		
 		# Установка таргета и зависимостей при указании ARG_INSTALL_DIR (для exe/dll/shared) оставлена как ранее,
 		# но без автоматического копирования: install() используется для инсталляции.

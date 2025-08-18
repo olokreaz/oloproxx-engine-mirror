@@ -9,6 +9,7 @@
 #include "pch_tier0.h"
 #include "tier0/minidump.h"
 
+
 #if defined( _WIN32 ) && !defined( _X360 )
 #include "tier0/valve_off.h"
 #define WIN_32_LEAN_AND_MEAN
@@ -114,6 +115,8 @@ void CDbgLogger::Init(const char *logfile)
 #else
 		fprintf(file, ">>> Engine(arch:%s) started at %s\n", GetProcessorArchName(), szTime);
 #endif
+
+		fprintf( file, "CFLAGS: %s", CFLAGS );
 
 		fprintf(file, "Compiler version: %s\n", __VERSION__);
 		fflush(file);
