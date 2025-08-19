@@ -22,14 +22,14 @@ if ( NOT OX_CONFIGURED )
 		ERROR_QUIET
 		OUTPUT_STRIP_TRAILING_WHITESPACE
 		)
-
-	if (_git_rev_result EQUAL 0 AND _git_rev_output)
-		set(GIT_COMMIT_HASH "${_git_rev_output}")
-	else()
-		unset(GIT_COMMIT_HASH)
-	endif()
-
-	message(STATUS "Generated git version ${GIT_COMMIT_HASH}")
+	
+	if ( _git_rev_result EQUAL 0 AND _git_rev_output )
+		set( GIT_COMMIT_HASH "${_git_rev_output}" )
+	else ()
+		unset( GIT_COMMIT_HASH )
+	endif ()
+	
+	message( STATUS "Generated git version ${GIT_COMMIT_HASH}" )
 	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( OX_BUILD_DEBUG ON )
@@ -50,7 +50,7 @@ if ( NOT OX_CONFIGURED )
 		set( OX_PLATFORM_LINUX ON )
 		set( OX_PLATFORM "LINUX" )
 	endif ()
-
+	
 	if ( CMAKE_BUILD_TYPE STREQUAL "Debug" )
 		set( IsDebug ON )
 		set( IsRelease OFF )
@@ -60,11 +60,11 @@ if ( NOT OX_CONFIGURED )
 	endif ()
 	
 	if ( CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows" )
-		set(IsWindows ON)
-		set(IsLinux OFF)
+		set( IsWindows ON )
+		set( IsLinux OFF )
 	elseif ( CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" )
-		set(IsWindows OFF)
-		set(IsLinux ON)
+		set( IsWindows OFF )
+		set( IsLinux ON )
 	endif ()
 	
 	if ( NOT OX_DEV )
@@ -134,7 +134,7 @@ if ( NOT OX_CONFIGURED )
 			# Для Windows: subsystem only for windows GUI apps; оставим применение условным
 			if ( WIN32 )
 				target_link_options( ${__target} PRIVATE -Xlinker /subsystem:windows )
-			endif()
+			endif ()
 		elseif ( __tt STREQUAL "STATIC" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
 			target_compile_definitions( ${__target} PUBLIC "STATIC_${__target_name}=" )
@@ -178,15 +178,36 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		if ( ARG_VERSION )
-			if ( ARG_NAME )
-				string( TOUPPER ${ARG_NAME} __arg_target_name__ )
-				string( REPLACE "-" "_" __arg_target_name__ ${__arg_target_name__} )
-				target_version( ${__target} ${__arg_target_name__} ${ARG_VERSION} )
+			
+			# Нормализуем ARG_VERSION:
+			# - если передана строка "MAJOR.MINOR.PATCH" — используем её как есть
+			# - если передан список "MAJOR;MINOR;PATCH" (например set(ARG_VER 1 0 0)) — конвертируем в "MAJOR.MINOR.PATCH"
+			if ( ARG_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$" )
+				set( __version_str "${ARG_VERSION}" )
+				# и создадим версию в виде списка для target_version (MAJOR;MINOR;PATCH)
+				string( REPLACE "." ";" __version_list "${__version_str}" )
 			else ()
-				target_version( ${__target} ${__target_name} ${ARG_VERSION} )
+				# ARG_VERSION может быть списком (MAJOR;MINOR;PATCH)
+				list( LENGTH ARG_VERSION __ver_len )
+				if ( __ver_len EQUAL 3 )
+					# сформируем строку вида "MAJOR.MINOR.PATCH"
+					string( REPLACE ";" "." __version_str "${ARG_VERSION}" )
+					# сохраним список для target_version
+					set( __version_list ${ARG_VERSION} )
+				else ()
+					# на всякий случай — попробуем заменить ';' на '.' (если передали "1;0;0" в одной строке)
+					string( REPLACE ";" "." __version_str "${ARG_VERSION}" )
+					# попытаемся восстановить список
+					string( REPLACE "." ";" __version_list "${__version_str}" )
+				endif ()
 			endif ()
+			
+			set_target_properties( ${__target} PROPERTIES VERSION ${__version_str} )
+			# target_version ожидает параметры версии в виде списка/троек - передаём __version_list
+			target_version( ${__target} ${__target_name} ${__version_list} )
 		else ()
-			target_version( ${__target} ${__target_name} 0 0 0 )
+			set_target_properties( ${__target} PROPERTIES VERSION 1.0.0 )
+			target_version( ${__target} ${__target_name} 1 0 0 )
 		endif ()
 		
 		if ( ARG_NAME )
@@ -210,9 +231,9 @@ if ( NOT OX_CONFIGURED )
 			                            )
 		endif ()
 		
-		if (DEFINED GIT_COMMIT_HASH)
+		if ( DEFINED GIT_COMMIT_HASH )
 			target_compile_definitions( ${__target} PRIVATE "GIT_COMMIT_HASH=\"${GIT_COMMIT_HASH}\"" )
-		endif (  )
+		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
 		                            "WAF_CFLAGS=\"${CMAKE_C_FLAGS}\""
@@ -266,13 +287,30 @@ if ( NOT OX_CONFIGURED )
 			COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
 			)
 		
+		set(VCPKG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
+		set(VCPKG_DEBUG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin")
+		
 		# Установка таргета и зависимостей при указании ARG_INSTALL_DIR (для exe/dll/shared) оставлена как ранее,
 		# но без автоматического копирования: install() используется для инсталляции.
-		if ( ARG_INSTALL_DIR AND ( __tt STREQUAL "EXECUTABLE" OR __tt STREQUAL "SHARED" ) )
+		if ( ARG_INSTALL_DIR AND ( __tt STREQUAL "EXECUTABLE" OR __tt STREQUAL "SHARED" ))
 			install(
 				TARGETS ${__target}
-				RUNTIME DESTINATION ${ARG_INSTALL_DIR}
-				# LIBRARY DESTINATION ${ARG_INSTALL_DIR}
+				RUNTIME_DEPENDENCIES
+					DIRECTORIES
+						${CMAKE_BINARY_DIR}
+						${CMAKE_CURRENT_BINARY_DIR}
+						${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+						${CMAKE_INSTALL_PREFIX}/bin
+						${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin
+						$<$<CONFIG:Debug>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin>
+						$<$<NOT:$<CONFIG:Debug>>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin>
+					PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+					POST_EXCLUDE_REGEXES ".*system32.*"
+					DESTINATION ${ARG_INSTALL_DIR}
+				RUNTIME
+					DESTINATION ${ARG_INSTALL_DIR}
+				LIBRARY
+					DESTINATION ${ARG_INSTALL_DIR}
 				# ARCHIVE DESTINATION ${ARG_INSTALL_DIR}
 				)
 			
@@ -280,7 +318,6 @@ if ( NOT OX_CONFIGURED )
 			install(
 				FILES $<TARGET_RUNTIME_DLLS:${__target}>
 				DESTINATION ${ARG_INSTALL_DIR}
-				COMPONENT Runtime
 				)
 		endif ()
 		
@@ -289,96 +326,96 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 	endfunction ()
 	
-
+	
 	# language: cmake
 	# create_config( CONFIG_NAME:str VERSION:[int,int,int] CFGS[] DEFINE[] )
 	# Создаёт интерфейсный target <CONFIG_NAME>_config и добавляет DEFINE'ы/CFG'и как INTERFACE-определения.
 	function ( create_config )
-	    # Описание аргументов:
-	    #   CONFIG_NAME   - обязательный, имя конфигурации (строка)
-	    #   VERSION       - необязательный, либо список из 3 чисел (MAJOR;MINOR;PATCH), либо строка "MAJOR.MINOR.PATCH"
-	    #   CFG           - необязательный, список флагов конфигурации (будут добавлены как CFG_<name>)
-	    #   DEFINE        - необязательный, список произвольных define'ов (добавляются напрямую)
-	    set( options )
-	    set( one_value_args CONFIG_NAME )
-	    set( multi_value_args VERSION CFG DEFINE )
-	    cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
-	
-	    if ( NOT DEFINED ARG_CONFIG_NAME OR ARG_CONFIG_NAME STREQUAL "" )
-	        message( FATAL_ERROR "create_config: CONFIG_NAME is a required argument." )
-	    endif ()
-	
-	    # Нормализуем имя: upper + replace '-' -> '_'
-	    string( TOUPPER "${ARG_CONFIG_NAME}" __cfg_name_upper )
-	    string( REPLACE "-" "_" __cfg_name_upper "${__cfg_name_upper}" )
-	
-	    set( target_name "${ARG_CONFIG_NAME}_config" )
-	
-	    # Создаём интерфейсный таргет (без повторного создания, если существует)
-	    if ( NOT TARGET ${target_name} )
-	        add_library( ${target_name} INTERFACE )
-	    else ()
-	        message( STATUS "create_config: target ${target_name} already exists, reconfiguring." )
-	    endif ()
-	
-	    #
-	    # VERSION: поддерживаем два формата:
-	    #  - список из трёх чисел (MAJOR;MINOR;PATCH)
-	    #  - строка "MAJOR.MINOR.PATCH"
-	    #
-	    if ( DEFINED ARG_VERSION )
-	        # Приводим к списку трёх элементов, если возможно
-	        set( __ver_list )
-	        if ( ARG_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$" )
-	            string( REPLACE "." ";" __ver_list "${ARG_VERSION}" )
-	        else ()
-	            # ARG_VERSION может быть списком (MAJOR;MINOR;PATCH)
-	            list( LENGTH ARG_VERSION __ver_len )
-	            if ( __ver_len EQUAL 3 )
-	                set( __ver_list ${ARG_VERSION} )
-	            else ()
-	                message( WARNING "create_config: VERSION has unexpected format. Expected 'MAJOR.MINOR.PATCH' or three integers. Skipping version." )
-	            endif ()
-	        endif ()
-	
-	        if ( DEFINED __ver_list )
-	            # Защищённо передаём в target_interface_version
-	            target_interface_version( ${target_name} ${__cfg_name_upper} ${__ver_list} )
-	        endif ()
-	    endif ()
-	
-	    #
-	    # CFG: создаём defines вида CFG_<name>
-	    #
-	    if ( DEFINED ARG_CFG )
-	        foreach( _raw IN LISTS ARG_CFG )
-	            # Убираем пустые элементы и пробелы
-	            string( STRIP "${_raw}" _s )
-	            if ( _s STREQUAL "" )
-	                continue()
-	            endif()
-	            # нормализуем (upper + заменяем '-' -> '_')
-	            string( TOUPPER "${_s}" _s_upper )
-	            string( REPLACE "-" "_" _s_upper "${_s_upper}" )
-	            target_compile_definitions( ${target_name} INTERFACE "CFG_${_s_upper}" )
-	        endforeach()
-	    endif()
-	
-	    #
-	    # DEFINE: переданные defines добавляем как есть (но фильтруем пустые)
-	    #
-	    if ( DEFINED ARG_DEFINE )
-	        foreach( _d IN LISTS ARG_DEFINE )
-	            string( STRIP "${_d}" _d_stripped )
-	            if ( _d_stripped STREQUAL "" )
-	                continue()
-	            endif()
-	            target_compile_definitions( ${target_name} INTERFACE ${_d_stripped} )
-	        endforeach()
-	    endif()
-	
-	    # Небольшой статус для отладки конфигурации
-	    message( VERBOSE "create_config: configured ${target_name} (original: ${ARG_CONFIG_NAME})" )
+		# Описание аргументов:
+		#   CONFIG_NAME   - обязательный, имя конфигурации (строка)
+		#   VERSION       - необязательный, либо список из 3 чисел (MAJOR;MINOR;PATCH), либо строка "MAJOR.MINOR.PATCH"
+		#   CFG           - необязательный, список флагов конфигурации (будут добавлены как CFG_<name>)
+		#   DEFINE        - необязательный, список произвольных define'ов (добавляются напрямую)
+		set( options )
+		set( one_value_args CONFIG_NAME )
+		set( multi_value_args VERSION CFG DEFINE )
+		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
+		
+		if ( NOT DEFINED ARG_CONFIG_NAME OR ARG_CONFIG_NAME STREQUAL "" )
+			message( FATAL_ERROR "create_config: CONFIG_NAME is a required argument." )
+		endif ()
+		
+		# Нормализуем имя: upper + replace '-' -> '_'
+		string( TOUPPER "${ARG_CONFIG_NAME}" __cfg_name_upper )
+		string( REPLACE "-" "_" __cfg_name_upper "${__cfg_name_upper}" )
+		
+		set( target_name "${ARG_CONFIG_NAME}_config" )
+		
+		# Создаём интерфейсный таргет (без повторного создания, если существует)
+		if ( NOT TARGET ${target_name} )
+			add_library( ${target_name} INTERFACE )
+		else ()
+			message( STATUS "create_config: target ${target_name} already exists, reconfiguring." )
+		endif ()
+		
+		#
+		# VERSION: поддерживаем два формата:
+		#  - список из трёх чисел (MAJOR;MINOR;PATCH)
+		#  - строка "MAJOR.MINOR.PATCH"
+		#
+		if ( DEFINED ARG_VERSION )
+			# Приводим к списку трёх элементов, если возможно
+			set( __ver_list )
+			if ( ARG_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$" )
+				string( REPLACE "." ";" __ver_list "${ARG_VERSION}" )
+			else ()
+				# ARG_VERSION может быть списком (MAJOR;MINOR;PATCH)
+				list( LENGTH ARG_VERSION __ver_len )
+				if ( __ver_len EQUAL 3 )
+					set( __ver_list ${ARG_VERSION} )
+				else ()
+					message( WARNING "create_config: VERSION has unexpected format. Expected 'MAJOR.MINOR.PATCH' or three integers. Skipping version." )
+				endif ()
+			endif ()
+			
+			if ( DEFINED __ver_list )
+				# Защищённо передаём в target_interface_version
+				target_interface_version( ${target_name} ${__cfg_name_upper} ${__ver_list} )
+			endif ()
+		endif ()
+		
+		#
+		# CFG: создаём defines вида CFG_<name>
+		#
+		if ( DEFINED ARG_CFG )
+			foreach ( _raw IN LISTS ARG_CFG )
+				# Убираем пустые элементы и пробелы
+				string( STRIP "${_raw}" _s )
+				if ( _s STREQUAL "" )
+					continue()
+				endif ()
+				# нормализуем (upper + заменяем '-' -> '_')
+				string( TOUPPER "${_s}" _s_upper )
+				string( REPLACE "-" "_" _s_upper "${_s_upper}" )
+				target_compile_definitions( ${target_name} INTERFACE "CFG_${_s_upper}" )
+			endforeach ()
+		endif ()
+		
+		#
+		# DEFINE: переданные defines добавляем как есть (но фильтруем пустые)
+		#
+		if ( DEFINED ARG_DEFINE )
+			foreach ( _d IN LISTS ARG_DEFINE )
+				string( STRIP "${_d}" _d_stripped )
+				if ( _d_stripped STREQUAL "" )
+					continue()
+				endif ()
+				target_compile_definitions( ${target_name} INTERFACE ${_d_stripped} )
+			endforeach ()
+		endif ()
+		
+		# Небольшой статус для отладки конфигурации
+		message( VERBOSE "create_config: configured ${target_name} (original: ${ARG_CONFIG_NAME})" )
 	endfunction ()
 	
 	function ( install_file )
