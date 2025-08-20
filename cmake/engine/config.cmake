@@ -79,12 +79,15 @@ if ( NOT OX_CONFIGURED )
 	# language: cmake
 	function ( create_target )
 		
-		set( options )
+		set( options
+		     MAIN_ENTRY
+		     )
 		set( one_value_args
 		     TARGET_NAME
 		     TARGET_TYPE
 		     NAME
 		     INSTALL_DIR
+		     RUNTIME_TYPE
 		     )
 		set( multi_value_args
 		     SOURCE
@@ -133,7 +136,9 @@ if ( NOT OX_CONFIGURED )
 			add_executable( ${__target} ${ARG_SOURCE} )
 			# Для Windows: subsystem only for windows GUI apps; оставим применение условным
 			if ( WIN32 )
-				target_link_options( ${__target} PRIVATE -Xlinker /subsystem:windows )
+				if (NOT ARG_MAIN_ENTRY)
+					target_link_options( ${__target} PRIVATE -Xlinker /subsystem:windows )
+				endif()
 			endif ()
 		elseif ( __tt STREQUAL "STATIC" )
 			add_library( ${__target} STATIC ${ARG_SOURCE} )
@@ -271,9 +276,18 @@ if ( NOT OX_CONFIGURED )
 		                        )
 		
 		# MSVC runtime: применяем только если MSVC (на всякий случай)
-		set_target_properties( ${__target} PROPERTIES
-		                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
-		                       )
+		
+		if ( ARG_RUNTIME_TYPE STREQUAL "static" OR NOT DEFINED ARG_RUNTIME_TYPE )
+			set_target_properties( ${__target} PROPERTIES # static
+			                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
+			                       )
+		elseif ( ARG_RUNTIME_TYPE STREQUAL "shared" )
+			set_target_properties( ${__target} PROPERTIES # shared
+			                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>DLL
+			                       )
+		else (  )
+			message( FATAL_ERROR "create_target: Unsupported RUNTIME_TYPE='${ARG_RUNTIME_TYPE}'. Allowed: static/shared. Default: static." )
+		endif ()
 		
 		set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin" )
 		add_custom_command(
@@ -287,8 +301,8 @@ if ( NOT OX_CONFIGURED )
 			COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
 			)
 		
-		set(VCPKG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
-		set(VCPKG_DEBUG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin")
+		set( VCPKG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin" )
+		set( VCPKG_DEBUG_BIN_DIR "${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin" )
 		
 		# Установка таргета и зависимостей при указании ARG_INSTALL_DIR (для exe/dll/shared) оставлена как ранее,
 		# но без автоматического копирования: install() используется для инсталляции.
@@ -296,21 +310,21 @@ if ( NOT OX_CONFIGURED )
 			install(
 				TARGETS ${__target}
 				RUNTIME_DEPENDENCIES
-					DIRECTORIES
-						${CMAKE_BINARY_DIR}
-						${CMAKE_CURRENT_BINARY_DIR}
-						${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-						${CMAKE_INSTALL_PREFIX}/bin
-						${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin
-						$<$<CONFIG:Debug>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin>
-						$<$<NOT:$<CONFIG:Debug>>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin>
-					PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
-					POST_EXCLUDE_REGEXES ".*system32.*"
-					DESTINATION ${ARG_INSTALL_DIR}
+				DIRECTORIES
+				${CMAKE_BINARY_DIR}
+				${CMAKE_CURRENT_BINARY_DIR}
+				${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+				${CMAKE_INSTALL_PREFIX}/bin
+				${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin
+				$<$<CONFIG:Debug>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin>
+				$<$<NOT:$<CONFIG:Debug>>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin>
+				PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
+				POST_EXCLUDE_REGEXES ".*system32.*"
+				DESTINATION ${ARG_INSTALL_DIR}
 				RUNTIME
-					DESTINATION ${ARG_INSTALL_DIR}
+				DESTINATION ${ARG_INSTALL_DIR}
 				LIBRARY
-					DESTINATION ${ARG_INSTALL_DIR}
+				DESTINATION ${ARG_INSTALL_DIR}
 				# ARCHIVE DESTINATION ${ARG_INSTALL_DIR}
 				)
 			
