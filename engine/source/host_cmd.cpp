@@ -79,9 +79,11 @@
 #include "profile.h"
 #include "server.h"
 #include "vengineserver_impl.h"
+#include "networkstringtableserver.h"
+
+#include "steaminfo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "networkstringtableserver.h"
 #include "tier0/memdbgon.h"
 
 #define STEAM_PREFIX "STEAM_"

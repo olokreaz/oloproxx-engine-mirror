@@ -33,6 +33,8 @@
 // #include "replayserver.h"
 // #endif
 
+#include "steaminfo.h"
+
 extern ConVar sv_lan;
 extern ConVar sv_visiblemaxplayers;
 extern ConVar sv_region;

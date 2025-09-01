@@ -27,10 +27,11 @@
 
 #include "KeyValues.h"
 
+#include <vulkan/vulkan_core.h>
+
 // NOTE: This must be the last file included!!!
 #include "tier0/memdbgon.h"
 
-#include <vulkan/vulkan_core.h>
 
 // this is hooked into the engines convar
 ConVar mat_debugalttab( "mat_debugalttab", "0", FCVAR_CHEAT );
@@ -750,12 +751,13 @@ InitReturnVal_t CMaterialSystem::Init( )
 	// NOTE! : Overbright is 1.0 so that Hammer will work properly with the white bumped and unbumped lightmaps.
 	MathLib_Init( 2.2f, 2.2f, 0.0f, 2.0f );
 
-	g_pShaderDeviceMgr->SetAdapter( m_nAdapter, m_nAdapterFlags );
 	if ( g_pShaderDeviceMgr->Init( ) != INIT_OK )
 	{
 		DestroyShaderAPI( );
 		return INIT_FAILED;
 	}
+
+	g_pShaderDeviceMgr->SetAdapter( m_nAdapter, m_nAdapterFlags );
 
 	// Texture manager...
 	TextureManager( )->Init( m_nAdapterFlags );

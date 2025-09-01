@@ -1,5 +1,4 @@
-find_package( LLVM CONFIG REQUIRED )
-find_package( Clang CONFIG REQUIRED )
+
 
 list( APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}" )
 include( HandleLLVMOptions )

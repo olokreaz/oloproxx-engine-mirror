@@ -32,8 +32,8 @@
 
 #include "tier0/dbg.h"
 #include "tier0/memalloc.h"
-#include <string.h>
-#include <stdio.h>
+#include <cstring>
+#include <cstdio>
 #include "memdbgoff.h"
 
 
@@ -1060,7 +1060,7 @@ int __cdecl _CrtReportBlockType(const void * pUserData)
 // to help identify debug binaries.
 #ifdef _WIN32
 	#ifndef NDEBUG // _DEBUG
-		#pragma data_seg("ValveDBG")
+		#pragma data_seg("oloproxxDBG")
 		volatile const char* DBG = "*** DEBUG STUB ***";
 	#endif
 #endif

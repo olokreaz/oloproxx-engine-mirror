@@ -52,7 +52,6 @@ public:
 	virtual void GetCurrentModeInfo( ShaderDisplayMode_t* pInfo, int nAdapter ) const;
 	virtual bool SetAdapter( int nAdapter, int nFlags );
 	virtual CreateInterfaceFn SetMode( void *hWnd, int nAdapter, const ShaderDeviceInfo_t& mode );
-
 	// Determines hardware caps from D3D
 	bool ComputeCapsFromVk( HardwareCaps_t *pCaps, int nAdapter );
 
@@ -65,6 +64,7 @@ public:
 	// Returns the amount of video memory in bytes for a particular adapter
 	virtual int GetVidMemBytes( int nAdapter ) const;
 
+	void SetWindow( void *hwnd ) override;
 
 protected:
 	// Determine capabilities

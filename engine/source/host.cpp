@@ -141,6 +141,8 @@
 // #include "ixboxsystem.h"
 // extern IXboxSystem *g_pXboxSystem;
 
+#include "steaminfo.h"
+
 extern ConVar cl_cloud_settings;
 extern ConVar cl_logofile;
 

@@ -33,13 +33,6 @@
 #include "tier0/threadtools.h"
 #include "tier0/icommandline.h"
 #include <math.h>
-#if defined( _X360 )
-#include "xbox/xbox_console.h"
-#endif
-
-#ifdef ANDROID
-#include <android/log.h>
-#endif
 
 #include "tier0/etwprof.h"
 
@@ -66,6 +59,8 @@ public:
 	void Disable();
 
 private:
+
+
 	FILE *file;
 	float flStartTime;
 	bool bShouldLog;
@@ -108,6 +103,7 @@ void CDbgLogger::Init(const char *logfile)
 	Plat_ctime( &timeCur, szTime, sizeof(szTime) );
 
 	file = fopen(logfile, "w+");
+
 	if( file )
 	{
 #ifdef GIT_COMMIT_HASH
@@ -190,7 +186,7 @@ enum
 struct SpewGroup_t
 {
 	tchar	m_GroupName[MAX_GROUP_NAME_LENGTH];
-	int		m_Level;
+	int	m_Level;
 };
 
 // Skip forward past the directory
@@ -208,14 +204,6 @@ static const char *SkipToFname( const tchar* pFile )
 //-----------------------------------------------------------------------------
 DBG_INTERFACE SpewRetval_t DefaultSpewFunc( SpewType_t type, const tchar *pMsg )
 {
-#ifdef _X360
-	if ( XBX_IsConsoleConnected() )
-	{
-		// send to console
-		XBX_DebugString( XMAKECOLOR( 0,0,0 ), pMsg );
-	}
-	else
-#endif
 	{
 		_tprintf( _T("%s"), pMsg );
 #ifdef _WIN32

@@ -12,7 +12,7 @@
 #pragma once
 #endif
 
-#include <stddef.h>
+#include <cstddef>
 
 #include "tier0/platform.h"
 

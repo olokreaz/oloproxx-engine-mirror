@@ -56,6 +56,7 @@
 #include <inputsystem/iinputsystem.h>
 #include <materialsystem/imaterialsystem.h>
 
+#include <steaminfo.h>
 
 ILauncherMgr *g_pLauncherMgr = NULL;
 
@@ -115,6 +116,8 @@ const SteamInfVersionInfo_t &GetSteamInfIDVersionInfo( )
 	Assert( g_SteamInfIDVersionInfo.AppID != k_uAppIdInvalid );
 	return g_SteamInfIDVersionInfo;
 }
+
+EXPOSE_SINGLE_INTERFACE_GLOBALVAR( SteamInfVersionInfo_t, SteamInfVersionInfo_t, GET_STEAM_INF_IDVERSION_INFO_VERSION, g_SteamInfIDVersionInfo )
 
 int build_number( void ) { return GetSteamInfIDVersionInfo( ).ServerVersion; }
 

@@ -20,6 +20,7 @@
 #include "materialsystem/materialsystem_config.h"
 // #include "vertexshaderdx8.h"
 // #include "recording.h"
+#include "../../engine/source/igame.h"
 #include "KeyValues.h"
 #include "tier0/vprof_telemetry.h"
 #include "winutils.h"
@@ -39,6 +40,7 @@ CShaderDeviceMgrVk* g_pShaderDeviceMgrVk = &g_ShaderDeviceMgrVk;
 
 VkDevice g_VkDevice = VK_NULL_HANDLE;
 VkInstance g_vkInstance = VK_NULL_HANDLE;
+HWND g_hWnd = NULL;
 
 // In the shaderapidx10.dll, we use its version of IShaderDeviceMgr.
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CShaderDeviceMgrVk, IShaderDeviceMgr,
@@ -54,9 +56,6 @@ static ConVar mat_forcedynamic( "mat_forcedynamic", "0", FCVAR_CHEAT );
 
 // this is hooked into the engines convar
 ConVar mat_debugalttab( "mat_debugalttab", "0", FCVAR_CHEAT );
-
-
-// vk::detail::DispatchLoaderDynamic vk::detail::defaultDispatchLoaderDynamic;
 
 //-----------------------------------------------------------------------------
 //
@@ -79,22 +78,17 @@ CShaderDeviceMgrVk::~CShaderDeviceMgrVk()
 {
 }
 
-constexpr char* VULKAN_INSTANCE_EXTENTIONS[] = {
+constexpr char* RQ_INSTANCE_EXTENTIONS[] = {
 	VK_KHR_SURFACE_EXTENSION_NAME,
 	VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
 	VK_KHR_DISPLAY_EXTENSION_NAME,
-	// VK_KHR_GET_DISPLAY_PROPERTIES_2_EXTENSION_NAME,
-	// VK_KHR_GET_DISPLAY_PROPERTIES_2_EXTENSION_NAME,
-	// VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
-	// VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,
-	// VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME
 };
 
-constexpr char* VULKAN_INSTANCE_LAYERS[] = {
+constexpr char* RQ_INSTANCE_LAYERS[] = {
 	"VK_LAYER_KHRONOS_validation"
 };
 
-constexpr char* VULKAN_DEVICE_EXTENTIONS[] = {
+constexpr char* RQ_DEVICE_EXTENTIONS[] = {
 	VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 };
 
@@ -108,7 +102,7 @@ static bool CheckInstanceExtention()
 	vkEnumerateInstanceExtensionProperties( NULL, &nCount, alloweds.Base() );
 
 	CUtlVector<const char*> accepteds;
-	for (const auto& ext : VULKAN_INSTANCE_EXTENTIONS)
+	for (const auto& ext : RQ_INSTANCE_EXTENTIONS)
 	{
 		for ( const auto &[extensionName, _ ] : alloweds)
 		{
@@ -119,7 +113,7 @@ static bool CheckInstanceExtention()
 			}
 		}
 	}
-	return accepteds.Count(  ) == ARRAYSIZE( VULKAN_INSTANCE_EXTENTIONS );
+	return accepteds.Count(  ) == ARRAYSIZE( RQ_INSTANCE_EXTENTIONS );
 };
 
 static bool CheckInstanceLayer()
@@ -132,7 +126,7 @@ static bool CheckInstanceLayer()
 	vkEnumerateInstanceLayerProperties( &nCount, alloweds.Base() );
 
 	CUtlVector<const char*> accepteds;
-	for (const auto& szLayer : VULKAN_INSTANCE_LAYERS)
+	for (const auto& szLayer : RQ_INSTANCE_LAYERS)
 	{
 		FOR_EACH_VEC( alloweds, allowed )
 		{
@@ -143,7 +137,7 @@ static bool CheckInstanceLayer()
 			}
 		}
 	}
-	return accepteds.Count(  ) == ARRAYSIZE( VULKAN_INSTANCE_LAYERS );
+	return accepteds.Count(  ) == ARRAYSIZE( RQ_INSTANCE_LAYERS );
 };
 
 
@@ -168,13 +162,13 @@ static VkInstance vkCreateInstanceHook(uint32 vkApiVersion, const char* pAppName
 	if (!CheckInstanceExtention(  ))
 		Error("VK: unsupported Instance extention");
 
-	createInfo.enabledExtensionCount = ARRAYSIZE( VULKAN_INSTANCE_EXTENTIONS );
-	createInfo.ppEnabledExtensionNames = VULKAN_INSTANCE_EXTENTIONS;
+	createInfo.enabledExtensionCount = ARRAYSIZE( RQ_INSTANCE_EXTENTIONS );
+	createInfo.ppEnabledExtensionNames = RQ_INSTANCE_EXTENTIONS;
 
 	if ( ( CommandLine( )->FindParm( "-vkdebug" ) || CommandLine(  )->FindParm( "-debug" ) || IsDebug( ) ) && CheckInstanceLayer(  ) )
 	{
-		createInfo.enabledLayerCount   = ARRAYSIZE( VULKAN_INSTANCE_LAYERS );
-		createInfo.ppEnabledLayerNames = VULKAN_INSTANCE_LAYERS;
+		createInfo.enabledLayerCount   = ARRAYSIZE( RQ_INSTANCE_LAYERS );
+		createInfo.ppEnabledLayerNames = RQ_INSTANCE_LAYERS;
 	}
 
 	if (const auto err = vkCreateInstance( &createInfo, nullptr, &instance ); err != VK_SUCCESS)
@@ -183,14 +177,29 @@ static VkInstance vkCreateInstanceHook(uint32 vkApiVersion, const char* pAppName
 	return instance;
 }
 
+#include <steaminfo.h>
+
 //-----------------------------------------------------------------------------
 // Connect, disconnect
 //-----------------------------------------------------------------------------
 bool CShaderDeviceMgrVk::Connect( CreateInterfaceFn factory )
 {
-
 	if ( !BaseClass::Connect( factory ) )
 		return false;
+
+	CSysModule* hEngine = Sys_LoadModule( "engine.dll" );
+	CreateInterfaceFn engineFactory = Sys_GetFactory( hEngine );
+        SteamInfVersionInfo_t* pSteamInfo = (SteamInfVersionInfo_t*)engineFactory(GET_STEAM_INF_IDVERSION_INFO_VERSION, NULL);
+	Assert(pSteamInfo != NULL);
+
+	if (!g_vkInstance)
+	{
+		uint32 vkApiVer = 0;
+		vkEnumerateInstanceVersion( &vkApiVer );
+		g_vkInstance = vkCreateInstanceHook( vkApiVer, pSteamInfo->szProductString, pSteamInfo->ClientVersion, CFG_ENGINE_NAME, CONF_VERSION_ENGINE );
+	}
+
+
 
 	 return true;
 }
@@ -1200,11 +1209,13 @@ bool CShaderDeviceMgrVk::SetAdapter( int nAdapter, int nAdapterFlags )
 	if ( !g_pShaderDeviceVk->OnAdapterSet() )
 		return false;
 
-	// if ( !g_pShaderDeviceVk->Init() )
-	// {
-	// 	Warning( "Unable to initialize vk device!\n" );
-	// 	return false;
-	// }
+	ShaderDeviceInfo_t deviceInfo{};
+
+	if ( !g_pShaderDeviceVk->InitDevice( /*hwnd*/ 0, nAdapter, deviceInfo ) )
+	{
+		Warning( "Unable to initialize vk device!\n" );
+		return false;
+	}
 
 	g_pShaderDevice = g_pShaderDeviceVk;
 
@@ -1268,22 +1279,23 @@ void CShaderDeviceMgrVk::GetCurrentModeInfo( ShaderDisplayMode_t* pInfo, int nAd
 	uint32 formatCount = 0;
 	// Получение поддерживаемых форматов поверхности
 
-	auto err = vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, m_surface, &formatCount, NULL );
-	// auto err = physicalDevice.getSurfaceFormatsKHR(m_vkSurface, &formatCount, nullptr);
-	ErrorIfNot( err == VK_SUCCESS, ("VK: getSurfaceFormatsKHR() = %s", string_VkResult(err)) );
-	if (formatCount == 0)
-	{
-		Assert(!"No surface formats available");
-		return;
-	}
-	formats.EnsureCapacity(formatCount);
-	vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, m_surface, &formatCount, formats.Base() );
+	// Assert( m_surface != VK_NULL_HANDLE );
+	// auto err = vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, m_surface, &formatCount, NULL );
+	// // auto err = physicalDevice.getSurfaceFormatsKHR(m_vkSurface, &formatCount, nullptr);
+	// ErrorIfNot( err == VK_SUCCESS, ("VK: getSurfaceFormatsKHR() = %s", string_VkResult(err)) );
+	// if (formatCount == 0)
+	// {
+	// 	Assert(!"No surface formats available");
+	// 	return;
+	// }
+	// formats.EnsureCapacity(formatCount);
+	// vkGetPhysicalDeviceSurfaceFormatsKHR( physicalDevice, m_surface, &formatCount, formats.Base() );
 
-	VkSurfaceCapabilitiesKHR capabilities;
-	// Получение возможностей поверхности, включая текущий `extent` (текущий размер экрана)
-	err = vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physicalDevice, m_surface, &capabilities );
-	// err = physicalDevice.getSurfaceCapabilitiesKHR(m_vkSurface, &capabilities, nullptr );
-	ErrorIfNot( err == VK_SUCCESS, ("VK: getSurfaceCapabilitiesKHR() = %s", string_VkResult(err)) );
+	VkSurfaceCapabilitiesKHR capabilities{};
+	// // Получение возможностей поверхности, включая текущий `extent` (текущий размер экрана)
+	// err = vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physicalDevice, m_surface, &capabilities );
+	// // err = physicalDevice.getSurfaceCapabilitiesKHR(m_vkSurface, &capabilities, nullptr );
+	// ErrorIfNot( err == VK_SUCCESS, ("VK: getSurfaceCapabilitiesKHR() = %s", string_VkResult(err)) );
 
 	pInfo->m_nWidth = capabilities.currentExtent.width;
 	pInfo->m_nHeight = capabilities.currentExtent.height;
@@ -1457,6 +1469,14 @@ VkSampleCountFlagBits CShaderDeviceVK::ComputeMultisampleType( int nSampleCount 
 	return VK_SAMPLE_COUNT_1_BIT;
 }
 
+
+//-----------------------------------------------------------------------------
+// Set Window HWND
+//-----------------------------------------------------------------------------
+void CShaderDeviceMgrVk::SetWindow( void *hwnd )
+{
+	g_hWnd = (HWND)hwnd;
+}
 
 //-----------------------------------------------------------------------------
 // Sets the present parameters
@@ -1659,16 +1679,6 @@ void CShaderDeviceVK::SetPresentParameters( void* hWnd, int nAdapter, const Shad
 //-----------------------------------------------------------------------------
 bool CShaderDeviceVK::InitDevice( void* hwnd, int nAdapter, const ShaderDeviceInfo_t &info )
 {
-	// Debugger();
-
-	// good place to run some self tests.
-	//#if OSX
-	//{
-	//	extern void GLMgrSelfTests( void );
-	//	GLMgrSelfTests();
-	//}
-	//#endif
-
 	// windowed
 	if ( !CreateVKDevice( hwnd, nAdapter, info ) )
 		return false;
@@ -1685,9 +1695,6 @@ void CShaderDeviceVK::ShutdownDevice()
 	{
 		vkDestroyDevice( g_VkDevice, NULL );
 		g_VkDevice = VK_NULL_HANDLE;
-
-		// RemoveWindowHook( (VD3DHWND)m_hWnd );
-		m_hWnd = 0;
 	}
 }
 
@@ -1977,8 +1984,6 @@ bool CShaderDeviceVK::DetectQuerySupport( VkPhysicalDevice vkDevice )
 	return indices.graphicsFamily != -1;
 }
 
-
-
 const char *GetVKErrorText( VkResult result )
 {
 	const char *pszMoreInfo = nullptr;
@@ -2044,11 +2049,11 @@ const char *GetVKErrorText( VkResult result )
 //-----------------------------------------------------------------------------
 VkDevice CShaderDeviceVK::InvokeCreateDevice( void* hWnd, int nAdapter, DWORD deviceCreationFlags )
 {
-	VkDevice pD3DDevice{};
+	VkDevice device{};
 
+	device = static_cast< decltype( device ) >( hWnd );
 
-
-	return VK_NULL_HANDLE;
+	return device;
 }
 
 
@@ -2060,8 +2065,6 @@ bool CShaderDeviceVK::CreateVKDevice( void* pHWnd, int nAdapter, const ShaderDev
 	Assert( info.m_nVersion == SHADER_DEVICE_INFO_VERSION );
 
 	MEM_ALLOC_CREDIT_( __FILE__ "VK Device" );
-
-
 
 	// Get some caps....
 	// D3DCAPS caps;

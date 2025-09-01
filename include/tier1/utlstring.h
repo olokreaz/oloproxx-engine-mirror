@@ -61,14 +61,13 @@ public:
 	CUtlString( const char *pString, int length );
 	CUtlString( const CUtlString &string );
 
-#ifdef MOVE_CONSTRUCTOR_SUPPORT
 	// Support moving of CUtlString objects. Long live C++11
 	// This move constructor will get called when appropriate, such as when
 	// returning objects from functions, or otherwise copying from temporaries
 	// which are about to be destroyed. It can also be explicitly invoked with
 	// std::move().
 	// Move constructor:
-	CUtlString( CUtlString &&rhs )
+	CUtlString( CUtlString &&rhs ) noexcept
 	{
 		// Move the string pointer from the source to this -- be sure to
 		// zero out the source to avoid double frees.
@@ -76,7 +75,7 @@ public:
 		rhs.m_pString = 0;
 	}
 	// Move assignment operator:
-	CUtlString &operator=( CUtlString &&rhs )
+	CUtlString &operator=( CUtlString &&rhs ) noexcept
 	{
 		// Move the string pointer from the source to this -- be sure to
 		// zero out the source to avoid double frees.
@@ -84,7 +83,6 @@ public:
 		rhs.m_pString = 0;
 		return *this;
 	}
-#endif
 
 	~CUtlString( );
 
@@ -298,9 +296,9 @@ template<> class StringFuncs< char >
 public:
 	static char *Duplicate( const char *pValue ) { return strdup( pValue ); }
 	// Note that this function takes a character count, and does not guarantee null-termination.
-	static void	   Copy( OUT_CAP( iLengthInChars ) char *out_pOut, const char *pIn, int iLengthInChars ) { strncpy( out_pOut, pIn, iLengthInChars ); }
+	static void	   Copy( OUT_CAP( iLengthInChars ) char *out_pOut, const char *pIn, int iLengthInChars ) { V_strncpy( out_pOut, pIn, iLengthInChars ); }
 	static int	   Compare( const char *pLhs, const char *pRhs ) { return strcmp( pLhs, pRhs ); }
-	static int	   CaselessCompare( const char *pLhs, const char *pRhs ) { return Q_strcasecmp( pLhs, pRhs ); }
+	static int	   CaselessCompare( const char *pLhs, const char *pRhs ) { return V_strcasecmp( pLhs, pRhs ); }
 	static int	   Length( const char *pValue ) { return ( int )strlen( pValue ); }
 	static const char *FindChar( const char *pStr, const char cSearch ) { return strchr( pStr, cSearch ); }
 	static const char *EmptyString( ) { return ""; }

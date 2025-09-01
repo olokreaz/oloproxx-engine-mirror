@@ -59,9 +59,11 @@
 #if defined( _X360 )
 	#include "xbox/xbox_win32stubs.h"
 #endif
+#include "packed_entity.h"
+
+#include "steaminfo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "packed_entity.h"
 #include "tier0/memdbgon.h"
 
 CThreadFastMutex   g_svInstanceBaselineMutex;

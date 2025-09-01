@@ -49,9 +49,10 @@
 // #include "replayserver.h"
 #include "replay/iserverengine.h"
 #include "vcrmode.h"
+#include "ICollideable.h"
+#include "steaminfo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "ICollideable.h"
 #include "tier0/memdbgon.h"
 
 #define MAX_MESSAGE_SIZE	2500

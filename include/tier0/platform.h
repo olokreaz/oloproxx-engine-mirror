@@ -92,7 +92,7 @@
 // need this for memset
 #include "tier0/valve_minmax_on.h"    // GCC 4.2.2 headers screw up our min/max defs.
 
-#include <string.h>
+#include <cstring>
 
 #ifdef _RETAIL
 	#define IsRetail( ) true

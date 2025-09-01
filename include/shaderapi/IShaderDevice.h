@@ -168,6 +168,8 @@ public:
 	// Initialization, shutdown
 	virtual bool SetAdapter( int nAdapter, int nFlags ) = 0;
 
+	virtual void SetWindow(void* hwnd) = 0;
+
 	// Sets the mode
 	// Use the returned factory to get at an IShaderDevice and an IShaderRender
 	// and any other interfaces we decide to create.

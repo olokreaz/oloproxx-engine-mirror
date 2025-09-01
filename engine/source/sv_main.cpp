@@ -47,13 +47,16 @@
 #include "world.h"
 
 #include "tier0/memalloc.h"
-
-// memdbgon must be the last include file in a .cpp file!!!
 #include "datacache/idatacache.h"
 #include "dt_send_eng.h"
 #include "framesnapshot.h"
 #include "pr_edict.h"
 #include "sv_packedentities.h"
+
+#include "steaminfo.h"
+
+// memdbgon must be the last include file in a .cpp file!!!
+
 #include "tier0/memdbgon.h"
 
 extern CNetworkStringTableContainer *networkStringTableContainerServer;

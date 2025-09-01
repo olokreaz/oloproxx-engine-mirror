@@ -172,7 +172,8 @@ public:
 	CRefPtr( const CRefPtr< T > &from ) : BaseClass( from ) {}
 	~CRefPtr( )
 	{
-		if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release( );
+		if ( BaseClass::m_pObject )
+			BaseClass::m_pObject->Release( );
 	}
 
 	void operator=( const CRefPtr< T > &from ) { BaseClass::operator=( from ); }
@@ -185,21 +186,24 @@ public:
 
 	void SafeRelease( )
 	{
-		if ( BaseClass::m_pObject ) BaseClass::m_pObject->Release( );
+		if ( BaseClass::m_pObject )
+			BaseClass::m_pObject->Release( );
 		BaseClass::m_pObject = 0;
 	}
 
 	void AssignAddRef( T *pFrom )
 	{
 		SafeRelease( );
-		if ( pFrom ) pFrom->AddRef( );
+		if ( pFrom )
+			pFrom->AddRef( );
 		BaseClass::m_pObject = pFrom;
 	}
 
 	void AddRefAssignTo( T *&pTo )
 	{
 		::SafeRelease( pTo );
-		if ( BaseClass::m_pObject ) BaseClass::m_pObject->AddRef( );
+		if ( BaseClass::m_pObject )
+			BaseClass::m_pObject->AddRef( );
 		pTo = BaseClass::m_pObject;
 	}
 };

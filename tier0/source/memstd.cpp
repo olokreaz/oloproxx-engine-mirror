@@ -488,7 +488,7 @@ bool CheckWindowsAllocSettings( const char* upperCommandLine )
 	// better than trying to patch it up and continue, both from a security and
 	// a bug-finding point of view. Do this always on Windows since the heap is
 	// used by video drivers and other in-proc components.
-	//HeapSetInformation( NULL, HeapEnableTerminationOnCorruption, NULL, 0 );
+	// HeapSetInformation( NULL, HeapEnableTerminationOnCorruption, NULL, 0 );
 	// The HeapEnableTerminationOnCorruption requires a recent platform SDK,
 	// so fake it up.
 #if defined(PLATFORM_WINDOWS_PC)

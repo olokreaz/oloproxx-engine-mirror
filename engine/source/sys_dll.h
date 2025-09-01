@@ -89,19 +89,7 @@ bool Sys_MessageBox( const char *title, const char *info, bool bShowOkAndCancel 
 bool ServerDLL_Load( bool bIsServerOnly );
 void ServerDLL_Unload( );
 
-typedef uint32 AppId_t;
-
-// steam.inf information.
-struct SteamInfVersionInfo_t
-{
-	int32 ClientVersion;		// PatchVersion
-	int32 ServerVersion;		// ServerVersion
-	char  szVersionString[ 32 ];	// PatchVersion string
-	char  szProductString[ 32 ];	// ProductName string
-
-	AppId_t AppID;			// Steam AppID. Read from steam.inf(AppID) or gameinfo.txt(SteamAppId)
-	AppId_t ServerAppID;		// ServerAppID. Used for dedicated server crash reporting.
-};
+struct SteamInfVersionInfo_t;
 const SteamInfVersionInfo_t &GetSteamInfIDVersionInfo( );
 
 extern CreateInterfaceFn g_ServerFactory;

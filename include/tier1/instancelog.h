@@ -53,8 +53,18 @@ template<class Tuple, std::size_t N>
 struct TuplePrinter {
 	static void print( std::stringstream& os, const Tuple& t )
 	{
-		TuplePrinter<Tuple, N - 1>::print( os, t );
-		os << ", " << std::get<N - 1>( t );
+		// auto printer = [&os]<class... Ts>(const Ts&... args) {
+		// 	for (auto& arg : args)
+		// 	{
+		// 		os << arg << ", ";
+		// 	}
+		// };
+
+		const auto& [...targs] = t;
+		os << ", " << targs << ...;
+
+		// TuplePrinter<Tuple, N - 1>::print( os, t );
+		// os << ", " << std::get<N - 1>( t );
 	}
 };
 

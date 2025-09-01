@@ -39,6 +39,7 @@
 #include "sys_dll.h"
 // #include "master.h"
 #include "networkstringtable.h"
+#include "steaminfo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"

@@ -99,9 +99,11 @@
 #include "client.h"
 #include <toolframework/itoolframework.h>
 #include "sv_main.h"
+#include "snd_audio_source.h"
+
+#include "steaminfo.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "snd_audio_source.h"
 #include "tier0/memdbgon.h"
 
 

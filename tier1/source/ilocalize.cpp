@@ -5,6 +5,9 @@
 #elif defined( POSIX )
 	#include <iconv.h>
 #endif
+namespace std{
+	using byte = ::byte;
+}
 
 #include <simdutf.h>
 
