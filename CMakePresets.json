@@ -6,7 +6,7 @@
 			"name": "debug",
 			"description": "Configuration with debug options",
 			"generator": "Ninja",
-			"binaryDir": "${sourceDir}/build/P-debug",
+			"binaryDir": "${sourceDir}/../build/P-debug",
 			"cacheVariables": {
 				"CMAKE_BUILD_TYPE": "Debug",
 
@@ -23,7 +23,7 @@
 				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
 				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
 
-				"CMAKE_INSTALL_PREFIX": "${sourceDir}/install/Debug",
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/Debug",
 
 				"LLVM_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/llvm",
 				"Clang_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/clang"
@@ -42,7 +42,7 @@
 			"name": "release",
 			"description": "Configuration with Release options",
 			"generator": "Ninja",
-			"binaryDir": "${sourceDir}/build/P-release",
+			"binaryDir": "${sourceDir}/../build/P-release",
 			"cacheVariables": {
 				"CMAKE_BUILD_TYPE": "Release",
 				"CMAKE_TOOLCHAIN_FILE": "W:/dev/vcpkg_dev/vpckg_clion/scripts/buildsystems/vcpkg.cmake",
@@ -54,7 +54,7 @@
 				"CMAKE_CXX_COMPILER": "W:/dev/compiles/llvm/21/bin/clang++.exe",
 				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
 				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
-				"CMAKE_INSTALL_PREFIX": "${sourceDir}/install/Release",
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/Release",
 				"ENGINE_SRC_DIR": "oloproxx-engine",
 				"LLVM_DIR": "W:/dev/compiles/llvm/21/lib/cmake/llvm",
 				"Clang_DIR": "W:/dev/compiles/llvm/21/lib/cmake/clang"

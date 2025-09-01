@@ -1,0 +1,102 @@
+{
+  "name" : "oloproxx-engine",
+  "dependencies" : [ {
+    "name" : "steam-audio",
+    "version>=" : "4.5.3#1"
+  }, {
+    "name" : "bzip2",
+    "version>=" : "1.0.8#6"
+  }, {
+    "name" : "bzip3",
+    "version>=" : "1.5.3"
+  }, {
+    "name" : "libzip",
+    "version>=" : "1.11.4"
+  }, {
+    "name" : "minizip",
+    "version>=" : "1.3.1#1"
+  }, {
+    "name" : "fmt",
+    "version>=" : "11.2.0"
+  }, {
+    "name" : "assimp",
+    "version>=" : "6.0.2#1"
+  }, {
+    "name" : "gamenetworkingsockets",
+    "version>=" : "1.4.1#1"
+  }, {
+    "name" : "constexpr",
+    "version>=" : "1.0#3"
+  }, {
+    "name" : "7zip",
+    "version>=" : "24.09#1"
+  }, {
+    "name" : "fastio",
+    "version>=" : "2024-12-05"
+  }, {
+    "name" : "tracy",
+    "version>=" : "0.11.1#2",
+    "features" : [ "fibers", "on-demand", "verbose", "crash-handler", "gui-tools", "cli-tools" ]
+  }, {
+    "name" : "simdutf",
+    "version>=" : "7.3.6"
+  }, {
+    "name" : "glm",
+    "version>=" : "1.0.1#3"
+  }, {
+    "name" : "volk",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan",
+    "version>=" : "2023-12-17"
+  }, {
+    "name" : "vulkan-extensionlayer",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan-headers",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan-loader",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan-memory-allocator",
+    "version>=" : "3.3.0"
+  }, {
+    "name" : "vulkan-memory-allocator-hpp",
+    "version>=" : "3.1.0#1"
+  }, {
+    "name" : "vulkan-tools",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan-utility-libraries",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "vulkan-validationlayers",
+    "version>=" : "1.4.309.0"
+  }, {
+    "name" : "curl",
+    "version>=" : "8.15.0#1"
+  }, {
+    "name" : "cryptopp",
+    "version>=" : "8.9.0#1"
+  }, {
+    "name" : "tinyobjloader",
+    "version>=" : "2.0.0rc13"
+  }, {
+    "name" : "tinytiff",
+    "version>=" : "4.0.1.0"
+  }, {
+    "name" : "tinygltf",
+    "version>=" : "2.9.6"
+  }, {
+    "name" : "glslang",
+    "version>=" : "15.1.0"
+  }, {
+    "name" : "ctre",
+    "version>=" : "3.10.0"
+  }, {
+    "name" : "rebind",
+    "version>=" : "5.2.2"
+  } ],
+  "version" : "1.0.0"
+}
