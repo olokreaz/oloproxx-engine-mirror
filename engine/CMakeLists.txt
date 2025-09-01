@@ -200,7 +200,7 @@ create_target( TARGET_NAME engine
                PRIVATE cryptopp::cryptopp
                PRIVATE CURL::libcurl ZLIB::ZLIB BZip2::BZip2 Vulkan::Vulkan
                PUBLIC engine_config
-               DEPENDS vulkanshader materialsystem unicode client server
+               DEPENDS vulkanshader materialsystem unicode client server compiler
                )
 
 get_target_property(_copts engine COMPILE_OPTIONS)

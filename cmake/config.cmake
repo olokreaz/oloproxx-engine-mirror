@@ -73,7 +73,7 @@ if ( NOT OX_CONFIGURED )
 	
 	set( VCPKG_ROOT $ENV{VCPKG_ROOT} )
 	
-	include( oloproxx-engine/cmake/common.cmake )
+	include( cmake/common.cmake )
 	
 	### create_target( TARGET_NAME TYPE SOURCE[] INCLUDE_DIRS[] DEPENDS[] )
 	# language: cmake
@@ -91,6 +91,7 @@ if ( NOT OX_CONFIGURED )
 		     )
 		set( multi_value_args
 		     SOURCE
+		     MODULES
 		     INCLUDE_DIRS
 		     INCLUDE_PRIVATE
 		     INCLUDE_INTERFACE
@@ -99,6 +100,9 @@ if ( NOT OX_CONFIGURED )
 		     DEFINES
 		     VERSION # MAJOR MINOR PATCH
 		     LIBS
+		     LINK
+		     LINK_DIRS
+		     UNLINK_DEFAULT
 		     DEPENDS
 		     )
 		cmake_parse_arguments( ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN} )
@@ -178,9 +182,39 @@ if ( NOT OX_CONFIGURED )
 			target_link_libraries( ${__target} PRIVATE ${ARG_LIBS} )
 		endif ()
 		
+		if ( ARG_LINK )
+			target_link_libraries( ${__target} PRIVATE ${ARG_LINK} )
+		endif ()
+		
+		if ( ARG_LINK_DIRS )
+			target_link_directories( ${__target} PRIVATE ${ARG_LINK_DIRD} )
+		endif ()
+		
+		if ( ARG_UNLINK_DEFAULT )
+			foreach ( __lib IN LISTS ARG_UNLINK_DEFAULT )
+				target_link_options( ${__target} PRIVATE -Wl,/NODEFAULTLIB:${__lib} )
+				message( STATUS "TARGET: ${__target} unlkead default: ${__lib}" )
+			endforeach ()
+		endif (  )
+		
 		if ( ARG_DEPENDS )
 			add_dependencies( ${__target} ${ARG_DEPENDS} )
 		endif ()
+		
+		if (ARG_MODULES)
+			target_sources( ${__target} PUBLIC
+			                FILE_SET cxx_modules TYPE CXX_MODULES
+			                FILES ${ARG_MODULES} )
+			# Для каждого файла из ARG_MODULES создаём пер-исходниковый макрос {NAME}_USE_MODULE,
+			# где NAME = имя файла (с расширением), все '.' и '-' заменены на '_' и в UPPERCASE.
+			foreach(_mod IN LISTS ARG_MODULES)
+				get_filename_component(_fname "${_mod}" NAME)
+				string(REGEX REPLACE "[.-]" "_" _san "${_fname}")
+				string(TOUPPER "${_san}" _san_upper)
+				set_property(SOURCE "${_mod}" APPEND PROPERTY COMPILE_DEFINITIONS "${_san_upper}_USE_MODULE")
+			endforeach()
+		endif (  )
+		
 		
 		if ( ARG_VERSION )
 			
@@ -241,11 +275,9 @@ if ( NOT OX_CONFIGURED )
 		endif ()
 		
 		target_compile_definitions( ${__target} PRIVATE
-		                            "WAF_CFLAGS=\"${CMAKE_C_FLAGS}\""
-		                            "WAF_LDFLAGS=\"${CMAKE_CXX_FLAGS}\""
-		                            )
-		
-		target_compile_definitions( ${__target} PRIVATE
+		                            # GLOBAL
+		                            # UNICODE
+		                            # _UNICODE
 		                            # STD
 		                            NOMINMAX
 		                            _HAS_STD_BYTE=0
@@ -277,11 +309,11 @@ if ( NOT OX_CONFIGURED )
 		
 		# MSVC runtime: применяем только если MSVC (на всякий случай)
 		
-		if ( ARG_RUNTIME_TYPE STREQUAL "static" OR NOT DEFINED ARG_RUNTIME_TYPE )
+		if ( ARG_RUNTIME_TYPE STREQUAL "static"  )
 			set_target_properties( ${__target} PROPERTIES # static
 			                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>
 			                       )
-		elseif ( ARG_RUNTIME_TYPE STREQUAL "shared" )
+		elseif ( ARG_RUNTIME_TYPE STREQUAL "shared" OR NOT DEFINED ARG_RUNTIME_TYPE )
 			set_target_properties( ${__target} PROPERTIES # shared
 			                       MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>DLL
 			                       )
@@ -289,7 +321,7 @@ if ( NOT OX_CONFIGURED )
 			message( FATAL_ERROR "create_target: Unsupported RUNTIME_TYPE='${ARG_RUNTIME_TYPE}'. Allowed: static/shared. Default: static." )
 		endif ()
 		
-		set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin" )
+		set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/oloproxx-libs/all/bin" )
 		add_custom_command(
 			TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
 			POST_BUILD
@@ -315,7 +347,7 @@ if ( NOT OX_CONFIGURED )
 				${CMAKE_CURRENT_BINARY_DIR}
 				${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
 				${CMAKE_INSTALL_PREFIX}/bin
-				${CMAKE_SOURCE_DIR}/${ENGINE_SRC_DIR}/oloproxx-libs/all/bin
+				${CMAKE_SOURCE_DIR}/oloproxx-libs/all/bin
 				$<$<CONFIG:Debug>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin>
 				$<$<NOT:$<CONFIG:Debug>>:${_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin>
 				PRE_EXCLUDE_REGEXES "api-ms-" "ext-ms-"
@@ -409,9 +441,9 @@ if ( NOT OX_CONFIGURED )
 					continue()
 				endif ()
 				# нормализуем (upper + заменяем '-' -> '_')
-				string( TOUPPER "${_s}" _s_upper )
-				string( REPLACE "-" "_" _s_upper "${_s_upper}" )
-				target_compile_definitions( ${target_name} INTERFACE "CFG_${_s_upper}" )
+#				string( TOUPPER "${_s}" _s_upper )
+				string( REPLACE "-" "_" _s "${_s}" )
+				target_compile_definitions( ${target_name} INTERFACE "CFG_${_s}" )
 			endforeach ()
 		endif ()
 		
@@ -503,7 +535,11 @@ if ( NOT OX_CONFIGURED )
 		endforeach ()
 	endfunction ()
 	
-	add_subdirectory( ${ENGINE_SRC_DIR}
-	                  engine
-	                  )
+	
+	get_filename_component( GAME_DIR_NAME ${CMAKE_SOURCE_DIR}/.. NAME )
+	get_filename_component( GAME_SOURCE_DIR ${CMAKE_SOURCE_DIR}/.. ABSOLUTE )
+	get_filename_component( GAME_BINARY_DIR ${CMAKE_BINARY_DIR}/${GAME_DIR_NAME} ABSOLUTE )
+	
+	add_subdirectory( ${GAME_SOURCE_DIR} ${GAME_BINARY_DIR} )
+	
 endif ()

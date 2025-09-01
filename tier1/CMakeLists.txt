@@ -63,7 +63,7 @@ create_target( TARGET_NAME tier1
                SOURCE ${SOURCE} ${BASE_DIR}/utils/lzma/C/LzmaDec.c
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/tier1 ${PUBLIC_DIR}/tier0
-               LIBS tier0 RPCRT4 simdutf::simdutf
+               LIBS tier0 RPCRT4 simdutf::simdutf tier0_memoverride
                DEFINES PUBLIC UTLMEMORY_TRACK
                )
 

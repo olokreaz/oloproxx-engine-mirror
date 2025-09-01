@@ -1,5 +1,5 @@
 cmake_minimum_required( VERSION 3.22 )
-project( vstdlib )
+project( vstdlib CXX ASM )
 
 
 if ( NOT DEFINED VSTDLIB_LIB_TYPE )
@@ -37,7 +37,6 @@ create_target( TARGET_NAME vstdlib
                INSTALL_DIR bin
                INCLUDE_PUBLIC ${PUBLIC_DIR}
                INCLUDE_PRIVATE ${PUBLIC_DIR}/vstdlib ${PUBLIC_DIR}/tier0 ${PUBLIC_DIR}/tier1
-               INCLUDE
                DEFINES
                LIBS PRIVATE tier0 tier1
                )
@@ -49,3 +48,5 @@ set_source_files_properties(
 	COMPILE_FLAGS ""
 	COMPILE_DEFINITIONS ""
 	)
+
+target_link_options( vstdlib PRIVATE -Wl,/force:multiple )

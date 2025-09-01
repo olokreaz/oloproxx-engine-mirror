@@ -1,11 +1,10 @@
 cmake_minimum_required( VERSION 3.22 )
 project( oloproxx-engine )
 
+include( cmake/config.cmake )
+
 set( CMAKE_CXX_STANDARD 26 )
 set( CMAKE_C_STANDARD 23 )
-
-set( CMAKE_CXX_STANDARD 26 PARENT_SCOPE )
-set( CMAKE_C_STANDARD 23 PARENT_SCOPE )
 
 add_subdirectory( oloproxx-libs/all )
 
@@ -45,6 +44,6 @@ add_subdirectory( launcher_main )
 
 install_file(
 	INSTALL_DIR game
-	DIRECTORY ${CMAKE_SOURCE_DIR}/data/game
-	FILES     ${CMAKE_SOURCE_DIR}/steam.inf ${CMAKE_SOURCE_DIR}/gameinfo.txt
+	DIRECTORY ${GAME_SOURCE_DIR}/data/game
+	FILES     ${GAME_SOURCE_DIR}/steam.inf ${GAME_SOURCE_DIR}/gameinfo.txt
 	)

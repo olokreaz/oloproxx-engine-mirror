@@ -1,0 +1,99 @@
+{
+	"version": 10,
+	"configurePresets": [
+		{
+			"displayName": "Configuratio – Debug",
+			"name": "debug",
+			"description": "Configuration with debug options",
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/P-debug",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug",
+
+				"CMAKE_TOOLCHAIN_FILE": "W:/dev/vcpkg_dev/vpckg_clion/scripts/buildsystems/vcpkg.cmake",
+
+				"CMAKE_C_COMPILER_TARGET": "x86_64-pc-windows-msvc",
+				"CMAKE_CXX_COMPILER_TARGET": "x86_64-pc-windows-msvc",
+
+				"CMAKE_LINKER": "W:/dev/compiles/llvm/21/bin/lld-link.exe",
+				"CMAKE_ASM_COMPILER": "W:/dev/compiles/llvm/21/bin/clang.exe",
+				"CMAKE_C_COMPILER": "W:/dev/compiles/llvm/21/bin/clang.exe",
+				"CMAKE_CXX_COMPILER": "W:/dev/compiles/llvm/21/bin/clang++.exe",
+
+				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
+				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
+
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/install/Debug",
+
+				"LLVM_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/llvm",
+				"Clang_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/clang"
+			},
+			"environment": {
+			},
+			"vendor": {
+				"jetbrains.com/clion": {
+					"toolchain": "Clang"
+				}
+			},
+			"hidden": false
+		},
+		{
+			"displayName": "Configuratio – Release",
+			"name": "release",
+			"description": "Configuration with Release options",
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/P-release",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release",
+				"CMAKE_TOOLCHAIN_FILE": "W:/dev/vcpkg_dev/vpckg_clion/scripts/buildsystems/vcpkg.cmake",
+				"CMAKE_C_COMPILER_TARGET": "x86_64-pc-windows-msvc",
+				"CMAKE_CXX_COMPILER_TARGET": "x86_64-pc-windows-msvc",
+				"CMAKE_LINKER": "W:/dev/compiles/llvm/21/bin/lld-link.exe",
+				"CMAKE_ASM_COMPILER": "W:/dev/compiles/llvm/21/bin/clang.exe",
+				"CMAKE_C_COMPILER": "W:/dev/compiles/llvm/21/bin/clang.exe",
+				"CMAKE_CXX_COMPILER": "W:/dev/compiles/llvm/21/bin/clang++.exe",
+				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
+				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/install/Release",
+				"ENGINE_SRC_DIR": "oloproxx-engine",
+				"LLVM_DIR": "W:/dev/compiles/llvm/21/lib/cmake/llvm",
+				"Clang_DIR": "W:/dev/compiles/llvm/21/lib/cmake/clang"
+			},
+			"environment": {
+			},
+			"vendor": {
+				"jetbrains.com/clion": {
+					"toolchain": "Clang"
+				}
+			},
+			"hidden": false
+		}
+	],
+	"buildPresets": [
+		{
+			"displayName": "Build Debug",
+			"name": "build-debug",
+			"configurePreset": "debug",
+			"jobs": 4,
+			"vendor": {
+				"jetbrains.com/clion": {
+					"toolchain": "Clang"
+				}
+			}
+		},
+		{
+			"displayName": "Build Release",
+			"name": "build-release",
+			"configurePreset": "release",
+			"jobs": 4,
+			"vendor": {
+				"jetbrains.com/clion": {
+					"toolchain": "Clang"
+				}
+			}
+		}
+	],
+	"cmakeMinimumRequired": {
+		"major": 4
+	}
+}
