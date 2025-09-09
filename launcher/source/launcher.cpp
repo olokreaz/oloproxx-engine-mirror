@@ -58,6 +58,7 @@
 
 
 // memdbgon must be the last include file in a .cpp file!!!
+#include "scirpt/scriptmgr.h"
 #include "tier0/memdbgon.h"
 
 static IEngineAPI* g_pEngineAPI;
@@ -75,11 +76,11 @@ class CLeakDump
 public:
 	CLeakDump( ) {}
 	~CLeakDump( ) { MemAlloc_DumpStats( ); }
-
 } g_LeakDump;
 
 class COloproxxAppSystemGroup : public CSteamAppSystemGroup
 {
+	typedef CSteamAppSystemGroup BaseClass;
 public:
 	// Methods of IApplication
 	virtual bool Create( );
@@ -437,6 +438,7 @@ bool COloproxxAppSystemGroup::Create( )
 		    { "engine" DLL_EXT_STRING,	       CVAR_QUERY_INTERFACE_VERSION	    },
 		    { "inputsystem" DLL_EXT_STRING,    INPUTSYSTEM_INTERFACE_VERSION	  },
 		     { "materialsystem" DLL_EXT_STRING, MATERIAL_SYSTEM_INTERFACE_VERSION },
+		     { "scripts" DLL_EXT_STRING,  SCRIPTMGR_INTERFACE_VERSION },
 		    { "engine" DLL_EXT_STRING,	       VENGINE_LAUNCHER_API_VERSION	    },
 		     { "",				   ""				      }
 	};

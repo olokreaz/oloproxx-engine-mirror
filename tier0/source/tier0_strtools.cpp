@@ -5,7 +5,7 @@
 
 #define TOLOWERC( x )  (( ( x >= 'A' ) && ( x <= 'Z' ) )?( x + 32 ) : x )
 extern "C"
-int	V_tier0_stricmp(const char *s1, const char *s2 )
+int V_tier0_stricmp(const char *s1, const char *s2 )
 {
 	uint8 const *pS1 = ( uint8 const * ) s1;
 	uint8 const *pS2 = ( uint8 const * ) s2;

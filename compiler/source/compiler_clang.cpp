@@ -46,10 +46,6 @@ namespace std
 // NOTE: This must be the last file included!
 #include "tier0/memdbgon.h"
 
-
-EXPORT
-
-
 void __init_llvm_printer( )
 {
 	llvm::InitializeNativeTarget( );

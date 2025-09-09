@@ -6,36 +6,18 @@
 #define COMPILER_H
 
 #include "appframework/IAppSystem.h"
-#include "filesystem.h"
-#include "tier1/interface.h"
 
-#include "tier1/utlbuffer.h"
-#include "appframework/IAppSystem.h"
+#include "scirpt/scriptinterface.h"
 
 class KeyValues;
 
 #define __UNLOCK_GUARD
 #define USE_NAMESPACE_TIER1
-#include "smartptr.h"
+#include "tier1/smartptr.h"
 
-#define COMPILER_INTERFACE_VERSION "ScriptMgr001"
+#define SCRIPTMGR_INTERFACE_VERSION "ScriptMgr001"
 
-struct ScriptInterfaceDesc_t
-{
-	const char* name;
-	const char* decl;
-};
-
-#define DECLARE_SCRIPT_INTERFACE(NAME, DECL) \
-static const ScriptInterfaceDesc_t NAME##_desc = { #NAME, "struct " #DECL }; \
-struct DECL
-
-DECLARE_SCRIPT_INTERFACE(ChatFilter,
-ChatFilter {
-    virtual bool Filter(const char* msg) = 0;
-});
-
-namespace scripts
+namespace tier3::scripts
 {
 
 	enum class EKind
@@ -70,25 +52,30 @@ namespace scripts
 		//=============================================================================//
 		// LoadScript – Load script code, either from a file or from memory
 		// {
-		//   "$code"                 "bool filter(const char* msg, CSteamID usrID) {...}\m void main(void count, void**) { extern void
-		//   c_api_observer_reg(void*, const char*); c_api_observer_reg(&filter, "chat_entry"); }"
+		//   "$code"                 "bool filter(const char* msg, CSteamID usrID) {...}\m void init() { extern void c_api_observer_reg(void*, const char*); c_api_observer_reg(&filter, "chat_entry"); }"
+		//   "$name"                 "filter"
+		//    or
 		//   "$path"                 "filter.c"
-		//   "$type"                 "observer"
-		//   "$group"                "chat"
 		// }
 		//=============================================================================//
 		virtual ScriptHandle_t LoadScript(KeyValues* opts) = 0;
+		virtual void UnloadScript(ScriptHandle_t handle) = 0;
+		virtual ScriptHandle_t FindScript(const char* scriptname) = 0;
+
 		virtual void* Lookup(ScriptHandle_t module, const char* symbolName) = 0;
 
 		//=============================================================================//
 		// RegistrateInterfaceScript - подгрузка динамического интерфейса для скрипат
-		//
 		// ScriptMgr_DeclareScriptInterface( NAME, {decl} )
-		//
-		//
 		//
 		//=============================================================================//
 		virtual void RegistrateInterfaceScript(const char* name, const char* decl) = 0;
+		virtual void FindInterface(const char* name) = 0;
+
+		//=============================================================================//
+		// Include options
+		//=============================================================================//
+		virtual void AddVirtualHeader(const char* path, const char* code) = 0;
 
 	};
 

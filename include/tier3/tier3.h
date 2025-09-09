@@ -14,6 +14,26 @@
 #include "tier2/tier2.h"
 
 //-----------------------------------------------------------------------------
+// Forward declarations
+//-----------------------------------------------------------------------------
+namespace tier3::scripts
+{
+	class IScriptMgr;
+}
+
+//-----------------------------------------------------------------------------
+// These tier2 libraries must be set by any users of this library.
+// They can be set by calling ConnectTier2Libraries or InitDefaultFileSystem.
+// It is hoped that setting this, and using this library will be the common mechanism for
+// allowing link libraries to access tier2 library interfaces
+//-----------------------------------------------------------------------------
+namespace tier3::scripts
+{
+	extern IScriptMgr* mgr;
+}
+extern tier3::scripts::IScriptMgr* g_pScriptMgr;
+
+//-----------------------------------------------------------------------------
 // Call this to connect to/disconnect from all tier 3 libraries.
 // It's up to the caller to check the globals it cares about to see if ones are missing
 //-----------------------------------------------------------------------------

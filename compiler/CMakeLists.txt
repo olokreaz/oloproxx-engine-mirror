@@ -1,5 +1,5 @@
 cmake_minimum_required( VERSION 3.22 )
-project( compiler )
+project( scripts )
 
 find_package( LLVM CONFIG REQUIRED )
 find_package( Clang CONFIG REQUIRED )
@@ -126,9 +126,9 @@ set( clang_lib
      clangTransformer
      )
 
-create_target( TARGET_NAME compiler
+create_target( TARGET_NAME scripts
                TARGET_TYPE dll
-               NAME compiler
+               NAME scripts
                VERSION 1 0 0
                SOURCE ${SOURCE}
                INSTALL_DIR bin
@@ -140,13 +140,14 @@ create_target( TARGET_NAME compiler
                         ${PUBLIC_DIR}/tier0
                         ${PUBLIC_DIR}/tier1
                         ${PUBLIC_DIR}/tier2
+                        ${PUBLIC_DIR}/tier3
                DEFINES ${LLVM_DEFINITIONS}
                LIBS
-               PRIVATE tier0 tier1 tier2 appframework
+               PRIVATE tier0 tier1 tier2 tier3 appframework
                PRIVATE ${llvm_lib} ${llvm_x64_lib} ${clang_lib}
                )
 
-target_include_directories( compiler PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
-target_compile_definitions( compiler PRIVATE ${LLVM_DEFINITIONS} )
+target_include_directories( scripts PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
+target_compile_definitions( scripts PRIVATE ${LLVM_DEFINITIONS} )
 
-target_link_directories( compiler PRIVATE "${LLVM_CMAKE_DIR}/lib" )
+target_link_directories( scripts PRIVATE "${LLVM_CMAKE_DIR}/lib" )

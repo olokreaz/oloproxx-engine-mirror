@@ -49,4 +49,5 @@ set_source_files_properties(
 	COMPILE_DEFINITIONS ""
 	)
 
-target_link_options( vstdlib PRIVATE -Wl,/force:multiple )
+target_link_options( vstdlib PRIVATE -Wl,--allow-duplicate-symbols )
+#target_link_options( vstdlib PRIVATE -Wl,/force:multiple )

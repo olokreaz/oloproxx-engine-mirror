@@ -98,8 +98,8 @@ public:
 		KeyValues *operator->()	{ return m_pKeyValues; }
 		operator KeyValues *()	{ return m_pKeyValues; }
 	private:
-		AutoDelete( AutoDelete const &x ); // forbid
-		AutoDelete & operator= ( AutoDelete const &x ); // forbid
+		AutoDelete( AutoDelete const &x ) = delete("forbid"); // forbid
+		AutoDelete & operator= ( AutoDelete const &x ) = delete("forbid"); // forbid
 		KeyValues *m_pKeyValues;
 	};
 

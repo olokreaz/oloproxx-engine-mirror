@@ -196,7 +196,7 @@ function ( create_target )
 	
 	if ( ARG_MODULES )
 		target_sources( ${__target} PUBLIC
-		                FILE_SET cxx_modules TYPE CXX_MODULES
+		                FILE_SET TYPE CXX_MODULES
 		                FILES ${ARG_MODULES} )
 		# Для каждого файла из ARG_MODULES создаём пер-исходниковый макрос {NAME}_USE_MODULE,
 		# где NAME = имя файла (с расширением), все '.' и '-' заменены на '_' и в UPPERCASE.
@@ -204,7 +204,7 @@ function ( create_target )
 			get_filename_component( _fname "${_mod}" NAME )
 			string( REGEX REPLACE "[.-]" "_" _san "${_fname}" )
 			string( TOUPPER "${_san}" _san_upper )
-			set_property( SOURCE "${_mod}" APPEND PROPERTY COMPILE_DEFINITIONS "${_san_upper}_USE_MODULE" )
+			set_property( SOURCE "${_mod}" APPEND PROPERTY COMPILE_DEFINITIONS "${_san_upper}_IS_MODULE" )
 		endforeach ()
 	endif ()
 	
@@ -345,8 +345,8 @@ function ( create_target )
 			DESTINATION ${ARG_INSTALL_DIR}
 			RUNTIME
 			DESTINATION ${ARG_INSTALL_DIR}
-			LIBRARY
-			DESTINATION ${ARG_INSTALL_DIR}
+			# LIBRARY
+			# DESTINATION ${ARG_INSTALL_DIR}
 			# ARCHIVE DESTINATION ${ARG_INSTALL_DIR}
 			)
 		
