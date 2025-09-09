@@ -137,6 +137,14 @@ void* CScriptMgr::QueryInterface( const char* pInterfaceName )
 	return NULL;
 }
 
+static clang::CompilerInvocation g_CInvocation; 
+
+static CLockPtr<clang::CompilerInstance> s_GenerateCompilerInstance()
+{
+	auto* CI = new clang::CompilerInstance();
+	CI->getInvocation(  ) = g_CInvocation;
+}
+
 InitReturnVal_t CScriptMgr::Init( )
 {
 	SCRIPTMGR_LOCK( );
@@ -145,8 +153,47 @@ InitReturnVal_t CScriptMgr::Init( )
 	llvm::InitializeNativeTargetAsmPrinter( );
 
 	std::string err;
-	if (!llvm::sys::DynamicLibrary::LoadLibraryPermanently( nullptr, &err ))
+	if (llvm::sys::DynamicLibrary::LoadLibraryPermanently( nullptr, &err ))
 		Warning("bad call sys::DynamicLibrary::LoadLibraryPermanently: %s\n", err.c_str());
+
+	auto& CI = g_CInvocation;
+	{ // TargetOpts
+		auto& TO = CI.getTargetOpts();
+		TO.Triple = llvm::sys::getDefaultTargetTriple();
+		TO.CPU = std::string(llvm::sys::getHostCPUName());
+
+		TO.Features.clear();
+
+		if ( llvm::StringMap< bool > hostFeatures = llvm::sys::getHostCPUFeatures( ); !hostFeatures.empty( ) )
+			for ( const auto& f : hostFeatures )
+				TO.Features.emplace_back( ( f.getValue( ) ? "+" : "-" ) + std::string( f.getKey( ) ) );
+	}
+
+	{
+		auto& LangOpts = CI.getLangOpts();
+		LangOpts.CPlusPlus = true;
+		LangOpts.CPlusPlus26 = true;
+		LangOpts.CXXABI = clang::TargetCXXABI::Microsoft;
+		LangOpts.CXXExceptions = false;
+		clang::FrontendOptions& FE = CI.getFrontendOpts();
+		FE.ProgramAction = clang::frontend::EmitLLVMOnly;
+	}
+
+	{
+		auto& CG = CI.getCodeGenOpts();
+		CG.CodeModel = "large";
+		CG.setDebugInfo( llvm::codegenoptions::NoDebugInfo );
+		CG.DataSections = true;
+		CG.FunctionSections = true;
+	}
+
+	{
+
+	}
+
+
+
+
 
 	return INIT_OK;
 }
