@@ -65,11 +65,13 @@ struct ExecuteModule_t
 
 struct ModuleScript_t
 {
-	CUtlString		       m_Name;
-	CUtlString		       m_Type;
-	CUtlString		       m_Group;
-	CLockPtr< llvm::MemoryBuffer > m_Code;
-	ExecuteModule_t		       m_Execute;
+	CUtlString m_Name;
+	CUtlString m_Type;
+	CUtlString m_Group;
+	std::unique_ptr< llvm::MemoryBuffer> m_Code;
+	ExecuteModule_t m_Execute;
+
+	std::unique_ptr<clang::CompilerInstance> m_CI;
 };
 
 static clang::CompilerInvocation gs_CInv;
@@ -139,15 +141,110 @@ void* CScriptMgr::QueryInterface( const char* pInterfaceName )
 
 static clang::CompilerInvocation g_CInvocation; 
 
-static CLockPtr<clang::CompilerInstance> s_GenerateCompilerInstance()
+class EngineFile : public llvm::vfs::File
+{
+public:
+	EngineFile( const char* path ) : path{ path } {}
+	llvm::ErrorOr< llvm::vfs::Status > status( ) override
+	{
+		const char* pszName = V_GetFileName( path );
+
+		if ( !g_pFullFileSystem->FileExists( path, "SCIRPTS" ) )
+			return make_error_code( llvm::errc::no_such_file_or_directory );
+
+		return llvm::vfs::Status( pszName, { 0, 0 }, llvm::sys::toTimePoint( 0 ), 0, 0, g_pFullFileSystem->Size( path, "SCRIPTS" ),
+					  g_pFullFileSystem->IsDirectory( path, "SCRIPTS" ) ? llvm::sys::fs::file_type::directory_file
+											    : llvm::sys::fs::file_type::regular_file,
+					  llvm::sys::fs::perms::all_read );
+	}
+	llvm::ErrorOr< std::unique_ptr< llvm::MemoryBuffer > > getBuffer( const llvm::Twine& Name, int64_t FileSize, bool RequiresNullTerminator, bool IsVolatile ) override
+	{
+		if (!g_pFullFileSystem->FileExists( path, "SCRIPTS" ))
+			return llvm::make_error_code( llvm::errc::no_such_file_or_directory );
+		FileHandle_t fh = g_pFullFileSystem->Open( path, "r", "SCRIPTS" );
+		if (fh == FILESYSTEM_INVALID_HANDLE)
+			return make_error_code( llvm::errc::no_such_file_or_directory );
+		void* pdata = g_pFullFileSystem->AllocOptimalReadBuffer( fh );
+		auto mem = llvm::MemoryBuffer::getMemBufferCopy( (char*)pdata, Name );
+		g_pFullFileSystem->FreeOptimalReadBuffer( pdata );
+		g_pFullFileSystem->Close( fh );
+		return std::move(mem);
+	}
+	std::error_code close( ) override
+	{
+		return {};
+	}
+
+private:
+	const char* path;
+};
+
+class EngineFileSystem : public llvm::vfs::FileSystem
+{
+public:
+	EngineFileSystem( ) = default;
+	llvm::ErrorOr< llvm::vfs::Status > status( const llvm::Twine& Path ) override
+	{
+		const auto  str = Path.str( );
+		const char* pszName = V_GetFileName( str.c_str( ) );
+
+		if ( !g_pFullFileSystem->FileExists( str.c_str( ), "SCIRPTS" ) )
+			return make_error_code( llvm::errc::no_such_file_or_directory );
+
+		return llvm::vfs::Status(
+			pszName,
+			{ 0, 0 },
+			llvm::sys::toTimePoint( 0 ),
+			0, 0,
+			g_pFullFileSystem->Size( str.c_str( ), "SCRIPTS" ),
+			g_pFullFileSystem->IsDirectory( str.c_str( ), "SCRIPTS" )
+				? llvm::sys::fs::file_type::directory_file
+				: llvm::sys::fs::file_type::regular_file,
+			llvm::sys::fs::perms::all_read );
+	}
+	llvm::ErrorOr< std::unique_ptr< llvm::vfs::File > > openFileForRead( const llvm::Twine& Path ) override
+	{
+		const auto str = Path.str(  );
+		return std::make_unique<EngineFile>( str.c_str(  ) );
+	}
+	llvm::vfs::directory_iterator dir_begin( const llvm::Twine& Dir, std::error_code& EC ) override { return { }; }
+	std::error_code setCurrentWorkingDirectory( const llvm::Twine& Path ) override { return { }; }
+	llvm::ErrorOr< std::string > getCurrentWorkingDirectory( ) const override
+	{
+		char szPath[ MAX_FILEPATH ];
+		g_pFullFileSystem->GetCurrentDirectory( szPath, sizeof( szPath ) );
+		return szPath;
+	}
+};
+
+llvm::IntrusiveRefCntPtr<llvm::vfs::OverlayFileSystem> g_overlayFileSystem;
+
+static std::unique_ptr<clang::CompilerInstance> GetCompilerInstance()
 {
 	auto* CI = new clang::CompilerInstance();
 	CI->getInvocation(  ) = g_CInvocation;
+
+	CI->createFileManager( g_overlayFileSystem );
+	CI->createSourceManager( CI->getFileManager( ) );
+	CI->createPreprocessor(clang::TU_Complete);
+	CI->createASTContext(  );
+
+	if (CI->hasDiagnostics( ) && CI->getDiagnostics( ).hasUncompilableErrorOccurred( ))
+	{
+		Warning("uncompilable error occurred\n");
+		return std::unique_ptr<clang::CompilerInstance>(nullptr);
+	};
+
+	return std::unique_ptr<clang::CompilerInstance>(CI);
 }
 
 InitReturnVal_t CScriptMgr::Init( )
 {
 	SCRIPTMGR_LOCK( );
+
+	if ( const auto retVal = BaseClass::Init(); retVal != INIT_OK)
+		return retVal;
+
 	llvm::InitializeNativeTarget( );
 	llvm::InitializeNativeTargetAsmParser( );
 	llvm::InitializeNativeTargetAsmPrinter( );
@@ -157,16 +254,15 @@ InitReturnVal_t CScriptMgr::Init( )
 		Warning("bad call sys::DynamicLibrary::LoadLibraryPermanently: %s\n", err.c_str());
 
 	auto& CI = g_CInvocation;
-	{ // TargetOpts
+	{
 		auto& TO = CI.getTargetOpts();
 		TO.Triple = llvm::sys::getDefaultTargetTriple();
 		TO.CPU = std::string(llvm::sys::getHostCPUName());
-
+		TO.CodeModel = "default";
 		TO.Features.clear();
 
 		if ( llvm::StringMap< bool > hostFeatures = llvm::sys::getHostCPUFeatures( ); !hostFeatures.empty( ) )
-			for ( const auto& f : hostFeatures )
-				TO.Features.emplace_back( ( f.getValue( ) ? "+" : "-" ) + std::string( f.getKey( ) ) );
+			for ( const auto& f : hostFeatures ) TO.Features.emplace_back( ( f.getValue( ) ? "+" : "-" ) + std::string( f.getKey( ) ) );
 	}
 
 	{
@@ -174,35 +270,54 @@ InitReturnVal_t CScriptMgr::Init( )
 		LangOpts.CPlusPlus = true;
 		LangOpts.CPlusPlus26 = true;
 		LangOpts.CXXABI = clang::TargetCXXABI::Microsoft;
+		LangOpts.LangStd = clang::LangStandard::lang_gnucxx26;
 		LangOpts.CXXExceptions = false;
+		LangOpts.Bool = true;
+		LangOpts.WChar = true;
+		LangOpts.Char8 = true;
+		LangOpts.EncodeCXXClassTemplateSpec = true;
+
 		clang::FrontendOptions& FE = CI.getFrontendOpts();
 		FE.ProgramAction = clang::frontend::EmitLLVMOnly;
 	}
 
 	{
 		auto& CG = CI.getCodeGenOpts();
-		CG.CodeModel = "large";
+		CG.CodeModel = "default";
 		CG.setDebugInfo( llvm::codegenoptions::NoDebugInfo );
 		CG.DataSections = true;
 		CG.FunctionSections = true;
 	}
 
 	{
+		CI.getAnalyzerOpts( ).AnalyzeAll	 = true;
 
+		CI.getDiagnosticOpts( ).Pedantic	 = true;
+		CI.getDiagnosticOpts( ).PedanticErrors = true;
+		CI.getDiagnosticOpts( ).ErrorLimit = 999;
+
+		CI.getHeaderSearchOpts( ).AddPath( "include", clang::frontend::Angled, false, false );
 	}
 
-
-
-
+	g_overlayFileSystem = new llvm::vfs::OverlayFileSystem(new EngineFileSystem);
 
 	return INIT_OK;
 }
 
-void CScriptMgr::Shutdown( ) { SCRIPTMGR_LOCK( ); }
+void CScriptMgr::Shutdown( )
+{
+	SCRIPTMGR_LOCK( );
+
+	BaseClass::Shutdown();
+}
 
 bool CScriptMgr::Connect( CreateInterfaceFn factory )
 {
 	SCRIPTMGR_LOCK( );
+
+	if ( !BaseClass::Connect(factory))
+		return false;
+
 	ConnectTier1Libraries( &factory, 1 );
 	ConnectTier2Libraries( &factory, 1 );
 
@@ -213,6 +328,8 @@ void CScriptMgr::Disconnect( )
 {
 	DisconnectTier2Libraries( );
 	DisconnectTier1Libraries( );
+
+	BaseClass::Disconnect();
 }
 
 
@@ -242,7 +359,14 @@ tier3::scripts::ScriptHandle_t CScriptMgr::LoadScript( KeyValues* opts )
 	module->m_Type = opts->GetString( "$type" );
 	module->m_Group = opts->GetString( "$group" );
 
-	module->m_Execute = { };
+	module->m_CI = GetCompilerInstance();
+
+	if ( !module->m_CI )
+		return nullptr;
+
+	module->m_CI->getFrontendOpts(  ).Inputs.emplace_back( clang::FrontendInputFile(module->m_Code->getMemBufferRef(  ), clang::Language::CXX)  );
+
+	module->m_Execute = {  };
 
 	return nullptr;
 }
@@ -256,7 +380,7 @@ ModuleScript_t* CScriptMgr::LoadFromMemory( const char* pData, const char* name 
 	SCRIPTMGR_LOCK( );
 	ModuleScript_t* module = m_Scripts.AddToTailGetPtr( );
 	module->m_Name = name;
-	module->m_Code = CLockPtr(llvm::MemoryBuffer::getMemBufferCopy( pData, name ).release( ));
+	module->m_Code = llvm::MemoryBuffer::getMemBufferCopy( pData, name );
 
 	return module;
 }
@@ -280,18 +404,12 @@ ModuleScript_t* CScriptMgr::LoadFromFile( const char* filename )
 		return nullptr;
 	}
 
-	auto size = fs->Size( fh );
-	void* buffer = malloc( size + 1 );
-	fs->Read( buffer, size, fh );
-	((char*)buffer)[size] = '\0';
+	void* buffer = fs->AllocOptimalReadBuffer( fh );
+	h->m_Code = llvm::MemoryBuffer::getMemBufferCopy( (char*)buffer, filename );
+	fs->FreeOptimalReadBuffer( buffer );
 	fs->Close( fh );
-	fh = FILESYSTEM_INVALID_HANDLE;
 
-	h->m_Code = CLockPtr(llvm::MemoryBuffer::getMemBuffer( (const char*)buffer, filename ).release(  ));
-
-	free( buffer );
-
-	 DevLog( "Load script from file: %s", filename );
+	DevLog( "Load script from file: %s", filename );
 
 	return h;
 }
