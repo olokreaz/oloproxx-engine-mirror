@@ -98,8 +98,8 @@ public:
 		KeyValues *operator->()	{ return m_pKeyValues; }
 		operator KeyValues *()	{ return m_pKeyValues; }
 	private:
-		AutoDelete( AutoDelete const &x ) = delete("forbid"); // forbid
-		AutoDelete & operator= ( AutoDelete const &x ) = delete("forbid"); // forbid
+		AutoDelete( const AutoDelete &x ) = delete("forbid"); // forbid
+		AutoDelete & operator= ( const AutoDelete &x ) = delete("forbid"); // forbid
 		KeyValues *m_pKeyValues;
 	};
 
@@ -124,10 +124,10 @@ public:
 	bool SaveToFile( IBaseFileSystem *filesystem, const char *resourceName, const char *pathID = NULL, bool sortKeys = false, bool bAllowEmptyString = false, bool bCacheResult = false );
 
 	// Read from a buffer...  Note that the buffer must be null terminated
-	bool LoadFromBuffer( char const *resourceName, const char *pBuffer, IBaseFileSystem* pFileSystem = NULL, const char *pPathID = NULL );
+	bool LoadFromBuffer( const char *resourceName, const char *pBuffer, IBaseFileSystem* pFileSystem = NULL, const char *pPathID = NULL );
 
 	// Read from a utlbuffer...
-	bool LoadFromBuffer( char const *resourceName, CUtlBuffer &buf, IBaseFileSystem* pFileSystem = NULL, const char *pPathID = NULL );
+	bool LoadFromBuffer( const char *resourceName, CUtlBuffer &buf, IBaseFileSystem* pFileSystem = NULL, const char *pPathID = NULL );
 
 	// Find a keyValue, create it if it is not found.
 	// Set bCreate to true to create the key if it doesn't already exist (which ensures a valid pointer will be returned)
@@ -247,10 +247,10 @@ public:
 	// Virtual deletion function - ensures that KeyValues object is deleted from correct heap
 	void deleteThis();
 
-	void SetStringValue( char const *strValue );
+	void SetStringValue( const char *strValue );
 
 	// unpack a key values list into a structure
-	void UnpackIntoStructure( struct KeyValuesUnpackStructure const *pUnpackTable, void *pDest, size_t DestSizeInBytes );
+	void UnpackIntoStructure( const struct KeyValuesUnpackStructure *pUnpackTable, void *pDest, size_t DestSizeInBytes );
 
 	// Process conditional keys for widescreen support.
 	bool ProcessResolutionKeys( const char *pResString );
@@ -290,11 +290,11 @@ private:
 	void SaveKeyToFile( KeyValues *dat, IBaseFileSystem *filesystem, FileHandle_t f, CUtlBuffer *pBuf, int indentLevel, bool sortKeys, bool bAllowEmptyString );
 	void WriteConvertedString( IBaseFileSystem *filesystem, FileHandle_t f, CUtlBuffer *pBuf, const char *pszString );
 	
-	void RecursiveLoadFromBuffer( char const *resourceName, CUtlBuffer &buf );
+	void RecursiveLoadFromBuffer( const char *resourceName, CUtlBuffer &buf );
 
 	// For handling #include "filename"
 	void AppendIncludedKeys( CUtlVector< KeyValues * >& includedKeys );
-	void ParseIncludedKeys( char const *resourceName, const char *filetoinclude, 
+	void ParseIncludedKeys( const char		  *resourceName, const char *filetoinclude, 
 		IBaseFileSystem* pFileSystem, const char *pPathID, CUtlVector< KeyValues * >& includedKeys );
 
 	// For handling #base "filename"
@@ -375,8 +375,8 @@ enum KeyValuesUnpackDestinationTypes_t
 
 struct KeyValuesUnpackStructure
 {
-	char const *m_pKeyName;									// null to terminate tbl
-	char const *m_pKeyDefault;								// null ok
+	const char			 *m_pKeyName;									// null to terminate tbl
+	const char			 *m_pKeyDefault;								// null ok
 	KeyValuesUnpackDestinationTypes_t m_eDataType;			// UNPACK_TYPE_INT, ..
 	size_t m_nFieldOffset;									// use offsetof to set
 	size_t m_nFieldSize;									// for strings or other variable length
@@ -462,7 +462,7 @@ public:
 
 public:
 	virtual bool KvWriteIndent( int nIndentLevel );
-	virtual bool KvWriteText( char const *szText ) = 0;
+	virtual bool KvWriteText( const char *szText ) = 0;
 };
 
 class CKeyValuesDumpContextAsDevMsg : public IKeyValuesDumpContextAsText
@@ -473,7 +473,7 @@ public:
 
 public:
 	virtual bool KvBeginKey( KeyValues *pKey, int nIndentLevel );
-	virtual bool KvWriteText( char const *szText );
+	virtual bool KvWriteText( const char *szText );
 
 protected:
 	int m_nDeveloperLevel;

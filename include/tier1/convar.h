@@ -315,7 +315,7 @@ public:
 	FORCEINLINE_CVAR float	     GetFloat( void ) const;
 	FORCEINLINE_CVAR int	     GetInt( void ) const;
 	FORCEINLINE_CVAR bool	     GetBool( ) const { return !!GetInt( ); }
-	FORCEINLINE_CVAR char const *GetString( void ) const;
+	FORCEINLINE_CVAR const char *GetString( void ) const;
 
 	// Any function that allocates/frees memory needs to be virtual or else you'll have crashes
 	//  from alloc/free across dll/exe boundaries.

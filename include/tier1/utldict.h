@@ -61,9 +61,9 @@ public:
 
 	// gets element names
 	char	   *GetElementName( I i );
-	char const *GetElementName( I i ) const;
+	const char *GetElementName( I i ) const;
 
-	void SetElementName( I i, char const *pName );
+	void SetElementName( I i, const char *pName );
 
 	// Number of elements
 	unsigned int Count( ) const;
@@ -133,13 +133,13 @@ template< class T, class I > inline const T &CUtlDict< T, I >::Element( I i ) co
 //-----------------------------------------------------------------------------
 template< class T, class I > inline char *CUtlDict< T, I >::GetElementName( I i ) { return ( char * )m_Elements.Key( i ); }
 
-template< class T, class I > inline char const *CUtlDict< T, I >::GetElementName( I i ) const { return m_Elements.Key( i ); }
+template< class T, class I > inline const char *CUtlDict< T, I >::GetElementName( I i ) const { return m_Elements.Key( i ); }
 
 template< class T, class I > inline T &CUtlDict< T, I >::operator[]( I i ) { return Element( i ); }
 
 template< class T, class I > inline const T &CUtlDict< T, I >::operator[]( I i ) const { return Element( i ); }
 
-template< class T, class I > inline void CUtlDict< T, I >::SetElementName( I i, char const *pName )
+template< class T, class I > inline void CUtlDict< T, I >::SetElementName( I i, const char *pName )
 {
 	MEM_ALLOC_CREDIT_CLASS( );
 	// TODO:  This makes a copy of the old element

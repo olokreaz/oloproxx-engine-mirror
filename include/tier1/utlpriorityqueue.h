@@ -23,7 +23,7 @@ public:
 	// Less func typedef
 	// Returns true if the first parameter is "less priority" than the second
 	// Items that are "less priority" sort toward the tail of the queue
-	typedef bool (*LessFunc_t)( T const&, T const& );
+	typedef bool (*LessFunc_t)( const T &, const T & );
 
 	typedef T ElemType_t;
 
@@ -33,7 +33,7 @@ public:
 	CUtlPriorityQueue( T *pMemory, int numElements, LessFunc_t lessfunc = 0 );
 
 	// gets particular elements
-	inline T const&	ElementAtHead() const { return m_heap.Element(0); }
+	inline const T &	ElementAtHead() const { return m_heap.Element(0); }
 
 	inline bool IsValidIndex(int index) { return m_heap.IsValidIndex(index); }
 
@@ -42,7 +42,7 @@ public:
 	void		RemoveAt( int index );
 
 	// O(lgn) to rebalance heap
-	void		Insert( T const &element );
+	void		Insert( const T &element );
 	// Sets the less func
 	void		SetLessFunc( LessFunc_t func );
 
@@ -164,7 +164,7 @@ void CUtlPriorityQueue<T>::RemoveAt( int index )
 }
 
 template <class T>
-void CUtlPriorityQueue<T>::Insert( T const &element )
+void CUtlPriorityQueue<T>::Insert( const T &element )
 {
 	int index = m_heap.AddToTail();
 	m_heap[index] = element;

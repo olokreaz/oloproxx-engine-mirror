@@ -77,9 +77,9 @@ public:
 
 	// gets particular elements
 	T&	 Element( I i );
-	T const& Element( I i ) const;
+	const T& Element( I i ) const;
 	T&	 operator[]( I i );
-	T const& operator[]( I i ) const;
+	const T& operator[]( I i ) const;
 
 	// Make sure we have a particular amount of memory
 	void EnsureCapacity( int num );
@@ -98,10 +98,10 @@ public:
 	I AddToHead( );
 	I AddToTail( );
 
-	I InsertBefore( I before, T const& src );
-	I InsertAfter( I after, T const& src );
-	I AddToHead( T const& src );
-	I AddToTail( T const& src );
+	I InsertBefore( I before, const T& src );
+	I InsertAfter( I after, const T& src );
+	I AddToHead( const T& src );
+	I AddToTail( const T& src );
 
 	// Find an element and return its index or InvalidIndex() if it couldn't be found.
 	I Find( const T& src ) const;
@@ -306,7 +306,7 @@ protected:
 
 	// Gets at the list element....
 	ListElem_t&	  InternalElement( I i ) { return m_Memory[ i ]; }
-	ListElem_t const& InternalElement( I i ) const { return m_Memory[ i ]; }
+	const ListElem_t& InternalElement( I i ) const { return m_Memory[ i ]; }
 
 	M		       m_Memory;
 	I		       m_Head;
@@ -320,7 +320,7 @@ protected:
 	// it's in release builds so this can be used in libraries correctly
 	ListElem_t* m_pElements;
 
-	FORCEINLINE M const& Memory( void ) const { return m_Memory; }
+	FORCEINLINE const M& Memory( void ) const { return m_Memory; }
 
 	void ResetDbgInfo( ) { m_pElements = m_Memory.Base( ); }
 };
@@ -395,11 +395,11 @@ template< class T, class S, bool ML, class I, class M > void CUtlLinkedList< T, 
 
 template< class T, class S, bool ML, class I, class M > inline T& CUtlLinkedList< T, S, ML, I, M >::Element( I i ) { return m_Memory[ i ].m_Element; }
 
-template< class T, class S, bool ML, class I, class M > inline T const& CUtlLinkedList< T, S, ML, I, M >::Element( I i ) const { return m_Memory[ i ].m_Element; }
+template< class T, class S, bool ML, class I, class M > inline const T& CUtlLinkedList< T, S, ML, I, M >::Element( I i ) const { return m_Memory[ i ].m_Element; }
 
 template< class T, class S, bool ML, class I, class M > inline T& CUtlLinkedList< T, S, ML, I, M >::operator[]( I i ) { return m_Memory[ i ].m_Element; }
 
-template< class T, class S, bool ML, class I, class M > inline T const& CUtlLinkedList< T, S, ML, I, M >::operator[]( I i ) const { return m_Memory[ i ].m_Element; }
+template< class T, class S, bool ML, class I, class M > inline const T& CUtlLinkedList< T, S, ML, I, M >::operator[]( I i ) const { return m_Memory[ i ].m_Element; }
 
 //-----------------------------------------------------------------------------
 // list statistics
@@ -658,7 +658,7 @@ template< class T, class S, bool ML, class I, class M > inline I CUtlLinkedList<
 // Insertion methods; allocates and links (uses copy constructor)
 //-----------------------------------------------------------------------------
 
-template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, ML, I, M >::InsertBefore( I before, T const& src )
+template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, ML, I, M >::InsertBefore( I before, const T& src )
 {
 	// Make a new node
 	I newNode = AllocInternal( );
@@ -673,7 +673,7 @@ template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, 
 	return newNode;
 }
 
-template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, ML, I, M >::InsertAfter( I after, T const& src )
+template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, ML, I, M >::InsertAfter( I after, const T& src )
 {
 	// Make a new node
 	I newNode = AllocInternal( );
@@ -688,9 +688,9 @@ template< class T, class S, bool ML, class I, class M > I CUtlLinkedList< T, S, 
 	return newNode;
 }
 
-template< class T, class S, bool ML, class I, class M > inline I CUtlLinkedList< T, S, ML, I, M >::AddToHead( T const& src ) { return InsertAfter( InvalidIndex( ), src ); }
+template< class T, class S, bool ML, class I, class M > inline I CUtlLinkedList< T, S, ML, I, M >::AddToHead( const T& src ) { return InsertAfter( InvalidIndex( ), src ); }
 
-template< class T, class S, bool ML, class I, class M > inline I CUtlLinkedList< T, S, ML, I, M >::AddToTail( T const& src ) { return InsertBefore( InvalidIndex( ), src ); }
+template< class T, class S, bool ML, class I, class M > inline I CUtlLinkedList< T, S, ML, I, M >::AddToTail( const T& src ) { return InsertBefore( InvalidIndex( ), src ); }
 
 //-----------------------------------------------------------------------------
 // Removal methods
@@ -887,7 +887,7 @@ public:
 
 	IndexType_t AddToTail( ) { return DoInsertBefore( ( IndexType_t )m_pFirst, NULL ); }
 
-	IndexType_t AddToTail( T const& src ) { return DoInsertBefore( ( IndexType_t )m_pFirst, &src ); }
+	IndexType_t AddToTail( const T& src ) { return DoInsertBefore( ( IndexType_t )m_pFirst, &src ); }
 
 	IndexType_t AddToHead( )
 	{
@@ -896,7 +896,7 @@ public:
 		return result;
 	}
 
-	IndexType_t AddToHead( T const& src )
+	IndexType_t AddToHead( const T& src )
 	{
 		IndexType_t result = DoInsertBefore( ( IndexType_t )m_pFirst, &src );
 		m_pFirst	   = ( ( Node_t* )result );
@@ -911,9 +911,9 @@ public:
 		return DoInsertBefore( pBefore, NULL );
 	}
 
-	IndexType_t InsertBefore( IndexType_t before, T const& src ) { return DoInsertBefore( before, &src ); }
+	IndexType_t InsertBefore( IndexType_t before, const T& src ) { return DoInsertBefore( before, &src ); }
 
-	IndexType_t InsertAfter( IndexType_t after, T const& src )
+	IndexType_t InsertAfter( IndexType_t after, const T& src )
 	{
 		Node_t* pBefore = ( ( Node_t* )after )->next;
 		return DoInsertBefore( pBefore, &src );

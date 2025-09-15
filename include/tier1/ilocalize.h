@@ -40,7 +40,7 @@ public:
 	virtual void RemoveAll( ) = 0;
 
 	// Finds the localized text for tokenName
-	virtual wchar_t *Find( char const *tokenName ) = 0;
+	virtual wchar_t *Find( const char *tokenName ) = 0;
 
 	// finds the index of a token by token name, INVALID_STRING_INDEX if not found
 	virtual StringIndex_t FindIndex( const char *tokenName ) = 0;

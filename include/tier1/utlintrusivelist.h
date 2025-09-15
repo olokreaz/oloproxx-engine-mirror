@@ -134,7 +134,7 @@ namespace IntrusiveList
 	}
 
 	//checks to see if node is in doubly linked list
-	template<class T> bool OnDList(T const *head, T const *which)
+	template<class T> bool OnDList( const T *head, const T *which)
 	{
 		return (head==which) || (which->m_pNext !=0) || (which->m_pPrev !=0);
 	}
@@ -559,7 +559,7 @@ namespace IntrusiveList
 	}
 
 	// find a named node in any list which has both a Next field and a Name field.
-	template <class T> static inline T * FindNamedNode(T * head, char const *name)
+	template <class T> static inline T * FindNamedNode(T * head, const char *name)
 	{
 		for(;head && stricmp(head->m_Name,name); head=head->m_pNext)
 		{
@@ -567,7 +567,7 @@ namespace IntrusiveList
 		return head;
 	}
 
-	template <class T> static inline T * FindNamedNodeCaseSensitive(T * head, char const *name)
+	template <class T> static inline T * FindNamedNodeCaseSensitive(T * head, const char *name)
 	{
 		for(;head && strcmp(head->m_Name,name); head=head->m_pNext)
 		{
@@ -752,7 +752,7 @@ public:
 		return IntrusiveList::ListLength( m_pHead );
 	}
 
-	FORCEINLINE T * FindNamedNodeCaseSensitive( char const *pName ) const
+	FORCEINLINE T * FindNamedNodeCaseSensitive( const char *pName ) const
 	{
 		return IntrusiveList::FindNamedNodeCaseSensitive( m_pHead, pName );
 

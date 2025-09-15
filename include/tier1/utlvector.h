@@ -141,7 +141,7 @@ public:
 	void Swap( CUtlVector< T, A > &vec );
 
 	// Add the specified array to the tail.
-	int AddVectorToTail( CUtlVector< T, A > const &src );
+	int AddVectorToTail( const CUtlVector< T, A > &src );
 
 	// Finds an element (element needs operator== defined)
 	int Find( const T &src ) const;
@@ -210,7 +210,7 @@ public:
 
 protected:
 	// Can't copy this unless we explicitly do it!
-	CUtlVector( CUtlVector const &vec ) { Assert( 0 ); }
+	CUtlVector( const CUtlVector &vec ) { Assert( 0 ); }
 
 	// Grows the vector
 	void GrowVector( int num = 1 );
@@ -536,7 +536,7 @@ public:
 	explicit CCopyableUtlVector( int growSize = 0, int initSize = 0 ) : BaseClass( growSize, initSize ) {}
 	CCopyableUtlVector( T *pMemory, int numElements ) : BaseClass( pMemory, numElements ) {}
 	virtual ~CCopyableUtlVector( ) {}
-	CCopyableUtlVector( CCopyableUtlVector const &vec ) { this->CopyArray( vec.Base( ), vec.Count( ) ); }
+	CCopyableUtlVector( const CCopyableUtlVector &vec ) { this->CopyArray( vec.Base( ), vec.Count( ) ); }
 };
 
 //-----------------------------------------------------------------------------
@@ -553,7 +553,7 @@ public:
 	explicit CCopyableUtlVectorFixed( int growSize = 0, int initSize = 0 ) : BaseClass( growSize, initSize ) {}
 	CCopyableUtlVectorFixed( T *pMemory, int numElements ) : BaseClass( pMemory, numElements ) {}
 	virtual ~CCopyableUtlVectorFixed( ) {}
-	CCopyableUtlVectorFixed( CCopyableUtlVectorFixed const &vec ) { this->CopyArray( vec.Base( ), vec.Count( ) ); }
+	CCopyableUtlVectorFixed( const CCopyableUtlVectorFixed &vec ) { this->CopyArray( vec.Base( ), vec.Count( ) ); }
 };
 
 // TODO (Ilya): It seems like all the functions in CUtlVector are simple enough that they should be inlined.
@@ -939,7 +939,7 @@ template< typename T, class A > void CUtlVector< T, A >::Swap( CUtlVector< T, A 
 #endif
 }
 
-template< typename T, class A > int CUtlVector< T, A >::AddVectorToTail( CUtlVector const &src )
+template< typename T, class A > int CUtlVector< T, A >::AddVectorToTail( const CUtlVector &src )
 {
 	Assert( &src != this );
 
@@ -1159,7 +1159,7 @@ class CUtlStringList : public CUtlVector< char *, CUtlMemory< char *, int > >
 public:
 	~CUtlStringList( void ) { PurgeAndDeleteElementsArray( ); }
 
-	void CopyAndAddToTail( char const *pString )	// clone the string and add to the end
+	void CopyAndAddToTail( const char *pString )	// clone the string and add to the end
 	{
 		char *pNewStr = new char[ 1 + strlen( pString ) ];
 		V_strcpy( pNewStr, pString );
@@ -1170,13 +1170,13 @@ public:
 
 	CUtlStringList( ) = default;
 
-	CUtlStringList( char const *pString, char const *pSeparator ) { SplitString( pString, pSeparator ); }
+	CUtlStringList( const char *pString, const char *pSeparator ) { SplitString( pString, pSeparator ); }
 
-	CUtlStringList( char const *pString, const char **pSeparators, int nSeparators ) { SplitString2( pString, pSeparators, nSeparators ); }
+	CUtlStringList( const char *pString, const char **pSeparators, int nSeparators ) { SplitString2( pString, pSeparators, nSeparators ); }
 
-	void SplitString( char const *pString, char const *pSeparator ) { V_SplitString( pString, pSeparator, *this ); }
+	void SplitString( const char *pString, const char *pSeparator ) { V_SplitString( pString, pSeparator, *this ); }
 
-	void SplitString2( char const *pString, const char **pSeparators, int nSeparators ) { V_SplitString2( pString, pSeparators, nSeparators, *this ); }
+	void SplitString2( const char *pString, const char **pSeparators, int nSeparators ) { V_SplitString2( pString, pSeparators, nSeparators, *this ); }
 
 private:
 	CUtlStringList( const CUtlStringList &other );	  // copying directly will cause double-release of the same strings; maybe we need to do a deep copy, but unless and until such need arises, this will guard against double-release

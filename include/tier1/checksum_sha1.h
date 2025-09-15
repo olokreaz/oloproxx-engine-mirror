@@ -110,7 +110,7 @@ private:
 
 #if !defined(_MINIMUM_BUILD_)
 // hash comparison function, for use with CUtlMap/CUtlRBTree
-bool HashLessFunc( SHADigest_t const &lhs, SHADigest_t const &rhs );
+bool HashLessFunc( const SHADigest_t &lhs, const SHADigest_t &rhs );
 
 // utility class for manipulating SHA1 hashes in their compact form
 struct CSHA

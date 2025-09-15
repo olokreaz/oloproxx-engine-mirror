@@ -46,44 +46,44 @@ public:
 	{
 		u.m_Id = id;
 	}
-	CUtlSymbolLarge( CUtlSymbolLarge const& sym )
+	CUtlSymbolLarge( const CUtlSymbolLarge & sym )
 	{
 		u.m_Id = sym.u.m_Id; 
 	}
 
 	// operator=
-	CUtlSymbolLarge& operator=( CUtlSymbolLarge const& src ) 
+	CUtlSymbolLarge& operator=( const CUtlSymbolLarge & src ) 
 	{ 
 		u.m_Id = src.u.m_Id; 
 		return *this; 
 	}
 
 	// operator==
-	bool operator==( CUtlSymbolLarge const& src ) const 
+	bool operator==( const CUtlSymbolLarge & src ) const 
 	{ 
 		return u.m_Id == src.u.m_Id; 
 	}
 
 	// operator==
-	bool operator==( UtlSymLargeId_t const& src ) const 
+	bool operator==( const UtlSymLargeId_t & src ) const 
 	{ 
 		return u.m_Id == src; 
 	}
 
 	// operator==
-	bool operator!=( CUtlSymbolLarge const& src ) const 
+	bool operator!=( const CUtlSymbolLarge & src ) const 
 	{ 
 		return u.m_Id != src.u.m_Id; 
 	}
 
 	// operator==
-	bool operator!=( UtlSymLargeId_t const& src ) const 
+	bool operator!=( const UtlSymLargeId_t & src ) const 
 	{ 
 		return u.m_Id != src; 
 	}
 
 	// Gets at the symbol
-	operator UtlSymLargeId_t const() const 
+	operator const UtlSymLargeId_t( ) const 
 	{ 
 		return u.m_Id; 
 	}
@@ -109,7 +109,7 @@ private:
 	union
 	{
 		UtlSymLargeId_t m_Id;
-		char const *m_pAsString;
+		const char     *m_pAsString;
 	} u;
 };
 
@@ -134,7 +134,7 @@ struct CUtlSymbolTableLargeBaseTreeEntry_t
 		return ( ( m_Hash == 0 ) && ( 0 == m_String[0] ) );
 	}
 
-	char const *String() const
+	const char *String() const
 	{
 		return (const char *)&m_String[ 0 ];
 	}

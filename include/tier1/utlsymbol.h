@@ -43,17 +43,17 @@ public:
 	CUtlSymbol( ) : m_Id( UTL_INVAL_SYMBOL ) {}
 	CUtlSymbol( UtlSymId_t id ) : m_Id( id ) {}
 	CUtlSymbol( const char* pStr );
-	CUtlSymbol( CUtlSymbol const& sym ) : m_Id( sym.m_Id ) {}
+	CUtlSymbol( const CUtlSymbol& sym ) : m_Id( sym.m_Id ) {}
 
 	// operator=
-	CUtlSymbol& operator=( CUtlSymbol const& src )
+	CUtlSymbol& operator=( const CUtlSymbol& src )
 	{
 		m_Id = src.m_Id;
 		return *this;
 	}
 
 	// operator==
-	bool operator==( CUtlSymbol const& src ) const { return m_Id == src.m_Id; }
+	bool operator==( const CUtlSymbol& src ) const { return m_Id == src.m_Id; }
 	bool operator==( const char* pStr ) const;
 
 	// Is valid?

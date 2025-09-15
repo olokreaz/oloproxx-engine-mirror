@@ -33,7 +33,7 @@ public:
 	const T&   operator[]( unsigned i ) const;
 
 	// gets element names
-	char const *GetElementName( unsigned i ) const;
+	const char *GetElementName( unsigned i ) const;
 
 	// Number of elements
 	int Count() const;
@@ -135,7 +135,7 @@ inline const T& CUtlHashDict<T, bCaseInsensitive, bDupeStrings>::Element( unsign
 // gets element names
 //-----------------------------------------------------------------------------
 template <typename T, bool bCaseInsensitive, bool bDupeStrings>
-inline char const *CUtlHashDict<T, bCaseInsensitive, bDupeStrings>::GetElementName( unsigned i ) const
+inline const char *CUtlHashDict<T, bCaseInsensitive, bDupeStrings>::GetElementName( unsigned i ) const
 {
 	return m_Elements[i].pszSymbol;
 }

@@ -55,7 +55,7 @@ FORCEINLINE float CSparseMatrix::Element( int nRow, int nCol ) const
 	int nCount = m_rowDescriptors[nRow].m_nNonZeroCount;
 	if ( nCount )
 	{
-		NonZeroValueDescriptor_t const *pValue = &(m_entries[m_rowDescriptors[nRow].m_nDataIndex]);
+		const NonZeroValueDescriptor_t *pValue = &(m_entries[m_rowDescriptors[nRow].m_nDataIndex]);
 		do
 		{
 			int nIdx = pValue->m_nColumnNumber;
@@ -81,7 +81,7 @@ namespace MatrixMath
 {
 	/// sparse * dense matrix x matrix multiplication
 	template<class BTYPE, class OUTTYPE> 
-	void MatrixMultiply( CSparseMatrix const &matA, BTYPE const &matB, OUTTYPE *pMatrixOut )
+	void MatrixMultiply( const CSparseMatrix &matA, const BTYPE &matB, OUTTYPE *pMatrixOut )
 	{
 		Assert( matA.Width() == matB.Height() );
 		pMatrixOut->SetDimensions( matA.Height(), matB.Width() );

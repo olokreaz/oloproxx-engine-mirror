@@ -71,8 +71,8 @@ public:
 
 private:
 	// compiler can't generate an assignment operator since descended from std::ifstream
-	inline TokenReader(TokenReader const &);
-	inline int operator=(TokenReader const &);
+	inline TokenReader( const TokenReader & );
+	inline int operator=( const TokenReader & );
 
 	trtoken_t GetString(char *pszStore, int nSize);
 	bool SkipWhiteSpace(void);

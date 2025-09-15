@@ -22,17 +22,17 @@
 class ConVar_ServerBounded : public ConVar
 {
 public:
-	ConVar_ServerBounded( char const *pName, char const *pDefaultValue, int flags, char const *pHelpString )
+	ConVar_ServerBounded( const char *pName, const char *pDefaultValue, int flags, const char *pHelpString )
 		: ConVar( pName, pDefaultValue, flags, pHelpString ) 
 	{
 	}
 
-	ConVar_ServerBounded( char const *pName, char const *pDefaultValue, int flags, char const *pHelpString, FnChangeCallback_t callback )
+	ConVar_ServerBounded( const char *pName, const char *pDefaultValue, int flags, const char *pHelpString, FnChangeCallback_t callback )
 		: ConVar( pName, pDefaultValue, flags, pHelpString, callback ) 
 	{
 	}
 	
-	ConVar_ServerBounded( char const *pName, char const *pDefaultValue, int flags, char const *pHelpString, bool bMin, float fMin, bool bMax, float fMax )
+	ConVar_ServerBounded( const char *pName, const char *pDefaultValue, int flags, const char *pHelpString, bool bMin, float fMin, bool bMax, float fMax )
 		: ConVar( pName, pDefaultValue, flags, pHelpString, bMin, fMin, bMax, fMax ) {}
 
 	// You must implement GetFloat.

@@ -51,7 +51,7 @@ int APIENTRY WinMain( _In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
 	auto pPath = getenv( "PATH" );
 
 	char moduleName[ MAX_PATH ];
-	// char szBuffer[ 4096 ];
+	char szBuffer[ 4096 ];
 
 	if ( !GetModuleFileName( hInstance, moduleName, MAX_PATH ) )
 	{
@@ -63,8 +63,15 @@ int APIENTRY WinMain( _In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
 
 	auto buffer = fmt::format( "PATH={};{}", pRootDir, pPath );
 
+
+
+	GetEnvironmentVariable( "PATH", szBuffer, sizeof szBuffer );
+
+	SetEnvironmentVariable( "PATH", szBuffer );
+
 	// _putenv( szBuffer );
-	_putenv( buffer.c_str() );
+	// _putenv( buffer.c_str() );
+
 
 	// memset( szBuffer, 0, sizeof szBuffer );
 

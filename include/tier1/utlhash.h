@@ -20,7 +20,7 @@
 
 typedef unsigned int UtlHashHandle_t;
 
-template< class Data, typename C = bool ( * )( Data const &, Data const & ), typename K = unsigned int ( * )( Data const & ) > class CUtlHash
+template< class Data, typename C = bool ( * )( const Data &, const Data & ), typename K = unsigned int ( * )( const Data & ) > class CUtlHash
 {
 public:
 	// compare and key functions - implemented by the
@@ -42,21 +42,21 @@ public:
 	void Purge( void );
 
 	// insertion methods
-	UtlHashHandle_t Insert( Data const &src );
-	UtlHashHandle_t Insert( Data const &src, bool *pDidInsert );
-	UtlHashHandle_t AllocEntryFromKey( Data const &src );
+	UtlHashHandle_t Insert( const Data &src );
+	UtlHashHandle_t Insert( const Data &src, bool *pDidInsert );
+	UtlHashHandle_t AllocEntryFromKey( const Data &src );
 
 	// removal methods
 	void Remove( UtlHashHandle_t handle );
 	void RemoveAll( );
 
 	// retrieval methods
-	UtlHashHandle_t Find( Data const &src ) const;
+	UtlHashHandle_t Find( const Data &src ) const;
 
 	Data	   &Element( UtlHashHandle_t handle );
-	Data const &Element( UtlHashHandle_t handle ) const;
+	const Data &Element( UtlHashHandle_t handle ) const;
 	Data	   &operator[]( UtlHashHandle_t handle );
-	Data const &operator[]( UtlHashHandle_t handle ) const;
+	const Data &operator[]( UtlHashHandle_t handle ) const;
 
 	UtlHashHandle_t GetFirstHandle( ) const;
 	UtlHashHandle_t GetNextHandle( UtlHashHandle_t h ) const;
@@ -69,7 +69,7 @@ protected:
 	int		GetKeyDataIndex( UtlHashHandle_t handle ) const;
 	UtlHashHandle_t BuildHandle( int ndxBucket, int ndxKeyData ) const;
 
-	bool DoFind( Data const &src, unsigned int *pBucket, int *pIndex ) const;
+	bool DoFind( const Data &src, unsigned int *pBucket, int *pIndex ) const;
 
 protected:
 	// handle upper 16 bits = bucket index (bucket heads)
@@ -165,7 +165,7 @@ template< class Data, typename C, typename K > inline void CUtlHash< Data, C, K 
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline bool CUtlHash< Data, C, K >::DoFind( Data const &src, unsigned int *pBucket, int *pIndex ) const
+template< class Data, typename C, typename K > inline bool CUtlHash< Data, C, K >::DoFind( const Data &src, unsigned int *pBucket, int *pIndex ) const
 {
 	// generate the data "key"
 	unsigned int key = m_KeyFunc( src );
@@ -193,7 +193,7 @@ template< class Data, typename C, typename K > inline bool CUtlHash< Data, C, K 
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Find( Data const &src ) const
+template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Find( const Data &src ) const
 {
 	unsigned int ndxBucket;
 	int	     ndxKeyData;
@@ -204,7 +204,7 @@ template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< 
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Insert( Data const &src )
+template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Insert( const Data &src )
 {
 	unsigned int ndxBucket;
 	int	     ndxKeyData;
@@ -218,7 +218,7 @@ template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< 
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Insert( Data const &src, bool *pDidInsert )
+template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::Insert( const Data &src, bool *pDidInsert )
 {
 	unsigned int ndxBucket;
 	int	     ndxKeyData;
@@ -236,7 +236,7 @@ template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< 
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::AllocEntryFromKey( Data const &src )
+template< class Data, typename C, typename K > inline UtlHashHandle_t CUtlHash< Data, C, K >::AllocEntryFromKey( const Data &src )
 {
 	unsigned int ndxBucket;
 	int	     ndxKeyData;
@@ -281,7 +281,7 @@ template< class Data, typename C, typename K > inline Data &CUtlHash< Data, C, K
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline Data const &CUtlHash< Data, C, K >::Element( UtlHashHandle_t handle ) const
+template< class Data, typename C, typename K > inline const Data &CUtlHash< Data, C, K >::Element( UtlHashHandle_t handle ) const
 {
 	int ndxBucket  = GetBucketIndex( handle );
 	int ndxKeyData = GetKeyDataIndex( handle );
@@ -301,7 +301,7 @@ template< class Data, typename C, typename K > inline Data &CUtlHash< Data, C, K
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-template< class Data, typename C, typename K > inline Data const &CUtlHash< Data, C, K >::operator[]( UtlHashHandle_t handle ) const
+template< class Data, typename C, typename K > inline const Data &CUtlHash< Data, C, K >::operator[]( UtlHashHandle_t handle ) const
 {
 	int ndxBucket  = GetBucketIndex( handle );
 	int ndxKeyData = GetKeyDataIndex( handle );
@@ -413,9 +413,9 @@ public:
 	UtlHashFastHandle_t Find( unsigned int uiKey );
 
 	Data	   &Element( UtlHashFastHandle_t hHash );
-	Data const &Element( UtlHashFastHandle_t hHash ) const;
+	const Data &Element( UtlHashFastHandle_t hHash ) const;
 	Data	   &operator[]( UtlHashFastHandle_t hHash );
-	Data const &operator[]( UtlHashFastHandle_t hHash ) const;
+	const Data &operator[]( UtlHashFastHandle_t hHash ) const;
 
 	//protected:
 
@@ -563,7 +563,7 @@ template< class Data, class HashFuncs > inline Data &CUtlHashFast< Data, HashFun
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
 //-----------------------------------------------------------------------------
-template< class Data, class HashFuncs > inline Data const &CUtlHashFast< Data, HashFuncs >::Element( UtlHashFastHandle_t hHash ) const { return ( m_aDataPool[ hHash ].m_Data ); }
+template< class Data, class HashFuncs > inline const Data &CUtlHashFast< Data, HashFuncs >::Element( UtlHashFastHandle_t hHash ) const { return ( m_aDataPool[ hHash ].m_Data ); }
 
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
@@ -573,7 +573,7 @@ template< class Data, class HashFuncs > inline Data &CUtlHashFast< Data, HashFun
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
 //-----------------------------------------------------------------------------
-template< class Data, class HashFuncs > inline Data const &CUtlHashFast< Data, HashFuncs >::operator[]( UtlHashFastHandle_t hHash ) const { return ( m_aDataPool[ hHash ].m_Data ); }
+template< class Data, class HashFuncs > inline const Data &CUtlHashFast< Data, HashFuncs >::operator[]( UtlHashFastHandle_t hHash ) const { return ( m_aDataPool[ hHash ].m_Data ); }
 
 //=============================================================================
 //
@@ -624,9 +624,9 @@ public:
 	UtlHashFixedHandle_t Find( unsigned int uiKey );
 
 	Data	   &Element( UtlHashFixedHandle_t hHash );
-	Data const &Element( UtlHashFixedHandle_t hHash ) const;
+	const Data &Element( UtlHashFixedHandle_t hHash ) const;
 	Data	   &operator[]( UtlHashFixedHandle_t hHash );
-	Data const &operator[]( UtlHashFixedHandle_t hHash ) const;
+	const Data &operator[]( UtlHashFixedHandle_t hHash ) const;
 
 	//protected:
 
@@ -743,7 +743,7 @@ template< class Data, int NUM_BUCKETS, class HashFuncs > inline Data &CUtlHashFi
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
 //-----------------------------------------------------------------------------
-template< class Data, int NUM_BUCKETS, class HashFuncs > inline Data const &CUtlHashFixed< Data, NUM_BUCKETS, HashFuncs >::Element( UtlHashFixedHandle_t hHash ) const { return ( ( HashFixedData_t * )hHash )->m_Data; }
+template< class Data, int NUM_BUCKETS, class HashFuncs > inline const Data &CUtlHashFixed< Data, NUM_BUCKETS, HashFuncs >::Element( UtlHashFixedHandle_t hHash ) const { return ( ( HashFixedData_t * )hHash )->m_Data; }
 
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
@@ -753,6 +753,6 @@ template< class Data, int NUM_BUCKETS, class HashFuncs > inline Data &CUtlHashFi
 //-----------------------------------------------------------------------------
 // Purpose: Return data given a hash handle.
 //-----------------------------------------------------------------------------
-template< class Data, int NUM_BUCKETS, class HashFuncs > inline Data const &CUtlHashFixed< Data, NUM_BUCKETS, HashFuncs >::operator[]( UtlHashFixedHandle_t hHash ) const { return ( ( HashFixedData_t * )hHash )->m_Data; }
+template< class Data, int NUM_BUCKETS, class HashFuncs > inline const Data &CUtlHashFixed< Data, NUM_BUCKETS, HashFuncs >::operator[]( UtlHashFixedHandle_t hHash ) const { return ( ( HashFixedData_t * )hHash )->m_Data; }
 
 #endif	  // UTLHASH_H

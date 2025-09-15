@@ -31,7 +31,7 @@ public:
 		Copy( pMemory, cub );
 	}
 
-	CUtlAllocation( CUtlAllocation const &src )
+	CUtlAllocation( const CUtlAllocation &src )
 	{ 
 		m_pMemory = NULL;
 		Copy( src );
@@ -42,13 +42,13 @@ public:
 		Purge();
 	}
 
-	CUtlAllocation &operator=( CUtlAllocation const &src )
+	CUtlAllocation &operator=( const CUtlAllocation &src )
 	{
 		Copy( src );
 		return *this;
 	}
 
-	bool operator==( CUtlAllocation const &src )
+	bool operator==( const CUtlAllocation &src )
 	{
 		if ( Count() != src.Count() )
 			return false;

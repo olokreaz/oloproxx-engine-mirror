@@ -56,9 +56,9 @@ public:
 
 	// gets particular elements
 	T&         Element( I i );
-	T const&   Element( I i ) const;
+	const T&   Element( I i ) const;
 	T&         operator[]( I i );
-	T const&   operator[]( I i ) const;
+	const T&   operator[]( I i ) const;
 
 	// Make sure we have a particular amount of memory
 	void EnsureCapacity( int num );
@@ -78,10 +78,10 @@ public:
 	I	AddToTail( ListHandle_t list );
 
 	// Insertion methods (call copy constructor)....
-	I	InsertBefore( ListHandle_t list, I before, T const& src );
-	I	InsertAfter( ListHandle_t list, I after, T const& src );
-	I	AddToHead( ListHandle_t list, T const& src ); 
-	I	AddToTail( ListHandle_t list, T const& src );
+	I	InsertBefore( ListHandle_t list, I before, const T& src );
+	I	InsertAfter( ListHandle_t list, I after, const T& src );
+	I	AddToHead( ListHandle_t list, const T& src ); 
+	I	AddToTail( ListHandle_t list, const T& src );
 
 	// Removal methods
 	void	Remove( ListHandle_t list, I elem );
@@ -130,13 +130,13 @@ protected:
 	
 	// Gets at the list element....
 	ListElem_t& InternalElement( I i ) { return m_Memory[i]; }
-	ListElem_t const& InternalElement( I i ) const { return m_Memory[i]; }
+	const ListElem_t& InternalElement( I i ) const { return m_Memory[i]; }
 
 	// A test for debug mode only...
 	bool IsElementInList( ListHandle_t list, I elem ) const;
 
 	// copy constructors not allowed
-	CUtlMultiList( CUtlMultiList<T, I> const& list ) { Assert(0); }
+	CUtlMultiList( const CUtlMultiList<T, I >& list ) { Assert(0); }
 	   
 	M							m_Memory;
 	CUtlLinkedList<List_t, I>	m_List;
@@ -218,7 +218,7 @@ inline T& CUtlMultiList<T,I>::Element( I i )
 }
 
 template <class T, class I>
-inline T const& CUtlMultiList<T,I>::Element( I i ) const
+inline const T& CUtlMultiList<T,I>::Element( I i ) const
 {
 	return m_Memory[i].m_Element; 
 }
@@ -230,7 +230,7 @@ inline T& CUtlMultiList<T,I>::operator[]( I i )
 }
 
 template <class T, class I>
-inline T const& CUtlMultiList<T,I>::operator[]( I i ) const 
+inline const T& CUtlMultiList<T,I>::operator[]( I i ) const 
 {
 	return m_Memory[i].m_Element; 
 }
@@ -656,7 +656,7 @@ inline I CUtlMultiList<T,I>::AddToTail( ListHandle_t list )
 // Insertion methods; allocates and links (uses copy constructor)
 //-----------------------------------------------------------------------------
 template <class T, class I>
-I CUtlMultiList<T,I>::InsertBefore( ListHandle_t list, I before, T const& src )
+I CUtlMultiList<T,I>::InsertBefore( ListHandle_t list, I before, const T& src )
 {
 	// Make a new node
 	I   newNode = Alloc();
@@ -673,7 +673,7 @@ I CUtlMultiList<T,I>::InsertBefore( ListHandle_t list, I before, T const& src )
 }
 
 template <class T, class I>
-I CUtlMultiList<T,I>::InsertAfter( ListHandle_t list, I after, T const& src )
+I CUtlMultiList<T,I>::InsertAfter( ListHandle_t list, I after, const T& src )
 {
 	// Make a new node
 	I   newNode = Alloc();
@@ -690,13 +690,13 @@ I CUtlMultiList<T,I>::InsertAfter( ListHandle_t list, I after, T const& src )
 }
 
 template <class T, class I>
-inline I CUtlMultiList<T,I>::AddToHead( ListHandle_t list, T const& src ) 
+inline I CUtlMultiList<T,I>::AddToHead( ListHandle_t list, const T& src ) 
 { 
 	return InsertAfter( list, InvalidIndex(), src ); 
 }
 
 template <class T, class I>
-inline I CUtlMultiList<T,I>::AddToTail( ListHandle_t list, T const& src ) 
+inline I CUtlMultiList<T,I>::AddToTail( ListHandle_t list, const T& src ) 
 { 
 	return InsertBefore( list, InvalidIndex(), src ); 
 }

@@ -36,17 +36,17 @@ public:
 
 	// element access
 	T& operator[]( int i );
-	T const& operator[]( int i ) const;
+	const T& operator[]( int i ) const;
 	T& Element( int i );
-	T const& Element( int i ) const;
+	const T& Element( int i ) const;
 
 	// Gets the base address (can change when adding elements!)
 	T* Base();
-	T const* Base() const;
+	const T* Base() const;
 
 	// Looks at the stack top
 	T& Top();
-	T const& Top() const;
+	const T& Top() const;
 
 	// Size
 	int Count() const;
@@ -58,7 +58,7 @@ public:
 	int Push();
 
 	// Adds an element, uses copy constructor
-	int Push( T const& src );
+	int Push( const T& src );
 
 	// Pops the stack
 	void Pop();
@@ -144,7 +144,7 @@ inline T& CUtlStack<T,M>::operator[]( int i )
 }
 
 template< class T, class M >
-inline T const& CUtlStack<T,M>::operator[]( int i ) const
+inline const T& CUtlStack<T,M>::operator[]( int i ) const
 {
 	assert( IsIdxValid(i) );
 	return m_Memory[i];
@@ -158,7 +158,7 @@ inline T& CUtlStack<T,M>::Element( int i )
 }
 
 template< class T, class M >
-inline T const& CUtlStack<T,M>::Element( int i ) const
+inline const T& CUtlStack<T,M>::Element( int i ) const
 {
 	assert( IsIdxValid(i) );
 	return m_Memory[i];
@@ -176,7 +176,7 @@ inline T* CUtlStack<T,M>::Base()
 }
 
 template< class T, class M >
-inline T const* CUtlStack<T,M>::Base() const
+inline const T* CUtlStack<T,M>::Base() const
 {
 	return m_Memory.Base();
 }
@@ -193,7 +193,7 @@ inline T& CUtlStack<T,M>::Top()
 }
 
 template< class T, class M >
-inline T const& CUtlStack<T,M>::Top() const
+inline const T& CUtlStack<T,M>::Top() const
 {
 	assert( m_Size > 0 );
 	return Element(m_Size-1);
@@ -264,7 +264,7 @@ int CUtlStack<T,M>::Push()
 //-----------------------------------------------------------------------------
 
 template< class T, class M >
-int CUtlStack<T,M>::Push( T const& src )
+int CUtlStack<T,M>::Push( const T& src )
 {
 	GrowStack();
 	CopyConstruct( &Element(m_Size-1), src );

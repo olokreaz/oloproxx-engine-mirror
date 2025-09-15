@@ -54,8 +54,8 @@ public:
 
 private:
 	// Disallow copying, use Detach() instead to avoid ambiguity
-	CPlainAutoPtr( CPlainAutoPtr const &x )		   = delete ( "Disallow copying, use Detach() instead to avoid ambiguity" );
-	CPlainAutoPtr &operator=( CPlainAutoPtr const &x ) = delete ( "Disallow copying, use Detach() instead to avoid ambiguity" );
+	CPlainAutoPtr( const CPlainAutoPtr &x )		   = delete ( "Disallow copying, use Detach() instead to avoid ambiguity" );
+	CPlainAutoPtr &operator=( const CPlainAutoPtr &x ) = delete ( "Disallow copying, use Detach() instead to avoid ambiguity" );
 
 public:
 	explicit CPlainAutoPtr( CPlainAutoPtr &&p ) noexcept { Attach( p.Detach( ) ); }
@@ -207,14 +207,14 @@ template< typename T > class CAutoPushPop
 {
 public:
 	explicit CAutoPushPop( T &var ) : m_rVar( var ), m_valPop( var ) {}
-	CAutoPushPop( T &var, T const &valPush ) : m_rVar( var ), m_valPop( var ) { m_rVar = valPush; }
-	CAutoPushPop( T &var, T const &valPush, T const &valPop ) : m_rVar( var ), m_valPop( var ) { m_rVar = valPush; }
+	CAutoPushPop( T &var, const T &valPush ) : m_rVar( var ), m_valPop( var ) { m_rVar = valPush; }
+	CAutoPushPop( T &var, const T &valPush, const T &valPop ) : m_rVar( var ), m_valPop( var ) { m_rVar = valPush; }
 
 	~CAutoPushPop( ) { m_rVar = m_valPop; }
 
 private:    // forbid copying
-	CAutoPushPop( CAutoPushPop const &x );
-	CAutoPushPop &operator=( CAutoPushPop const &x );
+	CAutoPushPop( const CAutoPushPop &x );
+	CAutoPushPop &operator=( const CAutoPushPop &x );
 
 public:
 	T &Get( ) { return m_rVar; }

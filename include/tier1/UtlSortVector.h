@@ -104,7 +104,7 @@ protected:
 	int AddMultipleToTail( int num, const T *pToCopy=NULL );	   
 	int InsertMultipleBefore( int elem, int num, const T *pToCopy=NULL );
 	int InsertMultipleAfter( int elem, int num );
-	int AddVectorToTail( CUtlVector<T> const &src );
+	int AddVectorToTail( const CUtlVector<T >& src );
 
 	struct QSortContext_t
 	{

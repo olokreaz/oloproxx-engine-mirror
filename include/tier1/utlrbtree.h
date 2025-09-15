@@ -155,9 +155,9 @@ public:
 
 	// gets particular elements
 	T&			Element( I i );
-	T const		&Element( I i ) const;
+	const T &Element( I i ) const;
 	T&			operator[]( I i );
-	T const		&operator[]( I i ) const;
+	const T &operator[]( I i ) const;
 
 	// Gets the root
 	I  Root() const;
@@ -204,20 +204,20 @@ public:
 	I  NewNode();
 
 	// Insert method (inserts in order)
-	I  Insert( T const &insert );
+	I  Insert( const T &insert );
 	void Insert( const T *pArray, int nItems );
-	I  InsertIfNotFound( T const &insert );
+	I  InsertIfNotFound( const T &insert );
 
 	// Find method
-	I  Find( T const &search ) const;
+	I  Find( const T &search ) const;
 
 	// Remove methods
 	void     RemoveAt( I i );
-	bool     Remove( T const &remove );
+	bool     Remove( const T &remove );
 	void     RemoveAll( );
 	void	 Purge();
 
-	bool HasElement( T const &search ) const { return Find( search ) != InvalidIndex(); }
+	bool HasElement( const T &search ) const { return Find( search ) != InvalidIndex(); }
 
 	// Allocation, deletion
 	void  FreeNode( I i );
@@ -264,7 +264,7 @@ protected:
 	void  LinkToParent( I i, I parent, bool isLeft );
 
 	// Gets at the links
-	Links_t const	&Links( I i ) const;
+	const Links_t		&Links( I i ) const;
 	Links_t			&Links( I i );      
 
 	// Checks if a link is red or black
@@ -285,10 +285,10 @@ protected:
 	I  InsertAt( I parent, bool leftchild );
 
 	// copy constructors not allowed
-	CUtlRBTree( CUtlRBTree<T, I, L, M> const &tree );
+	CUtlRBTree( const CUtlRBTree<T, I, L, M > &tree );
 
 	// Inserts a node into the tree, doesn't copy the data in.
-	void FindInsertionPosition( T const &insert, I &parent, bool &leftchild );
+	void FindInsertionPosition( const T &insert, I &parent, bool &leftchild );
 
 	// Remove and add back an element in the tree.
 	void	Unlink( I elem );
@@ -306,7 +306,7 @@ protected:
 
 	Node_t* m_pElements;
 
-	FORCEINLINE M const &Elements( void ) const
+	FORCEINLINE const M &Elements( void ) const
 	{
 		return m_Elements;
 	}
@@ -436,7 +436,7 @@ inline T &CUtlRBTree<T, I, L, M>::Element( I i )
 }
 
 template < class T, class I, typename L, class M >
-inline T const &CUtlRBTree<T, I, L, M>::Element( I i ) const  
+inline const T &CUtlRBTree<T, I, L, M>::Element( I i ) const  
 { 
 	return m_Elements[i].m_Data; 
 }
@@ -448,7 +448,7 @@ inline T &CUtlRBTree<T, I, L, M>::operator[]( I i )
 }
 
 template < class T, class I, typename L, class M >
-inline T const &CUtlRBTree<T, I, L, M>::operator[]( I i ) const  
+inline const T &CUtlRBTree<T, I, L, M>::operator[]( I i ) const  
 { 
 	return Element(i); 
 }
@@ -611,7 +611,7 @@ inline void  CUtlRBTree<T, I, L, M>::SetRightChild( I i, I child  )
 //-----------------------------------------------------------------------------
 
 template < class T, class I, typename L, class M >
-inline typename CUtlRBTree<T, I, L, M>::Links_t const &CUtlRBTree<T, I, L, M>::Links( I i ) const 
+inline const typename CUtlRBTree<T, I, L, M>::Links_t &CUtlRBTree<T, I, L, M>::Links( I i ) const 
 {
 	// Sentinel node, makes life easier
 	static Links_t s_Sentinel = 
@@ -1108,7 +1108,7 @@ void CUtlRBTree<T, I, L, M>::RemoveAt(I elem)
 // remove a node in the tree
 //-----------------------------------------------------------------------------
 
-template < class T, class I, typename L, class M > bool CUtlRBTree<T, I, L, M>::Remove( T const &search )
+template < class T, class I, typename L, class M > bool CUtlRBTree<T, I, L, M>::Remove( const T &search )
 {
 	I node = Find( search );
 	if (node != InvalidIndex())
@@ -1479,7 +1479,7 @@ void CUtlRBTree<T, I, L, M>::SetLessFunc( const typename CUtlRBTree<T, I, L, M>:
 
 // Inserts a node into the tree, doesn't copy the data in.
 template < class T, class I, typename L, class M > 
-void CUtlRBTree<T, I, L, M>::FindInsertionPosition( T const &insert, I &parent, bool &leftchild )
+void CUtlRBTree<T, I, L, M>::FindInsertionPosition( const T &insert, I &parent, bool &leftchild )
 {
 	Assert( m_LessFunc );
 
@@ -1502,7 +1502,7 @@ void CUtlRBTree<T, I, L, M>::FindInsertionPosition( T const &insert, I &parent, 
 }
 
 template < class T, class I, typename L, class M > 
-I CUtlRBTree<T, I, L, M>::Insert( T const &insert )
+I CUtlRBTree<T, I, L, M>::Insert( const T &insert )
 {
 	// use copy constructor to copy it in
 	I parent;
@@ -1525,7 +1525,7 @@ void CUtlRBTree<T, I, L, M>::Insert( const T *pArray, int nItems )
 
 
 template < class T, class I, typename L, class M > 
-I CUtlRBTree<T, I, L, M>::InsertIfNotFound( T const &insert )
+I CUtlRBTree<T, I, L, M>::InsertIfNotFound( const T &insert )
 {
 	// use copy constructor to copy it in
 	I parent;
@@ -1560,7 +1560,7 @@ I CUtlRBTree<T, I, L, M>::InsertIfNotFound( T const &insert )
 // finds a node in the tree
 //-----------------------------------------------------------------------------
 template < class T, class I, typename L, class M > 
-I CUtlRBTree<T, I, L, M>::Find( T const &search ) const
+I CUtlRBTree<T, I, L, M>::Find( const T &search ) const
 {
 	Assert( m_LessFunc );
 

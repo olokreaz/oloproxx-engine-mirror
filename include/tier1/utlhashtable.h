@@ -122,7 +122,7 @@ public:
 	// So we duplicate the hash bits. (Note: h *= MASK_HASH+2 is the same as h += h<<HASH_BITS)
 	typedef typename CTypeSelect< INT16_STORAGE, int16, undefined_t >::type uint32_if16BitStorage;
 	typedef typename CTypeSelect< INT16_STORAGE, undefined_t, int32 >::type uint32_if32BitStorage;
-	static FORCEINLINE uint32						IdealIndex( uint32_if16BitStorage h, uint32 m )
+	static FORCEINLINE uint32 IdealIndex( uint32_if16BitStorage h, uint32 m )
 	{
 		h &= MASK_HASH;
 		h *= MASK_HASH + 2;
@@ -144,11 +144,11 @@ public:
 	typedef UtlHashHandle_t handle_t;
 
 protected:
-	typedef CUtlKeyValuePair< KeyT, ValueT >		  KVPair;
-	typedef typename ArgumentTypeInfo< KeyT >::Arg_t	  KeyArg_t;
-	typedef typename ArgumentTypeInfo< ValueT >::Arg_t	  ValueArg_t;
+	typedef CUtlKeyValuePair< KeyT, ValueT > KVPair;
+	typedef typename ArgumentTypeInfo< KeyT >::Arg_t KeyArg_t;
+	typedef typename ArgumentTypeInfo< ValueT >::Arg_t ValueArg_t;
 	typedef typename ArgumentTypeInfo< AlternateKeyT >::Arg_t KeyAlt_t;
-	typedef CUtlHashtableEntry< KeyT, ValueT >		  entry_t;
+	typedef CUtlHashtableEntry< KeyT, ValueT > entry_t;
 
 	enum
 	{
@@ -164,11 +164,11 @@ protected:
 	};
 
 	CUtlMemory< entry_t > m_table;
-	int		      m_nUsed;
-	int		      m_nMinSize;
-	bool		      m_bSizeLocked;
-	KeyIsEqualT	      m_eq;
-	KeyHashT	      m_hash;
+	int m_nUsed;
+	int m_nMinSize;
+	bool m_bSizeLocked;
+	KeyIsEqualT m_eq;
+	KeyHashT m_hash;
 
 	// Allocate an empty table and then re-insert all existing entries.
 	void DoRealloc( int size );
@@ -198,29 +198,29 @@ protected:
 public:
 	explicit CUtlHashtable( int minimumSize = 32 ) : m_nUsed( 0 ), m_nMinSize( MAX( 8, minimumSize ) ), m_bSizeLocked( false ), m_eq( ), m_hash( ) {}
 
-	CUtlHashtable( int minimumSize, const KeyHashT &hash, KeyIsEqualT const &eq = KeyIsEqualT( ) ) : m_nUsed( 0 ), m_nMinSize( MAX( 8, minimumSize ) ), m_bSizeLocked( false ), m_eq( eq ), m_hash( hash ) {}
+	CUtlHashtable( int minimumSize, const KeyHashT &hash, const KeyIsEqualT &eq = KeyIsEqualT( ) ) : m_nUsed( 0 ), m_nMinSize( MAX( 8, minimumSize ) ), m_bSizeLocked( false ), m_eq( eq ), m_hash( hash ) {}
 
-	CUtlHashtable( entry_t *pMemory, unsigned int nCount, const KeyHashT &hash = KeyHashT( ), KeyIsEqualT const &eq = KeyIsEqualT( ) ) : m_nUsed( 0 ), m_nMinSize( 8 ), m_bSizeLocked( false ), m_eq( eq ), m_hash( hash )
+	CUtlHashtable( entry_t *pMemory, unsigned int nCount, const KeyHashT &hash = KeyHashT( ), const KeyIsEqualT &eq = KeyIsEqualT( ) ) : m_nUsed( 0 ), m_nMinSize( 8 ), m_bSizeLocked( false ), m_eq( eq ), m_hash( hash )
 	{
 		SetExternalBuffer( pMemory, nCount );
 	}
 
 	~CUtlHashtable( ) { RemoveAll( ); }
 
-	CUtlHashtable &operator=( CUtlHashtable const &src );
+	CUtlHashtable &operator=( const CUtlHashtable &src );
 
 	// Set external memory
 	void SetExternalBuffer( byte *pRawBuffer, unsigned int nBytes, bool bAssumeOwnership = false, bool bGrowable = false );
 	void SetExternalBuffer( entry_t *pBuffer, unsigned int nSize, bool bAssumeOwnership = false, bool bGrowable = false );
 
 	// Functor/function-pointer access
-	KeyHashT	  &GetHashRef( ) { return m_hash; }
-	KeyIsEqualT	  &GetEqualRef( ) { return m_eq; }
-	KeyHashT const	  &GetHashRef( ) const { return m_hash; }
-	KeyIsEqualT const &GetEqualRef( ) const { return m_eq; }
+	KeyHashT &GetHashRef( ) { return m_hash; }
+	KeyIsEqualT &GetEqualRef( ) { return m_eq; }
+	const KeyHashT &GetHashRef( ) const { return m_hash; }
+	const KeyIsEqualT &GetEqualRef( ) const { return m_eq; }
 
 	// Handle validation
-	bool		IsValidHandle( handle_t idx ) const { return ( unsigned )idx < ( unsigned )m_table.Count( ) && m_table[ idx ].IsValid( ); }
+	bool IsValidHandle( handle_t idx ) const { return ( unsigned )idx < ( unsigned )m_table.Count( ) && m_table[ idx ].IsValid( ); }
 	static handle_t InvalidHandle( ) { return ( handle_t )-1; }
 
 	// Iteration functions
@@ -309,11 +309,11 @@ public:
 
 	// Access functions. Note: if ValueT is empty_t, all functions return const keys.
 	typedef typename KVPair::ValueReturn_t Element_t;
-	KeyT const			      &Key( handle_t idx ) const { return m_table[ idx ]->m_key; }
-	Element_t const			      &Element( handle_t idx ) const { return m_table[ idx ]->GetValue( ); }
-	Element_t			      &Element( handle_t idx ) { return m_table[ idx ]->GetValue( ); }
-	Element_t const			      &operator[]( handle_t idx ) const { return m_table[ idx ]->GetValue( ); }
-	Element_t			      &operator[]( handle_t idx ) { return m_table[ idx ]->GetValue( ); }
+	const KeyT &Key( handle_t idx ) const { return m_table[ idx ]->m_key; }
+	const Element_t &Element( handle_t idx ) const { return m_table[ idx ]->GetValue( ); }
+	Element_t &Element( handle_t idx ) { return m_table[ idx ]->GetValue( ); }
+	const Element_t &operator[]( handle_t idx ) const { return m_table[ idx ]->GetValue( ); }
+	Element_t &operator[]( handle_t idx ) { return m_table[ idx ]->GetValue( ); }
 
 	void ReplaceKey( handle_t idx, KeyArg_t k )
 	{
@@ -326,26 +326,26 @@ public:
 		m_table[ idx ]->m_key = k;
 	}
 
-	Element_t const &Get( KeyArg_t k, Element_t const &defaultValue ) const
+	const Element_t &Get( KeyArg_t k, const Element_t &defaultValue ) const
 	{
 		handle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return Element( h );
 		return defaultValue;
 	}
-	Element_t const &Get( KeyAlt_t k, Element_t const &defaultValue ) const
+	const Element_t &Get( KeyAlt_t k, const Element_t &defaultValue ) const
 	{
 		handle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return Element( h );
 		return defaultValue;
 	}
 
-	Element_t const *GetPtr( KeyArg_t k ) const
+	const Element_t *GetPtr( KeyArg_t k ) const
 	{
 		handle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return &Element( h );
 		return NULL;
 	}
-	Element_t const *GetPtr( KeyAlt_t k ) const
+	const Element_t *GetPtr( KeyAlt_t k ) const
 	{
 		handle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return &Element( h );
@@ -385,7 +385,7 @@ public:
 #endif
 
 private:
-	CUtlHashtable( const CUtlHashtable &copyConstructorIsNotImplemented );
+	CUtlHashtable( const CUtlHashtable &copyConstructorIsNotImplemented ) = delete("copyConstructorIsNotImplemented");
 };
 
 // Set external memory (raw byte buffer, best-fit)
@@ -658,7 +658,7 @@ template< typename KeyT, typename ValueT, typename KeyHashT, typename KeyIsEqual
 }
 
 // Assignment operator. It's up to the user to make sure that the hash and equality functors match.
-template< typename K, typename V, typename H, typename E, typename A > CUtlHashtable< K, V, H, E, A > &CUtlHashtable< K, V, H, E, A >::operator=( CUtlHashtable< K, V, H, E, A > const &src )
+template< typename K, typename V, typename H, typename E, typename A > CUtlHashtable< K, V, H, E, A > &CUtlHashtable< K, V, H, E, A >::operator=( const CUtlHashtable< K, V, H, E, A > &src )
 {
 	if ( &src != this ) {
 		Assert( !m_bSizeLocked || m_table.Count( ) >= src.m_nUsed );
@@ -815,8 +815,8 @@ protected:
 public:
 	KeyHashT	  &GetHashRef( ) { return m_table.GetHashRef( ).m_hash; }
 	KeyIsEqualT	  &GetEqualRef( ) { return m_table.GetEqualRef( ).m_eq; }
-	KeyHashT const	  &GetHashRef( ) const { return m_table.GetHashRef( ).m_hash; }
-	KeyIsEqualT const &GetEqualRef( ) const { return m_table.GetEqualRef( ).m_eq; }
+	const KeyHashT	  &GetHashRef( ) const { return m_table.GetHashRef( ).m_hash; }
+	const KeyIsEqualT &GetEqualRef( ) const { return m_table.GetEqualRef( ).m_eq; }
 
 	UtlHashHandle_t Insert( KeyArg_t k ) { return DoInsert< KeyArg_t >( k ); }
 	UtlHashHandle_t Insert( KeyAlt_t k ) { return DoInsert< KeyAlt_t >( k ); }
@@ -840,10 +840,10 @@ public:
 	int Count( ) const { return m_table.Count( ); }
 
 	typedef typename KVPair::ValueReturn_t Element_t;
-	KeyT const			      &Key( UtlHashHandle_t idx ) const { return m_data[ idx ].m_key; }
-	Element_t const			      &Element( UtlHashHandle_t idx ) const { return m_data[ idx ].GetValue( ); }
+	const KeyT			      &Key( UtlHashHandle_t idx ) const { return m_data[ idx ].m_key; }
+	const Element_t			      &Element( UtlHashHandle_t idx ) const { return m_data[ idx ].GetValue( ); }
 	Element_t			      &Element( UtlHashHandle_t idx ) { return m_data[ idx ].GetValue( ); }
-	Element_t const			      &operator[]( UtlHashHandle_t idx ) const { return m_data[ idx ].GetValue( ); }
+	const Element_t			      &operator[]( UtlHashHandle_t idx ) const { return m_data[ idx ].GetValue( ); }
 	Element_t			      &operator[]( UtlHashHandle_t idx ) { return m_data[ idx ].GetValue( ); }
 
 	void ReplaceKey( UtlHashHandle_t idx, KeyArg_t k )
@@ -857,26 +857,26 @@ public:
 		m_data[ idx ].m_key = k;
 	}
 
-	Element_t const &Get( KeyArg_t k, Element_t const &defaultValue ) const
+	const Element_t &Get( KeyArg_t k, const Element_t &defaultValue ) const
 	{
 		UtlHashHandle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return Element( h );
 		return defaultValue;
 	}
-	Element_t const &Get( KeyAlt_t k, Element_t const &defaultValue ) const
+	const Element_t &Get( KeyAlt_t k, const Element_t &defaultValue ) const
 	{
 		UtlHashHandle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return Element( h );
 		return defaultValue;
 	}
 
-	Element_t const *GetPtr( KeyArg_t k ) const
+	const Element_t *GetPtr( KeyArg_t k ) const
 	{
 		UtlHashHandle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return &Element( h );
 		return NULL;
 	}
-	Element_t const *GetPtr( KeyAlt_t k ) const
+	const Element_t *GetPtr( KeyAlt_t k ) const
 	{
 		UtlHashHandle_t h = Find( k );
 		if ( h != InvalidHandle( ) ) return &Element( h );

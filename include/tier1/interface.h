@@ -207,14 +207,13 @@ bool Sys_IsDebuggerPresent();
 class CDllDemandLoader
 {
 public:
-						CDllDemandLoader( char const *pchModuleName );
+						CDllDemandLoader( const char *pchModuleName );
 	virtual				~CDllDemandLoader();
 	CreateInterfaceFn	GetFactory();
 	void				Unload();
 
 private:
-
-	char const	*m_pchModuleName;
+	const char	*m_pchModuleName;
 	CSysModule	*m_hModule;
 	bool		m_bLoadAttempted;
 };

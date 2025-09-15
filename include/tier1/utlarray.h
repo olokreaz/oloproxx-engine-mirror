@@ -51,7 +51,7 @@ public:
 	~CUtlArray();
 	
 	CUtlArray<T, MAX_SIZE>& operator=( const CUtlArray<T, MAX_SIZE> &other );
-	CUtlArray( CUtlArray const& vec );
+	CUtlArray( const CUtlArray& vec );
 
 	// element access
 	T& operator[]( int i );
@@ -131,7 +131,7 @@ inline CUtlArray<T, MAX_SIZE>& CUtlArray<T, MAX_SIZE>::operator=( const CUtlArra
 }
 
 template< typename T, size_t MAX_SIZE >
-inline CUtlArray<T, MAX_SIZE>::CUtlArray( CUtlArray const& vec )
+inline CUtlArray<T, MAX_SIZE>::CUtlArray( const CUtlArray& vec )
 {
 	for ( size_t n = 0; n < MAX_SIZE; ++n )
 	{

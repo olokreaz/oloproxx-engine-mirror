@@ -236,7 +236,7 @@ inline bool V_isspace( char c ) { return isspace( ( unsigned char )c ) != 0; }
 //-----------------------------------------------------------------------------
 // Purpose: returns true if it's a valid hex string
 //-----------------------------------------------------------------------------
-inline bool V_isvalidhex( char const *in, int inputchars )
+inline bool V_isvalidhex( const char *in, int inputchars )
 {
 	if ( inputchars < 2 ) return false;
 	if ( inputchars % 2 == 1 ) return false;
@@ -284,8 +284,8 @@ inline char *V_strdup( const char *pSrc )
 	return pResult;
 }
 
-void				      V_wcsncpy( OUT_Z_BYTECAP( maxLenInBytes ) wchar_t *pDest, wchar_t const *pSrc, int maxLenInBytes );
-template< size_t maxLenInChars > void V_wcscpy_safe( OUT_Z_ARRAY wchar_t ( &pDest )[ maxLenInChars ], wchar_t const *pSrc ) { V_wcsncpy( pDest, pSrc, maxLenInChars * sizeof( *pDest ) ); }
+void				      V_wcsncpy( OUT_Z_BYTECAP( maxLenInBytes ) wchar_t *pDest, const wchar_t *pSrc, int maxLenInBytes );
+template< size_t maxLenInChars > void V_wcscpy_safe( OUT_Z_ARRAY wchar_t ( &pDest )[ maxLenInChars ], const wchar_t *pSrc ) { V_wcsncpy( pDest, pSrc, maxLenInChars * sizeof( *pDest ) ); }
 
 #define COPY_ALL_CHARACTERS -1
 char				*V_strncat( INOUT_Z_CAP( cchDest ) char *pDest, const char *pSrc, size_t cchDest, int max_chars_to_copy = COPY_ALL_CHARACTERS );
@@ -590,7 +590,7 @@ bool Q_RemoveAllEvilCharacters( char *pch );
 // V_binarytohex( &output, sizeof( output ), buffer, sizeof( buffer ) );
 // would put "ffffffff" into buffer (note null terminator!!!)
 unsigned char V_nibble( char c );
-void	      V_hextobinary( char const *in, int numchars, byte *out, int maxoutputbytes );
+void	      V_hextobinary( const char *in, int numchars, byte *out, int maxoutputbytes );
 void	      V_binarytohex( const byte *in, int inputbytes, char *out, int outsize );
 
 // Tools for working with filenames
@@ -701,7 +701,7 @@ void V_StrRight( const char *pStr, int nChars, OUT_Z_CAP( outSize ) char *pOut, 
 
 // change "special" characters to have their c-style backslash sequence. like \n, \r, \t, ", etc.
 // returns a pointer to a newly allocated string, which you must delete[] when finished with.
-char *V_AddBackSlashesToSpecialChars( char const *pSrc );
+char *V_AddBackSlashesToSpecialChars( const char *pSrc );
 
 // Force slashes of either type to be = separator character
 void V_FixSlashes( char *pname, char separator = CORRECT_PATH_SEPARATOR );
@@ -725,12 +725,12 @@ inline void V_wcscat( INOUT_Z_CAP( cchDest ) wchar_t *dest, const wchar_t *src, 
 // be encoded
 //
 // Returns false if there was not enough room in pDest to encode the entire source string, otherwise true
-bool V_BasicHtmlEntityEncode( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, char const *pIn, const int nInSize, bool bPreserveWhitespace = false );
+bool V_BasicHtmlEntityEncode( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, const char *pIn, const int nInSize, bool bPreserveWhitespace = false );
 
 // Decode a string with htmlentities HTML -- this should handle all special chars, not just the ones Q_BasicHtmlEntityEncode uses.
 //
 // Returns false if there was not enough room in pDest to decode the entire source string, otherwise true
-bool V_HtmlEntityDecodeToUTF8( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, char const *pIn, const int nInSize );
+bool V_HtmlEntityDecodeToUTF8( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, const char *pIn, const int nInSize );
 
 // strips HTML from a string.  Should call Q_HTMLEntityDecodeToUTF8 afterward.
 void V_StripAndPreserveHTML( CUtlBuffer *pbuffer, const char *pchHTML, const char **rgszPreserveTags, uint cPreserveTags, uint cMaxResultSize );
@@ -753,7 +753,7 @@ bool V_IsValidURLCharacter( const char *pch, int *pAdvanceBytes );
 bool V_IsValidDomainNameCharacter( const char *pch, int *pAdvanceBytes );
 
 // Converts BBCode tags to HTML tags
-bool V_BBCodeToHTML( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, char const *pIn, const int nInSize );
+bool V_BBCodeToHTML( OUT_Z_CAP( nDestSize ) char *pDest, const int nDestSize, const char *pIn, const int nInSize );
 
 // helper to identify "mean" spaces, which we don't like in visible identifiers
 // such as player Name

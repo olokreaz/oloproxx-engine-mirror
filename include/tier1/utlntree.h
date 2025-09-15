@@ -124,7 +124,7 @@ protected:
 	}
 	
 	// copy constructors not allowed
-	CUtlNTree( CUtlNTree<T, I> const& tree ) { Assert(0); }
+	CUtlNTree( const CUtlNTree<T, I >& tree ) { Assert(0); }
 	   
 	CUtlMemory<Node_t> m_Memory;
 	I	m_Root;

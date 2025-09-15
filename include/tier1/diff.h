@@ -11,18 +11,19 @@
 #define DIFF_H
 #pragma once
 
-int FindDiffs(uint8 const *NewBlock, uint8 const *OldBlock,
+int FindDiffs( const uint8 *NewBlock, const uint8 *OldBlock,
 			  int NewSize, int OldSize, int &DiffListSize,uint8 *Output,uint32 OutSize);
 
-int FindDiffsForLargeFiles(uint8 const *NewBlock, uint8 const *OldBlock,
+int FindDiffsForLargeFiles( const uint8 *NewBlock,
+			    const uint8 *OldBlock,
 						   int NewSize, int OldSize, int &DiffListSize,uint8 *Output,
 						   uint32 OutSize,
 						   int hashsize=65536);
 
-void ApplyDiffs(uint8 const *OldBlock, uint8 const *DiffList,
+void ApplyDiffs( const uint8 *OldBlock, const uint8 *DiffList,
                 int OldSize, int DiffListSize, int &ResultListSize,uint8 *Output,uint32 OutSize);
 
-int FindDiffsLowMemory(uint8 const *NewBlock, uint8 const *OldBlock,
+int FindDiffsLowMemory( const uint8 *NewBlock, const uint8 *OldBlock,
 					   int NewSize, int OldSize, int &DiffListSize,uint8 *Output,uint32 OutSize);
 
 #endif

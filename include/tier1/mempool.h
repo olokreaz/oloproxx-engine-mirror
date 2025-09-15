@@ -28,7 +28,7 @@
 // Purpose: Optimized pool memory allocator
 //-----------------------------------------------------------------------------
 
-typedef void (*MemoryPoolReportFunc_t)( PRINTF_FORMAT_STRING char const* pMsg, ... );
+typedef void (*MemoryPoolReportFunc_t)( PRINTF_FORMAT_STRING const char * pMsg, ... );
 
 class CUtlMemoryPool
 {

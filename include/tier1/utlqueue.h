@@ -35,15 +35,15 @@ public:
 	bool RemoveAtTail( T &removedElement );
 
 	// return item at the front of the queue
-	T const& Head() const;
+	const T & Head() const;
 	// return item at the end of the queue
-	T const& Tail() const;
+	const T & Tail() const;
 
 	// Add a new item to the end of the queue
-	void	Insert( T const &element );
+	void	Insert( const T &element );
 
 	// checks if an element of this value already exists on the stack, returns true if it does
-	bool		Check( T const element ) const;
+	bool		Check( const T element ) const;
 
 	// iterators may be invalidated by Insert()
 	QueueIter_t First() const;
@@ -51,7 +51,7 @@ public:
 	QueueIter_t Last() const;
 	QueueIter_t Previous( QueueIter_t it ) const;
 	bool IsValid( QueueIter_t it ) const;
-	T const& Element( QueueIter_t it ) const;
+	const T	   & Element( QueueIter_t it ) const;
 
 	// Returns the count of elements in the queue
 	int			Count() const;
@@ -171,7 +171,7 @@ inline bool CUtlQueue<T, M>::RemoveAtTail( T &removedElement )
 }
 
 template <class T, class M>
-inline T const& CUtlQueue<T, M>::Head() const
+inline const T & CUtlQueue<T, M>::Head() const
 {
 	Assert( m_head != QUEUE_ITERATOR_INVALID );
 	if ( m_head == QUEUE_ITERATOR_INVALID )
@@ -184,7 +184,7 @@ inline T const& CUtlQueue<T, M>::Head() const
 }
 
 template <class T, class M>
-inline T const& CUtlQueue<T, M>::Tail() const
+inline const T & CUtlQueue<T, M>::Tail() const
 {
 	Assert( m_tail != QUEUE_ITERATOR_INVALID );
 	if ( m_tail == QUEUE_ITERATOR_INVALID )
@@ -197,7 +197,7 @@ inline T const& CUtlQueue<T, M>::Tail() const
 }
 
 template <class T, class M>
-void CUtlQueue<T, M>::Insert( T const &element )
+void CUtlQueue<T, M>::Insert( const T &element )
 {
 	if ( m_tail == QUEUE_ITERATOR_INVALID )
 	{
@@ -235,7 +235,7 @@ void CUtlQueue<T, M>::Insert( T const &element )
 }
 
 template <class T, class M>
-bool CUtlQueue<T, M>::Check( T const element ) const
+bool CUtlQueue<T, M>::Check( const T element ) const
 {
 	for ( QueueIter_t it = First(); it != QUEUE_ITERATOR_INVALID; it = Next( it ) )
 	{
@@ -316,8 +316,7 @@ bool CUtlQueue<T, M>::IsValid( QueueIter_t it ) const
 	return ( it >= m_head && it < m_memory.Count() ) || ( it >= 0 && it <= m_tail );
 }
 
-template <class T, class M>
-T const& CUtlQueue<T, M>::Element( QueueIter_t it ) const
+template <class T, class M > const T & CUtlQueue<T, M>::Element( QueueIter_t it ) const
 {
 	Assert( it != QUEUE_ITERATOR_INVALID );
 	if ( it == QUEUE_ITERATOR_INVALID )

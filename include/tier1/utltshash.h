@@ -134,9 +134,9 @@ public:
 
 	// Element access
 	T &Element( UtlTSHashHandle_t hHash );
-	T const &Element( UtlTSHashHandle_t hHash ) const;
+	const T &Element( UtlTSHashHandle_t hHash ) const;
 	T &operator[]( UtlTSHashHandle_t hHash );
-	T const &operator[]( UtlTSHashHandle_t hHash ) const;
+	const T &operator[]( UtlTSHashHandle_t hHash ) const;
 	KEYTYPE GetID( UtlTSHashHandle_t hHash ) const;
 
 	// Convert element * to hashHandle
@@ -586,7 +586,7 @@ inline T &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::Element( UtlT
 }
 
 template<class T, int BUCKET_COUNT, class KEYTYPE, class HashFuncs, int nAlignment> 
-inline T const &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::Element( UtlTSHashHandle_t hHash ) const
+inline const T &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::Element( UtlTSHashHandle_t hHash ) const
 {
 	return ((HashFixedData_t *)hHash)->m_Data;
 }
@@ -598,7 +598,7 @@ inline T &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::operator[]( U
 }
 
 template<class T, int BUCKET_COUNT, class KEYTYPE, class HashFuncs, int nAlignment> 
-inline T const &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::operator[]( UtlTSHashHandle_t hHash ) const
+inline const T &CUtlTSHash<T,BUCKET_COUNT,KEYTYPE,HashFuncs,nAlignment>::operator[]( UtlTSHashHandle_t hHash ) const
 {
 	return ((HashFixedData_t *)hHash)->m_Data;
 }

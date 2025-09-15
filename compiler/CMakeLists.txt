@@ -76,13 +76,6 @@ llvm_map_components_to_libnames( llvm_x64_lib
                                  # x86utils
                                  )
 
-
-set_src_and_include( SOURCE
-                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
-                     ${PUBLIC_DIR}/script
-                     scriptmgr
-                     )
-
 set( clang_lib
      clangAnalysis
      clangAnalysisFlowSensitive
@@ -125,6 +118,14 @@ set( clang_lib
      clangToolingSyntax
      clangTransformer
      )
+
+set_src_and_include( SOURCE
+                     ${CMAKE_CURRENT_SOURCE_DIR}/source/
+                     ${PUBLIC_DIR}/script
+                     llvm_pch
+                     
+                     scriptmgr
+                     )
 
 create_target( TARGET_NAME scripts
                TARGET_TYPE dll
