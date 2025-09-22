@@ -61,7 +61,7 @@
 #include "byteswap.h"
 #include "threadsaferefcountedobject.h"
 #include "filetracker.h"
-// #include "filesystem_init.h"
+#include "filesystem_init.h"
 
 #if defined( SUPPORT_PACKED_STORE )
 #include "vpklib/packedstore.h"

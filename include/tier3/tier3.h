@@ -16,10 +16,7 @@
 //-----------------------------------------------------------------------------
 // Forward declarations
 //-----------------------------------------------------------------------------
-namespace tier3::scripts
-{
-	class IScriptMgr;
-}
+class IScriptMgr;
 
 //-----------------------------------------------------------------------------
 // These tier2 libraries must be set by any users of this library.
@@ -27,17 +24,13 @@ namespace tier3::scripts
 // It is hoped that setting this, and using this library will be the common mechanism for
 // allowing link libraries to access tier2 library interfaces
 //-----------------------------------------------------------------------------
-namespace tier3::scripts
-{
-	extern IScriptMgr* mgr;
-}
-extern tier3::scripts::IScriptMgr* g_pScriptMgr;
+extern IScriptMgr* g_pScriptMgr;
 
 //-----------------------------------------------------------------------------
 // Call this to connect to/disconnect from all tier 3 libraries.
 // It's up to the caller to check the globals it cares about to see if ones are missing
 //-----------------------------------------------------------------------------
-void ConnectTier3Libraries( CreateInterfaceFn *pFactoryList, int nFactoryCount );
+void ConnectTier3Libraries( CreateInterfaceFn* pFactoryList, int nFactoryCount );
 void DisconnectTier3Libraries( );
 
 //-----------------------------------------------------------------------------
@@ -52,15 +45,18 @@ public:
 
 	virtual bool Connect( CreateInterfaceFn factory )
 	{
-		if ( !BaseClass::Connect( factory ) ) return false;
+		if ( !BaseClass::Connect( factory ) )
+			return false;
 
-		if ( BaseClass::IsPrimaryAppSystem( ) ) ConnectTier3Libraries( &factory, 1 );
+		if ( BaseClass::IsPrimaryAppSystem( ) )
+			ConnectTier3Libraries( &factory, 1 );
 		return true;
 	}
 
 	virtual void Disconnect( )
 	{
-		if ( BaseClass::IsPrimaryAppSystem( ) ) DisconnectTier3Libraries( );
+		if ( BaseClass::IsPrimaryAppSystem( ) )
+			DisconnectTier3Libraries( );
 		BaseClass::Disconnect( );
 	}
 };

@@ -19,6 +19,7 @@
 #endif
 
 #include <assert.h>
+#include <dbghelp.h>
 #ifdef OSX
 #include <malloc/malloc.h>
 #else

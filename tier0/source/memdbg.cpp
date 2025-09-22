@@ -7,8 +7,6 @@
 
 #include "pch_tier0.h"
 
-
-
 #if !defined( STEAM ) && !defined( NO_MALLOC_OVERRIDE )
 
 	#ifdef OSX
@@ -41,10 +39,10 @@
 	#endif
 	#if ( defined( _DEBUG ) || defined( USE_MEM_DEBUG ) )
 
-		#if defined( _WIN32 ) && ( !defined( _X360 ) && !defined( _WIN64 ) )
+		#if ( defined( _WIN64 ) || defined( _WIN32 ) ) && ( !defined( _X360 ) )
 		// #define USE_STACK_WALK
 		// or:
-		// #define USE_STACK_WALK_DETAILED
+			#define USE_STACK_WALK_DETAILED
 		#endif
 
 	//-----------------------------------------------------------------------------
@@ -70,10 +68,9 @@ static char s_szStatsComment[ 256 ];
 
 		#if defined( USE_STACK_WALK ) || defined( USE_STACK_WALK_DETAILED )
 			#include <dbghelp.h>
-
 			#pragma comment( lib, "Dbghelp.lib" )
-
-			#pragma auto_inline( off )
+			#if !defined( _WIN64 )	  // for x86
+				#pragma auto_inline( off )
 __declspec( naked ) DWORD GetEIP( )
 {
 	__asm
@@ -107,11 +104,15 @@ int WalkStack( void **ppAddresses, int nMaxAddresses, int nSkip = 0 )
 	// Walk the stack.
 	int nWalked = 0;
 	nSkip++;
-	while ( nMaxAddresses - nWalked > 0 ) {
-		if ( !StackWalk64( IMAGE_FILE_MACHINE_I386, hProcess, hThread, &frame, NULL, NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL ) ) break;
+	while ( nMaxAddresses - nWalked > 0 )
+	{
+		if ( !StackWalk64( IMAGE_FILE_MACHINE_I386, hProcess, hThread, &frame, NULL, NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL ) )
+			break;
 
-		if ( nSkip == 0 ) {
-			if ( frame.AddrFrame.Offset == 0 ) {
+		if ( nSkip == 0 )
+		{
+			if ( frame.AddrFrame.Offset == 0 )
+			{
 				// End of stack.
 				break;
 			}
@@ -119,16 +120,20 @@ int WalkStack( void **ppAddresses, int nMaxAddresses, int nSkip = 0 )
 			*ppAddresses++ = ( void * )frame.AddrPC.Offset;
 			nWalked++;
 
-			if ( frame.AddrPC.Offset == frame.AddrReturn.Offset ) {
+			if ( frame.AddrPC.Offset == frame.AddrReturn.Offset )
+			{
 				// Catching a stack loop
 				break;
 			}
-		} else {
+		}
+		else
+		{
 			nSkip--;
 		}
 	}
 
-	if ( nMaxAddresses ) memset( ppAddresses, 0, ( nMaxAddresses - nWalked ) * sizeof( *ppAddresses ) );
+	if ( nMaxAddresses )
+		memset( ppAddresses, 0, ( nMaxAddresses - nWalked ) * sizeof( *ppAddresses ) );
 
 	return nWalked;
 }
@@ -139,7 +144,8 @@ bool GetModuleFromAddress( void *address, char *pResult )
 
 	moduleInfo.SizeOfStruct = sizeof( moduleInfo );
 
-	if ( SymGetModuleInfo( GetCurrentProcess( ), ( DWORD )address, &moduleInfo ) ) {
+	if ( SymGetModuleInfo( GetCurrentProcess( ), ( DWORD )address, &moduleInfo ) )
+	{
 		strcpy( pResult, moduleInfo.ModuleName );
 		return true;
 	}
@@ -150,7 +156,8 @@ bool GetModuleFromAddress( void *address, char *pResult )
 bool GetCallerModule( char *pDest )
 {
 	static bool bInit;
-	if ( !bInit ) {
+	if ( !bInit )
+	{
 		PSTR psUserSearchPath = NULL;
 		psUserSearchPath      = "u:\\data\\game\\bin\\;u:\\data\\game\\episodic\\bin\\;u:\\data\\game\\hl2\\bin\\;\\\\perforce\\symbols";
 		SymInitialize( GetCurrentProcess( ), psUserSearchPath, true );
@@ -162,7 +169,7 @@ bool GetCallerModule( char *pDest )
 	return ( pCaller != 0 && GetModuleFromAddress( pCaller, pDest ) );
 }
 
-			#if defined( USE_STACK_WALK_DETAILED )
+				#if defined( USE_STACK_WALK_DETAILED )
 
 //
 // Note: StackDescribe function is non-reentrant:
@@ -190,22 +197,33 @@ char *StackDescribe( void **ppAddresses, int nMaxAddresses )
 	s_chStackDescription[ 0 ] = 0;
 	char *pchBuffer		  = s_chStackDescription;
 
-	for ( int k = 0; k < nMaxAddresses; ++k ) {
-		if ( !ppAddresses[ k ] ) break;
+	for ( int k = 0; k < nMaxAddresses; ++k )
+	{
+		if ( !ppAddresses[ k ] )
+			break;
 
 		pchBuffer += strlen( pchBuffer );
-		if ( SymGetLineFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpLineOffset, &hlpLine ) ) {
+		if ( SymGetLineFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpLineOffset, &hlpLine ) )
+		{
 			char const *pchFileName = hlpLine.FileName ? hlpLine.FileName + strlen( hlpLine.FileName ) : NULL;
-			for ( size_t numSlashesAllowed = 2; pchFileName > hlpLine.FileName; --pchFileName ) {
-				if ( *pchFileName == '\\' ) {
-					if ( numSlashesAllowed-- ) continue;
-					else break;
+			for ( size_t numSlashesAllowed = 2; pchFileName > hlpLine.FileName; --pchFileName )
+			{
+				if ( *pchFileName == '\\' )
+				{
+					if ( numSlashesAllowed-- )
+						continue;
+					else
+						break;
 				}
 			}
 			sprintf( pchBuffer, hlpLineOffset ? "%s:%d+0x%I32X" : "%s:%d", pchFileName, hlpLine.LineNumber, hlpLineOffset );
-		} else if ( SymGetSymFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpSymbolOffset, &hlpSymbol ) ) {
+		}
+		else if ( SymGetSymFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpSymbolOffset, &hlpSymbol ) )
+		{
 			sprintf( pchBuffer, ( hlpSymbolOffset > 0 && !( hlpSymbolOffset >> 63 ) ) ? "%s+0x%I64X" : "%s", hlpSymbol.Name, hlpSymbolOffset );
-		} else {
+		}
+		else
+		{
 			sprintf( pchBuffer, "#0x%08p", ppAddresses[ k ] );
 		}
 
@@ -217,7 +235,152 @@ char *StackDescribe( void **ppAddresses, int nMaxAddresses )
 	return s_chStackDescription;
 }
 
-			#endif	  // #if defined( USE_STACK_WALK_DETAILED )
+				#endif	  // #if defined( USE_STACK_WALK_DETAILED )
+
+			#else		  // For x64
+
+int WalkStack( void **ppAddresses, int nMaxAddresses, int nSkip = 0 )
+{
+	HANDLE hProcess = GetCurrentProcess( );
+	HANDLE hThread	= GetCurrentThread( );
+
+	CONTEXT context;
+	RtlCaptureContext( &context );
+
+	STACKFRAME64 frame{ };
+	memset( &frame, 0, sizeof( frame ) );
+
+	DWORD machineType = IMAGE_FILE_MACHINE_AMD64;
+
+	frame.AddrPC.Offset    = context.Rip;
+	frame.AddrPC.Mode      = AddrModeFlat;
+	frame.AddrFrame.Offset = context.Rbp;
+	frame.AddrFrame.Mode   = AddrModeFlat;
+	frame.AddrStack.Offset = context.Rsp;
+	frame.AddrStack.Mode   = AddrModeFlat;
+
+	int nWalked = 0;
+	nSkip++;    // чтобы пропустить сам WalkStack и его вызователя
+
+	while ( nMaxAddresses - nWalked > 0 )
+	{
+		if ( !StackWalk64( machineType, hProcess, hThread, &frame, &context, NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL ) )
+			break;
+
+		if ( frame.AddrPC.Offset == 0 )
+			break;
+
+		if ( nSkip == 0 )
+		{
+			*ppAddresses++ = ( void * )frame.AddrPC.Offset;
+			nWalked++;
+
+			if ( frame.AddrPC.Offset == frame.AddrReturn.Offset )
+				break;	  // защита от зацикливания
+		}
+		else
+		{
+			nSkip--;
+		}
+	}
+
+	if ( nMaxAddresses > 0 )
+		memset( ppAddresses, 0, ( nMaxAddresses - nWalked ) * sizeof( *ppAddresses ) );
+
+	return nWalked;
+}
+
+bool GetModuleFromAddress( void *address, char *pResult )
+{
+	IMAGEHLP_MODULE moduleInfo{ };
+
+	moduleInfo.SizeOfStruct = sizeof( moduleInfo );
+
+	if ( SymGetModuleInfo( GetCurrentProcess( ), ( DWORD )address, &moduleInfo ) )
+	{
+		strcpy( pResult, moduleInfo.ModuleName );
+		return true;
+	}
+
+	return false;
+}
+
+bool GetCallerModule( char *pDest )
+{
+	static bool bInit;
+	if ( !bInit )
+	{
+		PSTR psUserSearchPath = NULL;
+		psUserSearchPath      = "u:\\data\\game\\bin\\;u:\\data\\game\\episodic\\bin\\;u:\\data\\game\\hl2\\bin\\;\\\\perforce\\symbols";
+		SymInitialize( GetCurrentProcess( ), psUserSearchPath, true );
+		bInit = true;
+	}
+	void *pCaller;
+	WalkStack( &pCaller, 1, 2 );
+
+	return ( pCaller != 0 && GetModuleFromAddress( pCaller, pDest ) );
+}
+
+				#if defined( USE_STACK_WALK_DETAILED )
+
+char *StackDescribe( void **ppAddresses, int nMaxAddresses )
+{
+	static thread_local char s_chStackDescription[ 32 * 1024 ];
+	static thread_local char s_chSymbolBuffer[ sizeof( IMAGEHLP_SYMBOL64 ) + 1024 ];
+
+	IMAGEHLP_SYMBOL64 &hlpSymbol = *( IMAGEHLP_SYMBOL64 * )s_chSymbolBuffer;
+	hlpSymbol.SizeOfStruct	     = sizeof( IMAGEHLP_SYMBOL64 );
+	hlpSymbol.MaxNameLength	     = 1024;
+	DWORD64 hlpSymbolOffset	     = 0;
+
+	IMAGEHLP_LINE64 hlpLine;
+	hlpLine.SizeOfStruct = sizeof( IMAGEHLP_LINE64 );
+	DWORD hlpLineOffset  = 0;
+
+	s_chStackDescription[ 0 ] = 0;
+	char *pchBuffer		  = s_chStackDescription;
+
+	for ( int k = 0; k < nMaxAddresses; ++k )
+	{
+		if ( !ppAddresses[ k ] )
+			break;
+
+		pchBuffer += strlen( pchBuffer );
+		if ( SymGetLineFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpLineOffset, &hlpLine ) )
+		{
+			const char *pchFileName = hlpLine.FileName ? hlpLine.FileName + strlen( hlpLine.FileName ) : NULL;
+			for ( size_t numSlashesAllowed = 2; pchFileName > hlpLine.FileName; --pchFileName )
+			{
+				if ( *pchFileName == '\\' )
+				{
+					if ( numSlashesAllowed-- )
+						continue;
+					else
+						break;
+				}
+			}
+			sprintf( pchBuffer, hlpLineOffset ? "%s:%d+0x%llX" : "%s:%d", pchFileName, hlpLine.LineNumber, ( unsigned long long )hlpLineOffset );
+		}
+		else if ( SymGetSymFromAddr64( GetCurrentProcess( ), ( DWORD64 )ppAddresses[ k ], &hlpSymbolOffset, &hlpSymbol ) )
+		{
+			sprintf( pchBuffer, ( hlpSymbolOffset > 0 ) ? "%s+0x%llX" : "%s", hlpSymbol.Name, ( unsigned long long )hlpSymbolOffset );
+		}
+		else
+		{
+			sprintf( pchBuffer, "#0x%p", ppAddresses[ k ] );
+		}
+
+		pchBuffer += strlen( pchBuffer );
+		sprintf( pchBuffer, "<--" );
+	}
+	*pchBuffer = 0;
+
+	return s_chStackDescription;
+}
+
+				#endif
+
+			#endif
 
 		#else
 
@@ -273,7 +436,8 @@ inline void *InternalMalloc( size_t nSize, const char *pFileName, int nLine )
 {
 		#ifdef OSX
 	void *pAllocedMem = malloc_zone_malloc( malloc_default_zone( ), nSize + sizeof( DbgMemHeader_t ) );
-	if ( !pAllocedMem ) return NULL;
+	if ( !pAllocedMem )
+		return NULL;
 	DbgMemHeader_t *pInternalMem = GetCrtDbgMemHeader( pAllocedMem );
 
 	pInternalMem->m_pFileName	       = pFileName;
@@ -286,7 +450,8 @@ inline void *InternalMalloc( size_t nSize, const char *pFileName, int nLine )
 	DbgMemHeader_t *pInternalMem;
 			#if defined( POSIX ) || !defined( _DEBUG )
 	pInternalMem = ( DbgMemHeader_t * )malloc( nSize + sizeof( DbgMemHeader_t ) );
-	if ( !pInternalMem ) return NULL;
+	if ( !pInternalMem )
+		return NULL;
 	pInternalMem->m_pFileName	       = pFileName;
 	pInternalMem->m_nLineNumber	       = nLine;
 	*( ( int * )pInternalMem->m_Reserved ) = 0xf00df00d;
@@ -301,7 +466,8 @@ inline void *InternalMalloc( size_t nSize, const char *pFileName, int nLine )
 
 inline void *InternalRealloc( void *pMem, size_t nNewSize, const char *pFileName, int nLine )
 {
-	if ( !pMem ) return InternalMalloc( nNewSize, pFileName, nLine );
+	if ( !pMem )
+		return InternalMalloc( nNewSize, pFileName, nLine );
 
 		#ifdef OSX
 	void *pNewAllocedMem = NULL;
@@ -332,7 +498,8 @@ inline void *InternalRealloc( void *pMem, size_t nNewSize, const char *pFileName
 
 inline void InternalFree( void *pMem )
 {
-	if ( !pMem ) return;
+	if ( !pMem )
+		return;
 
 	DbgMemHeader_t *pInternalMem = ( DbgMemHeader_t * )pMem - 1;
 		#if !defined( _DEBUG ) || defined( POSIX )
@@ -493,7 +660,10 @@ public:
 		#endif
 	}
 
-	virtual MemAllocFailHandler_t SetAllocFailHandler( MemAllocFailHandler_t pfnMemAllocFailHandler ) { return NULL; }    // debug heap doesn't attempt retries
+	virtual MemAllocFailHandler_t SetAllocFailHandler( MemAllocFailHandler_t pfnMemAllocFailHandler )
+	{
+		return NULL;
+	}    // debug heap doesn't attempt retries
 
 		#if defined( _MEMTEST )
 	void SetStatsExtraInfo( const char *pMapName, const char *pComment )
@@ -552,9 +722,11 @@ private:
 		bool operator<( const MemInfoKey_t &key ) const
 		{
 			int iret = stricmp( m_pFileName, key.m_pFileName );
-			if ( iret < 0 ) return true;
+			if ( iret < 0 )
+				return true;
 
-			if ( iret > 0 ) return false;
+			if ( iret > 0 )
+				return false;
 
 			return m_nLine < key.m_nLine;
 		}
@@ -569,7 +741,7 @@ private:
 	// Maps file name to info
 	typedef std::map< MemInfoKey_t, MemInfo_t, std::less< MemInfoKey_t >, CNoRecurseAllocator< std::pair< const MemInfoKey_t, MemInfo_t > > > StatMap_t;
 	typedef StatMap_t::iterator														  StatMapIter_t;
-	typedef StatMap_t::value_type														  StatMapEntry_t;
+	typedef StatMap_t::value_type StatMapEntry_t;
 
 	typedef std::set< const char *, CStringLess, CNoRecurseAllocator< const char * > > Filenames_t;
 
@@ -658,7 +830,8 @@ CThreadMutex g_DbgMemMutex CONSTRUCT_EARLY;
 //-----------------------------------------------------------------------------
 int CDbgMemAlloc::s_pCountSizes[ CDbgMemAlloc::NUM_BYTE_COUNT_BUCKETS ] = { 16, 32, 128, 1024, INT_MAX };
 
-const char *CDbgMemAlloc::s_pCountHeader[ CDbgMemAlloc::NUM_BYTE_COUNT_BUCKETS ] = { "<=16 byte allocations", "17-32 byte allocations", "33-128 byte allocations", "129-1024 byte allocations", ">1024 byte allocations" };
+const char *CDbgMemAlloc::s_pCountHeader[ CDbgMemAlloc::NUM_BYTE_COUNT_BUCKETS ]
+		= { "<=16 byte allocations", "17-32 byte allocations", "33-128 byte allocations", "129-1024 byte allocations", ">1024 byte allocations" };
 
 //-----------------------------------------------------------------------------
 // Standard output
@@ -684,14 +857,16 @@ CDbgMemAlloc::CDbgMemAlloc( ) : m_sMemoryAllocFailed( ( size_t )0 )
 	m_OutputFunc   = DefaultHeapReportFunc;
 	m_bInitialized = false;
 
-	if ( !IsDebug( ) && !IsX360( ) ) Plat_DebugString( "USE_MEM_DEBUG is enabled in a release build. Don't check this in!\n" );
+	if ( !IsDebug( ) && !IsX360( ) )
+		Plat_DebugString( "USE_MEM_DEBUG is enabled in a release build. Don't check this in!\n" );
 }
 
 CDbgMemAlloc::~CDbgMemAlloc( ) { Shutdown( ); }
 
 void CDbgMemAlloc::Initialize( )
 {
-	if ( !m_bInitialized ) {
+	if ( !m_bInitialized )
+	{
 		m_pFilenames   = new Filenames_t;
 		m_pStatMap     = new StatMap_t;
 		m_bInitialized = true;
@@ -703,9 +878,11 @@ void CDbgMemAlloc::Initialize( )
 //-----------------------------------------------------------------------------
 void CDbgMemAlloc::Shutdown( )
 {
-	if ( m_bInitialized ) {
+	if ( m_bInitialized )
+	{
 		Filenames_t::const_iterator iter = m_pFilenames->begin( );
-		while ( iter != m_pFilenames->end( ) ) {
+		while ( iter != m_pFilenames->end( ) )
+		{
 			char *pFileName = ( char * )( *iter );
 			free( pFileName );
 			iter++;
@@ -730,7 +907,8 @@ extern "C" BOOL APIENTRY MemDbgDllMain( HMODULE hDll, DWORD dwReason, PVOID pvRe
 	UNREFERENCED_PARAMETER( pvReserved );
 
 	// Check if we are shutting down
-	if ( dwReason == DLL_PROCESS_DETACH ) {
+	if ( dwReason == DLL_PROCESS_DETACH )
+	{
 		// CDbgMemAlloc is a global object and destructs after the _Lockit object in the CRT runtime,
 		//  so we can't actually operate on the STL object in a normal destructor here as its support libraries have been turned off already
 		s_DbgMemAlloc.Shutdown( );
@@ -751,11 +929,14 @@ void *CDbgMemAlloc::Alloc( size_t nSize )
 	const char *pFileName = g_pszUnknown;
 	int	    nLine;
 	GetActualDbgInfo( pFileName, nLine );
-	if ( pFileName == g_pszUnknown ) int x = 3;
+	if ( pFileName == g_pszUnknown )
+		int x = 3;
 	/**/
 	char szModule[ MAX_PATH ];
-	if ( GetCallerModule( szModule ) ) return Alloc( nSize, szModule, 0 );
-	else return Alloc( nSize, g_pszUnknown, 0 );
+	if ( GetCallerModule( szModule ) )
+		return Alloc( nSize, szModule, 0 );
+	else
+		return Alloc( nSize, g_pszUnknown, 0 );
 	//	return malloc( nSize );
 }
 
@@ -773,8 +954,10 @@ void *CDbgMemAlloc::Realloc( void *pMem, size_t nSize )
 */
 	// FIXME: Should these gather stats?
 	char szModule[ MAX_PATH ];
-	if ( GetCallerModule( szModule ) ) return Realloc( pMem, nSize, szModule, 0 );
-	else return Realloc( pMem, nSize, g_pszUnknown, 0 );
+	if ( GetCallerModule( szModule ) )
+		return Realloc( pMem, nSize, szModule, 0 );
+	else
+		return Realloc( pMem, nSize, g_pszUnknown, 0 );
 	//	return realloc( pMem, nSize );
 }
 
@@ -792,7 +975,8 @@ void *CDbgMemAlloc::Expand_NoLongerSupported( void *pMem, size_t nSize ) { retur
 //-----------------------------------------------------------------------------
 void CDbgMemAlloc::PushAllocDbgInfo( const char *pFileName, int nLine )
 {
-	if ( g_DbgInfoStack == ( int )NULL ) {
+	if ( g_DbgInfoStack == ( int )NULL )
+	{
 		g_DbgInfoStack	     = ( DbgInfoStack_t * )DebugAlloc( sizeof( DbgInfoStack_t ) * DBG_INFO_STACK_DEPTH );
 		g_nDbgInfoStackDepth = -1;
 	}
@@ -805,7 +989,8 @@ void CDbgMemAlloc::PushAllocDbgInfo( const char *pFileName, int nLine )
 
 void CDbgMemAlloc::PopAllocDbgInfo( )
 {
-	if ( g_DbgInfoStack == ( int )NULL ) {
+	if ( g_DbgInfoStack == ( int )NULL )
+	{
 		g_DbgInfoStack	     = ( DbgInfoStack_t * )DebugAlloc( sizeof( DbgInfoStack_t ) * DBG_INFO_STACK_DEPTH );
 		g_nDbgInfoStackDepth = -1;
 	}
@@ -821,7 +1006,8 @@ uint32 CDbgMemAlloc::GetDebugInfoSize( ) { return sizeof( DbgInfoStack_t ) * DBG
 
 void CDbgMemAlloc::SaveDebugInfo( void *pvDebugInfo )
 {
-	if ( g_DbgInfoStack == ( int )NULL ) {
+	if ( g_DbgInfoStack == ( int )NULL )
+	{
 		g_DbgInfoStack	     = ( DbgInfoStack_t * )DebugAlloc( sizeof( DbgInfoStack_t ) * DBG_INFO_STACK_DEPTH );
 		g_nDbgInfoStackDepth = -1;
 	}
@@ -833,7 +1019,8 @@ void CDbgMemAlloc::SaveDebugInfo( void *pvDebugInfo )
 
 void CDbgMemAlloc::RestoreDebugInfo( const void *pvDebugInfo )
 {
-	if ( g_DbgInfoStack == ( int )NULL ) {
+	if ( g_DbgInfoStack == ( int )NULL )
+	{
 		g_DbgInfoStack	     = ( DbgInfoStack_t * )DebugAlloc( sizeof( DbgInfoStack_t ) * DBG_INFO_STACK_DEPTH );
 		g_nDbgInfoStackDepth = -1;
 	}
@@ -847,13 +1034,16 @@ void CDbgMemAlloc::InitDebugInfo( void *pvDebugInfo, const char *pchRootFileName
 {
 	int32 *pnStackDepth = ( int32 * )pvDebugInfo;
 
-	if ( pchRootFileName ) {
+	if ( pchRootFileName )
+	{
 		*pnStackDepth = 0;
 
 		DbgInfoStack_t *pStackRoot = ( DbgInfoStack_t * )( pnStackDepth + 1 );
 		pStackRoot->m_pFileName	   = FindOrCreateFilename( pchRootFileName );
 		pStackRoot->m_nLine	   = nLine;
-	} else {
+	}
+	else
+	{
 		*pnStackDepth = -1;
 	}
 }
@@ -867,12 +1057,14 @@ void CDbgMemAlloc::GetActualDbgInfo( const char *&pFileName, int &nLine )
 	return;
 		#endif
 
-	if ( g_DbgInfoStack == ( int )NULL ) {
+	if ( g_DbgInfoStack == ( int )NULL )
+	{
 		g_DbgInfoStack	     = ( DbgInfoStack_t * )DebugAlloc( sizeof( DbgInfoStack_t ) * DBG_INFO_STACK_DEPTH );
 		g_nDbgInfoStackDepth = -1;
 	}
 
-	if ( g_nDbgInfoStackDepth >= 0 && g_DbgInfoStack[ 0 ].m_pFileName ) {
+	if ( g_nDbgInfoStackDepth >= 0 && g_DbgInfoStack[ 0 ].m_pFileName )
+	{
 		pFileName = g_DbgInfoStack[ 0 ].m_pFileName;
 		nLine	  = g_DbgInfoStack[ 0 ].m_nLine;
 	}
@@ -891,7 +1083,8 @@ const char *CDbgMemAlloc::FindOrCreateFilename( const char *pFileName )
 	// in some piece of memory in a DLL; if that DLL becomes unloaded,
 	// we'll have a pointer to crap memory
 
-	if ( !pFileName ) pFileName = g_pszUnknown;
+	if ( !pFileName )
+		pFileName = g_pszUnknown;
 
 		#if defined( USE_STACK_WALK_DETAILED )
 	{
@@ -900,18 +1093,22 @@ const char *CDbgMemAlloc::FindOrCreateFilename( const char *pFileName )
 		void *arrStackAddresses[ 10 ] = { 0 };
 		int   numStackAddrRetrieved   = WalkStack( arrStackAddresses, 10, 0 );
 		char *szStack		      = StackDescribe( arrStackAddresses, numStackAddrRetrieved );
-		if ( szStack && *szStack ) pFileName = szStack;	   // Use the stack description for the allocation
+		if ( szStack && *szStack )
+			pFileName = szStack;	// Use the stack description for the allocation
 	}
-		#endif						   // #if defined( USE_STACK_WALK_DETAILED )
+		#endif				// #if defined( USE_STACK_WALK_DETAILED )
 
 	char			   *pszFilenameCopy;
 	Filenames_t::const_iterator iter = m_pFilenames->find( pFileName );
-	if ( iter == m_pFilenames->end( ) ) {
+	if ( iter == m_pFilenames->end( ) )
+	{
 		int nLen	= strlen( pFileName ) + 1;
 		pszFilenameCopy = ( char * )DebugAlloc( nLen );
 		memcpy( pszFilenameCopy, pFileName, nLen );
 		m_pFilenames->insert( pszFilenameCopy );
-	} else {
+	}
+	else
+	{
 		pszFilenameCopy = ( char * )( *iter );
 	}
 
@@ -927,7 +1124,8 @@ CDbgMemAlloc::MemInfo_t &CDbgMemAlloc::FindOrCreateEntry( const char *pFileName,
 	// Oh how I love crazy STL. retval.first == the StatMapIter_t in the std::pair
 	// retval.first->second == the MemInfo_t that's part of the StatMapIter_t
 	std::pair< StatMapIter_t, bool > retval;
-	if ( m_pStatMap ) retval = m_pStatMap->insert( StatMapEntry_t( MemInfoKey_t( pFileName, line ), MemInfo_t( ) ) );
+	if ( m_pStatMap )
+		retval = m_pStatMap->insert( StatMapEntry_t( MemInfoKey_t( pFileName, line ), MemInfo_t( ) ) );
 	return retval.first->second;
 }
 
@@ -952,14 +1150,18 @@ void CDbgMemAlloc::RegisterAllocation( MemInfo_t &info, size_t nLogicalSize, siz
 {
 	++info.m_nCurrentCount;
 	++info.m_nTotalCount;
-	if ( info.m_nCurrentCount > info.m_nPeakCount ) info.m_nPeakCount = info.m_nCurrentCount;
+	if ( info.m_nCurrentCount > info.m_nPeakCount )
+		info.m_nPeakCount = info.m_nCurrentCount;
 
 	info.m_nCurrentSize += nLogicalSize;
 	info.m_nTotalSize += nLogicalSize;
-	if ( info.m_nCurrentSize > info.m_nPeakSize ) info.m_nPeakSize = info.m_nCurrentSize;
+	if ( info.m_nCurrentSize > info.m_nPeakSize )
+		info.m_nPeakSize = info.m_nCurrentSize;
 
-	for ( int i = 0; i < NUM_BYTE_COUNT_BUCKETS; ++i ) {
-		if ( nLogicalSize <= s_pCountSizes[ i ] ) {
+	for ( int i = 0; i < NUM_BYTE_COUNT_BUCKETS; ++i )
+	{
+		if ( nLogicalSize <= s_pCountSizes[ i ] )
+		{
 			++info.m_pCount[ i ];
 			break;
 		}
@@ -969,7 +1171,8 @@ void CDbgMemAlloc::RegisterAllocation( MemInfo_t &info, size_t nLogicalSize, siz
 	Assert( info.m_nPeakSize >= info.m_nCurrentSize );
 
 	info.m_nOverheadSize += ( nActualSize - nLogicalSize );
-	if ( info.m_nOverheadSize > info.m_nPeakOverheadSize ) info.m_nPeakOverheadSize = info.m_nOverheadSize;
+	if ( info.m_nOverheadSize > info.m_nPeakOverheadSize )
+		info.m_nPeakOverheadSize = info.m_nOverheadSize;
 
 	info.m_nTime += nTime;
 }
@@ -988,8 +1191,10 @@ void CDbgMemAlloc::RegisterDeallocation( MemInfo_t &info, size_t nLogicalSize, s
 	--info.m_nCurrentCount;
 	info.m_nCurrentSize -= nLogicalSize;
 
-	for ( int i = 0; i < NUM_BYTE_COUNT_BUCKETS; ++i ) {
-		if ( nLogicalSize <= s_pCountSizes[ i ] ) {
+	for ( int i = 0; i < NUM_BYTE_COUNT_BUCKETS; ++i )
+	{
+		if ( nLogicalSize <= s_pCountSizes[ i ] )
+		{
 			--info.m_pCount[ i ];
 			break;
 		}
@@ -1009,11 +1214,14 @@ void CDbgMemAlloc::RegisterDeallocation( MemInfo_t &info, size_t nLogicalSize, s
 
 const char *CDbgMemAlloc::GetAllocatonFileName( void *pMem )
 {
-	if ( !pMem ) return "";
+	if ( !pMem )
+		return "";
 
 	CrtDbgMemHeader_t *pHeader = GetCrtDbgMemHeader( pMem );
-	if ( pHeader->m_pFileName ) return pHeader->m_pFileName;
-	else return g_pszUnknown;
+	if ( pHeader->m_pFileName )
+		return pHeader->m_pFileName;
+	else
+		return g_pszUnknown;
 }
 
 //-----------------------------------------------------------------------------
@@ -1021,7 +1229,8 @@ const char *CDbgMemAlloc::GetAllocatonFileName( void *pMem )
 //-----------------------------------------------------------------------------
 int CDbgMemAlloc::GetAllocatonLineNumber( void *pMem )
 {
-	if ( !pMem ) return 0;
+	if ( !pMem )
+		return 0;
 
 	CrtDbgMemHeader_t *pHeader = GetCrtDbgMemHeader( pMem );
 	return pHeader->m_nLineNumber;
@@ -1034,9 +1243,11 @@ void *CDbgMemAlloc::Alloc( size_t nSize, const char *pFileName, int nLine )
 {
 	HEAP_LOCK( );
 
-	if ( !m_bInitialized ) return InternalMalloc( nSize, pFileName, nLine );
+	if ( !m_bInitialized )
+		return InternalMalloc( nSize, pFileName, nLine );
 
-	if ( pFileName != g_pszUnknown ) pFileName = FindOrCreateFilename( pFileName );
+	if ( pFileName != g_pszUnknown )
+		pFileName = FindOrCreateFilename( pFileName );
 
 	GetActualDbgInfo( pFileName, nLine );
 
@@ -1053,8 +1264,14 @@ void *CDbgMemAlloc::Alloc( size_t nSize, const char *pFileName, int nLine )
 
 	ApplyMemoryInitializations( pMem, nSize );
 
-	if ( pMem ) RegisterAllocation( GetAllocatonFileName( pMem ), GetAllocatonLineNumber( pMem ), InternalLogicalSize( pMem ), InternalMSize( pMem ), m_Timer.GetDuration( ).GetMicroseconds( ) );
-	else SetCRTAllocFailed( nSize );
+	if ( pMem )
+		RegisterAllocation( GetAllocatonFileName( pMem ),
+				    GetAllocatonLineNumber( pMem ),
+				    InternalLogicalSize( pMem ),
+				    InternalMSize( pMem ),
+				    m_Timer.GetDuration( ).GetMicroseconds( ) );
+	else
+		SetCRTAllocFailed( nSize );
 	//
 	return pMem;
 }
@@ -1065,9 +1282,11 @@ void *CDbgMemAlloc::Realloc( void *pMem, size_t nSize, const char *pFileName, in
 
 	pFileName = FindOrCreateFilename( pFileName );
 
-	if ( !m_bInitialized ) return InternalRealloc( pMem, nSize, pFileName, nLine );
+	if ( !m_bInitialized )
+		return InternalRealloc( pMem, nSize, pFileName, nLine );
 
-	if ( pMem != 0 ) RegisterDeallocation( GetAllocatonFileName( pMem ), GetAllocatonLineNumber( pMem ), InternalLogicalSize( pMem ), InternalMSize( pMem ), 0 );
+	if ( pMem != 0 )
+		RegisterDeallocation( GetAllocatonFileName( pMem ), GetAllocatonLineNumber( pMem ), InternalLogicalSize( pMem ), InternalMSize( pMem ), 0 );
 
 	GetActualDbgInfo( pFileName, nLine );
 
@@ -1075,18 +1294,26 @@ void *CDbgMemAlloc::Realloc( void *pMem, size_t nSize, const char *pFileName, in
 	pMem = InternalRealloc( pMem, nSize, pFileName, nLine );
 	m_Timer.End( );
 
-	if ( pMem ) RegisterAllocation( GetAllocatonFileName( pMem ), GetAllocatonLineNumber( pMem ), InternalLogicalSize( pMem ), InternalMSize( pMem ), m_Timer.GetDuration( ).GetMicroseconds( ) );
-	else SetCRTAllocFailed( nSize );
+	if ( pMem )
+		RegisterAllocation( GetAllocatonFileName( pMem ),
+				    GetAllocatonLineNumber( pMem ),
+				    InternalLogicalSize( pMem ),
+				    InternalMSize( pMem ),
+				    m_Timer.GetDuration( ).GetMicroseconds( ) );
+	else
+		SetCRTAllocFailed( nSize );
 	return pMem;
 }
 
 void CDbgMemAlloc::Free( void *pMem, const char * /*pFileName*/, int nLine )
 {
-	if ( !pMem ) return;
+	if ( !pMem )
+		return;
 
 	HEAP_LOCK( );
 
-	if ( !m_bInitialized ) {
+	if ( !m_bInitialized )
+	{
 		InternalFree( pMem );
 		return;
 	}
@@ -1113,7 +1340,8 @@ size_t CDbgMemAlloc::GetSize( void *pMem )
 {
 	HEAP_LOCK( );
 
-	if ( !pMem ) return CalcHeapUsed( );
+	if ( !pMem )
+		return CalcHeapUsed( );
 
 	return InternalMSize( pMem );
 }
@@ -1164,7 +1392,8 @@ int CDbgMemAlloc::CrtCheckMemory( void )
 		#if !defined( DBGMEM_CHECKMEMORY ) || defined( POSIX )
 	return 1;
 		#else
-	if ( !_CrtCheckMemory( ) ) {
+	if ( !_CrtCheckMemory( ) )
+	{
 		Msg( "Memory check failed!\n" );
 		return 0;
 	}
@@ -1228,7 +1457,8 @@ int CDbgMemAlloc::heapchk( )
 void CDbgMemAlloc::DumpBlockStats( void *p )
 {
 	DbgMemHeader_t *pBlock = ( DbgMemHeader_t * )p - 1;
-	if ( !CrtIsValidHeapPointer( pBlock ) ) {
+	if ( !CrtIsValidHeapPointer( pBlock ) )
+	{
 		Msg( "0x%p is not valid heap pointer\n", p );
 		return;
 	}
@@ -1267,10 +1497,12 @@ void CDbgMemAlloc::DumpMemInfo( const char *pAllocationName, int line, const Mem
 //-----------------------------------------------------------------------------
 void CDbgMemAlloc::DumpFileStats( )
 {
-	if ( !m_pStatMap ) return;
+	if ( !m_pStatMap )
+		return;
 
 	StatMapIter_t iter = m_pStatMap->begin( );
-	while ( iter != m_pStatMap->end( ) ) {
+	while ( iter != m_pStatMap->end( ) )
+	{
 		DumpMemInfo( iter->first.m_pFileName, iter->first.m_nLine, iter->second );
 		iter++;
 	}
@@ -1282,9 +1514,11 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 
 	char	   szFileName[ MAX_PATH ];
 	static int s_FileCount = 0;
-	if ( m_OutputFunc == DefaultHeapReportFunc ) {
+	if ( m_OutputFunc == DefaultHeapReportFunc )
+	{
 		char *pPath = "";
-		if ( IsX360( ) ) pPath = "D:\\";
+		if ( IsX360( ) )
+			pPath = "D:\\";
 
 		#if defined( _MEMTEST ) && defined( _X360 )
 		char szXboxName[ 32 ];
@@ -1292,11 +1526,22 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 		DWORD numChars = sizeof( szXboxName );
 		DmGetXboxName( szXboxName, &numChars );
 		char *pXboxName = strstr( szXboxName, "_360" );
-		if ( pXboxName ) *pXboxName = '\0';
+		if ( pXboxName )
+			*pXboxName = '\0';
 
 		SYSTEMTIME systemTime;
 		GetLocalTime( &systemTime );
-		_snprintf( szFileName, sizeof( szFileName ), "%s%s_%2.2d%2.2d_%2.2d%2.2d%2.2d_%d.txt", pPath, s_szStatsMapName, systemTime.wMonth, systemTime.wDay, systemTime.wHour, systemTime.wMinute, systemTime.wSecond, s_FileCount );
+		_snprintf( szFileName,
+			   sizeof( szFileName ),
+			   "%s%s_%2.2d%2.2d_%2.2d%2.2d%2.2d_%d.txt",
+			   pPath,
+			   s_szStatsMapName,
+			   systemTime.wMonth,
+			   systemTime.wDay,
+			   systemTime.wHour,
+			   systemTime.wMinute,
+			   systemTime.wSecond,
+			   s_FileCount );
 		#else
 		_snprintf( szFileName, sizeof( szFileName ), "%s%s%d.txt", pPath, pchFileBase, s_FileCount );
 		#endif
@@ -1305,10 +1550,12 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 		++s_FileCount;
 
 		s_DbgFile = fopen( szFileName, "wt" );
-		if ( !s_DbgFile ) return;
+		if ( !s_DbgFile )
+			return;
 	}
 
-	m_OutputFunc( "Allocation type\tCurrent Size(k)\tPeak Size(k)\tTotal Allocations(k)\tOverhead Size(k)\tPeak Overhead Size(k)\tTime(ms)\tCurrent Count\tPeak Count\tTotal Count" );
+	m_OutputFunc( "Allocation type\tCurrent Size(k)\tPeak Size(k)\tTotal Allocations(k)\tOverhead Size(k)\tPeak Overhead Size(k)\tTime(ms)\tCurrent "
+		      "Count\tPeak Count\tTotal Count" );
 
 	for ( int i = 0; i < NUM_BYTE_COUNT_BUCKETS; ++i ) m_OutputFunc( "\t%s", s_pCountHeader[ i ] );
 
@@ -1317,7 +1564,8 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 	DumpMemInfo( "Totals", 0, m_GlobalInfo );
 
 		#ifdef WIN32
-	if ( IsX360( ) ) {
+	if ( IsX360( ) )
+	{
 		// add a line that has free memory
 		size_t usedMemory, freeMemory;
 		GlobalMemoryStatus( &usedMemory, &freeMemory );
@@ -1330,7 +1578,8 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 
 	DumpFileStats( );
 
-	if ( m_OutputFunc == DefaultHeapReportFunc ) {
+	if ( m_OutputFunc == DefaultHeapReportFunc )
+	{
 		fclose( s_DbgFile );
 
 		#if defined( _X360 ) && !defined( _RETAIL )
@@ -1341,7 +1590,8 @@ void CDbgMemAlloc::DumpStatsFileBase( char const *pchFileBase )
 
 void CDbgMemAlloc::GlobalMemoryStatus( size_t *pUsedMemory, size_t *pFreeMemory )
 {
-	if ( !pUsedMemory || !pFreeMemory ) return;
+	if ( !pUsedMemory || !pFreeMemory )
+		return;
 
 		#if defined( _X360 )
 
@@ -1566,12 +1816,14 @@ static void *override_realloc_hook( struct _malloc_zone_t *zone, void *ptr, size
 static void override_free_hook( struct _malloc_zone_t *zone, void *ptr )
 {
 	// sometime they pass in a null pointer from higher level calls, just ignore it
-	if ( !ptr ) return;
+	if ( !ptr )
+		return;
 
 	set_osx_hooks( );
 
 	DbgMemHeader_t *pInternalMem = GetCrtDbgMemHeader( ptr );
-	if ( *( ( int * )pInternalMem->m_Reserved ) == 0xf00df00d ) InternalFree( ptr );
+	if ( *( ( int * )pInternalMem->m_Reserved ) == 0xf00df00d )
+		InternalFree( ptr );
 
 	set_override_hooks( );
 }
@@ -1616,7 +1868,8 @@ static inline void unprotect_malloc_zone( malloc_zone_t *malloc_zone )
 {
 	// Starting in OS X 10.7 the default zone defaults to read-only, version 8.
 	// The version check may not be necessary, but we know it was RW before that.
-	if ( malloc_zone->version >= 8 ) {
+	if ( malloc_zone->version >= 8 )
+	{
 			#ifdef __aarch64__
 		// MoeMod : this is required for Apple Silicon
 		pthread_jit_write_protect_np( false );
@@ -1627,7 +1880,8 @@ static inline void unprotect_malloc_zone( malloc_zone_t *malloc_zone )
 
 static inline void protect_malloc_zone( malloc_zone_t *malloc_zone )
 {
-	if ( malloc_zone->version >= 8 ) {
+	if ( malloc_zone->version >= 8 )
+	{
 		vm_protect( mach_task_self( ), ( uintptr_t )malloc_zone, sizeof( malloc_zone_t ), 0, VM_PROT_READ );
 			#ifdef __aarch64__
 		// MoeMod : this is required for Apple Silicon
@@ -1676,10 +1930,10 @@ static inline void set_osx_hooks( void )
 
 	// These are func's we could optionally override right now on OSX but don't need to
 
-	//malloc_zone->size = (size_t (*)(_malloc_zone_t*, const void *))osx_size_hook;
-	//malloc_zone->calloc = (void* (*)(_malloc_zone_t*, size_t, size_t))osx_calloc_hook;
-	//malloc_zone->valloc = (void* (*)(_malloc_zone_t*, size_t))osx_valloc_hook;
-	//malloc_zone->destroy = (void (*)(_malloc_zone_t*))osx_destroy_hook;
+	// malloc_zone->size = (size_t (*)(_malloc_zone_t*, const void *))osx_size_hook;
+	// malloc_zone->calloc = (void* (*)(_malloc_zone_t*, size_t, size_t))osx_calloc_hook;
+	// malloc_zone->valloc = (void* (*)(_malloc_zone_t*, size_t))osx_valloc_hook;
+	// malloc_zone->destroy = (void (*)(_malloc_zone_t*))osx_destroy_hook;
 }
 
 /*
@@ -1700,10 +1954,10 @@ static inline void set_override_hooks( void )
 	protect_malloc_zone( malloc_zone );
 
 	// These are func's we could optionally override right now on OSX but don't need to
-	//malloc_zone->size = override_size_hook;
-	//malloc_zone->calloc = override_calloc_hook;
+	// malloc_zone->size = override_size_hook;
+	// malloc_zone->calloc = override_calloc_hook;
 	// malloc_zone->valloc = override_valloc_hook;
-	//malloc_zone->destroy = override_destroy_hook;
+	// malloc_zone->destroy = override_destroy_hook;
 }
 
 //

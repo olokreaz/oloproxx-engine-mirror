@@ -70,8 +70,8 @@ public:
 	InterfaceReg(InstantiateInterfaceFn fn, const char *pName);
 
 public:
-	InstantiateInterfaceFn	m_CreateFn;
-	const char				*m_pName;
+	InstantiateInterfaceFn m_CreateFn;
+	const char	      *m_pName;
 
 	InterfaceReg			*m_pNext; // For the global list.
 	static InterfaceReg		*s_pInterfaceRegs;
@@ -168,9 +168,9 @@ DLL_EXPORT void *CreateInterfaceThunk( const char *pName, int *pReturnCode );
 //-----------------------------------------------------------------------------
 // UNDONE: This is obsolete, use the module load/unload/get instead!!!
 //-----------------------------------------------------------------------------
-extern CreateInterfaceFn	Sys_GetFactory( CSysModule *pModule );
-extern CreateInterfaceFn	Sys_GetFactory( const char *pModuleName );
-extern CreateInterfaceFn	Sys_GetFactoryThis( void );
+extern CreateInterfaceFn Sys_GetFactory( CSysModule *pModule );
+extern CreateInterfaceFn Sys_GetFactory( const char *pModuleName );
+extern CreateInterfaceFn Sys_GetFactoryThis( void );
 
 enum Sys_Flags
 {
@@ -183,8 +183,8 @@ enum Sys_Flags
 // The factory for that module should be passed on to dependent components for
 // proper versioning.
 //-----------------------------------------------------------------------------
-extern CSysModule			*Sys_LoadModule( const char *pModuleName, Sys_Flags flags = SYS_NOFLAGS );
-extern void					Sys_UnloadModule( CSysModule *pModule );
+extern CSysModule *Sys_LoadModule( const char *pModuleName, Sys_Flags flags = SYS_NOFLAGS );
+extern void Sys_UnloadModule( CSysModule *pModule );
 
 // This is a helper function to load a module, get its factory, and get a specific interface.
 // You are expected to free all of these things.
@@ -207,15 +207,15 @@ bool Sys_IsDebuggerPresent();
 class CDllDemandLoader
 {
 public:
-						CDllDemandLoader( const char *pchModuleName );
-	virtual				~CDllDemandLoader();
-	CreateInterfaceFn	GetFactory();
-	void				Unload();
+	CDllDemandLoader( const char *pchModuleName );
+	virtual ~CDllDemandLoader( );
+	CreateInterfaceFn GetFactory( );
+	void Unload( );
 
 private:
-	const char	*m_pchModuleName;
-	CSysModule	*m_hModule;
-	bool		m_bLoadAttempted;
+	const char *m_pchModuleName;
+	CSysModule *m_hModule;
+	bool m_bLoadAttempted;
 };
 
 #endif

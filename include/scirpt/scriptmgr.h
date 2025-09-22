@@ -25,31 +25,32 @@ enum EScriptLoadType_t
 	LOAD_TYPE_FILE,
 };
 
-namespace tier3::scripts
+abstract_class IScriptMgr : IAppSystem
 {
+public:
+	// cotr
+	IScriptMgr( ) {}
+	virtual ~IScriptMgr( ) {}
 
+	virtual ScriptHandle_t LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface = nullptr ) = 0;
+	virtual void*	       Lookup( ScriptHandle_t module, const char* symbolName )					      = 0;
 
-	abstract_class IScriptMgr : IAppSystem
+	//=============================================================================//
+	// RegistrateInterfaceScript - подгрузка динамического интерфейса для скрипат
+	// ScriptMgr_DeclareScriptInterface( NAME, {decl} )
+	//
+	//=============================================================================//
+	virtual void  RegistrateInterfaceScript( const char* name, const char* decl )	   = 0;
+	virtual void* RequestInterfaceInstance( const char* name, ScriptHandle_t hScript ) = 0;
+
+	template<typename TInterface> TInterface* FactoryInterface(const char* pPath)
 	{
-		public:
-		// cotr
-		IScriptMgr( ) {}
-		virtual ~IScriptMgr( ) {}
 
-		virtual ScriptHandle_t LoadFromFile(const char* pPath, const char* pPathID, const char* pScriptInterface = nullptr) = 0;
-		virtual void* Lookup(ScriptHandle_t module, const char* symbolName) = 0;
+	}
 
-		//=============================================================================//
-		// RegistrateInterfaceScript - подгрузка динамического интерфейса для скрипат
-		// ScriptMgr_DeclareScriptInterface( NAME, {decl} )
-		//
-		//=============================================================================//
-		virtual void RegistrateInterfaceScript(const char* name, const char* decl) = 0;
-		virtual void* RequestInterfaceInstance(const char* name, ScriptHandle_t hScript ) = 0;
-	};
+};
 
-}
-
+extern IScriptMgr* g_pScriptMgr;
 
 
 #endif	  // COMPILER_H

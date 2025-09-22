@@ -532,10 +532,11 @@ CreateInterfaceFn CDllDemandLoader::GetFactory( )
 {
 	if ( !m_hModule && !m_bLoadAttempted ) {
 		m_bLoadAttempted = true;
-		m_hModule	 = Sys_LoadModule( m_pchModuleName );
+		m_hModule = Sys_LoadModule( m_pchModuleName );
 	}
 
-	if ( !m_hModule ) return NULL;
+	if ( !m_hModule )
+		return NULL;
 
 	return Sys_GetFactory( m_hModule );
 }

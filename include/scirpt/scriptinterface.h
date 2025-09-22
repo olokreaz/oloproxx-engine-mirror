@@ -5,26 +5,38 @@
 #ifndef OLOPROXX_ENGINE_SCRIPTINTERFACE_H
 #define OLOPROXX_ENGINE_SCRIPTINTERFACE_H
 
-struct ScriptInterfaceDesc_t
+class ScriptInterfaceReg
 {
+public:
+	ScriptInterfaceReg(const char* pName, const char* pDecl)
+	{
+		name = pName;
+		decl = pDecl;
+		m_pNext = s_pInterfaceRegs;
+		s_pInterfaceRegs = this;
+	}
+
+	~ScriptInterfaceReg() {};
+
+public:
 	const char* name;
 	const char* decl;
+
+	ScriptInterfaceReg* m_pNext; // For the global list
+	inline static ScriptInterfaceReg* s_pInterfaceRegs = 0;
 };
 
-#define DECLARE_SCRIPT_INTERFACE( NAME, DECL )                                                                                                                \
-	static const ScriptInterfaceDesc_t		   NAME##_desc = { #NAME, "struct " #NAME " " #DECL };                                                 \
-	struct NAME : public api::script::IScriptInterface DECL
+#define DECLARE_SCRIPT_INTERFACE( NAME, DECL )                                                                                                                 \
+	static const ScriptInterfaceReg	      NAME##_desc( #NAME, "struct " #NAME " " #DECL );                                                                 \
+	struct NAME : public IScriptInterface DECL
 
-namespace api::script
+class IScriptInterface
 {
-	class IScriptInterface
-	{
-	public:
-		virtual const char* GetName( )	      = 0;
-		virtual const char* GetDescription( ) = 0;
+public:
+	virtual const char* GetName( )	      = 0;
+	virtual const char* GetDescription( ) = 0;
 
-		virtual ~IScriptInterface( ) {}
-	};
-}    // namespace api::script
+	virtual ~IScriptInterface( ) {}
+};
 
 #endif	  // OLOPROXX_ENGINE_SCRIPTINTERFACE_H

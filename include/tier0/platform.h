@@ -1596,6 +1596,9 @@ template< class T, size_t N > inline void Destruct( T ( *pMemory )[ N ] )
 //		friend class CInner;
 //	};
 
+
+PLATFORM_INTERFACE bool vtune( bool resume );
+
 #define GET_OUTER( OuterType, OuterMember ) ( ( OuterType * )( ( uint8 * )this - offsetof( OuterType, OuterMember ) ) )
 
 /*	TEMPLATE_FUNCTION_TABLE()
@@ -1654,8 +1657,6 @@ template< class T, size_t N > inline void Destruct( T ( *pMemory )[ N ] )
 		FunctionWrapper<9>::Function
 	};
 */
-
-PLATFORM_INTERFACE bool vtune( bool resume );
 
 #define TEMPLATE_FUNCTION_TABLE( RETURN_TYPE, NAME, ARGS, COUNT )                                                                                                                                                                                        \
                                                                                                                                                                                                                                                          \
