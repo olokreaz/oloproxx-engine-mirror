@@ -58,7 +58,7 @@
 
 
 // memdbgon must be the last include file in a .cpp file!!!
-#include "scirpt/scriptmgr.h"
+#include "script/scriptmgr.h"
 #include "tier0/memdbgon.h"
 
 static IEngineAPI* g_pEngineAPI;

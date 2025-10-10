@@ -23,7 +23,7 @@
 				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
 				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
 
-				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/Debug",
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/",
 
 				"LLVM_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/llvm",
 				"Clang_DIR": "W:/dev/compiles/llvm/d21/lib/cmake/clang",
@@ -60,7 +60,7 @@
 				"CMAKE_C_COMPILER_LAUNCHER": "ccache.exe",
 				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache.exe",
 
-				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/Release",
+				"CMAKE_INSTALL_PREFIX": "${sourceDir}/../install/",
 
 				"LLVM_DIR": "W:/dev/compiles/llvm/21/lib/cmake/llvm",
 				"Clang_DIR": "W:/dev/compiles/llvm/21/lib/cmake/clang",

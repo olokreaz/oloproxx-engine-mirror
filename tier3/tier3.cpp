@@ -24,44 +24,15 @@ IScriptMgr* g_pScriptMgr;
 void ConnectTier3Libraries( CreateInterfaceFn* pFactoryList, int nFactoryCount )
 {
 	// Don't connect twice..
-	/* Assert( !g_pInterface ); */
-	do
+	Assert( !g_pScriptMgr );
+
+	for ( auto i = 0; i < nFactoryCount; ++i )
 	{
-		if ( !( !g_pScriptMgr ) )
-		{
-			_SpewInfo( SPEW_ASSERT, "tier3.cpp", 28 );
-			SpewRetval_t retAssert = _SpewMessage( "%s", static_cast< const char* >( "Assertion Failed: ""!g_pScriptMgr" ) );
-			CallAssertFailedNotifyFunc( "tier3.cpp", 28,"Assertion Failed: ""!g_pScriptMgr" );
-			( ( void )0 );
-			if ( retAssert == SPEW_DEBUGGER )
-			{
-				if ( !ShouldUseNewAssertDialog( )
-				     || DoNewAssertDialog( "tier3.cpp", 28,
-							   "Assertion Failed: "
-							   "!g_pScriptMgr" ) )
-				{
-					__debugbreak( );
-				}
-				if ( false )
-					_ExitOnFatalAssert( "tier3.cpp", 28 );
-			}
-		}
-	}
-	while ( 0 );
-	for ( int i = 0; i < nFactoryCount; ++i )
-	{
-		/*
-			if ( !g_pInterface ) g_pInterface = ( IInterface * )pFactoryList[ i ]( INTERFACE_INTERFACE_VERSION, NULL );
-		*/
 		if ( !g_pScriptMgr )
 			g_pScriptMgr = ( IScriptMgr* )pFactoryList[ i ]( SCRIPTMGR_INTERFACE_VERSION, NULL );
 	}
 }
 
-void DisconnectTier3Libraries( )
-{
-	/*
-		g_pInterface = NULL;
-	*/
+void DisconnectTier3Libraries( ) {
 	g_pScriptMgr = NULL;
 }

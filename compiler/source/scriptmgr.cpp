@@ -5,8 +5,10 @@
 //=============================================================================//
 
 #include "llvm_pch.h"
+#include <llvm/ExecutionEngine/Orc/LLJIT.h>
+#include <llvm/IR/Verifier.h>
 
-#include "scirpt/scriptmgr.h"
+#include "script/scriptmgr.h"
 
 #include "KeyValues.h"
 #include "filesystem.h"
@@ -22,24 +24,42 @@
 
 #define SCRIPTMGR_LOCK( ) AUTO_LOCK( m_Mutex )
 
+namespace orc = llvm::orc;
+
 struct ExecuteModule_t
 {
-	llvm::orc::ThreadSafeModule TSM;
+	orc::ThreadSafeModule TSM;
+	orc::LLJIT* J;
+	orc::JITDylib* dylib;
 };
 
-struct ModuleScript_t
+struct CompileModule_t
 {
-	UtlSymId_t m_Name;
-
-	ExecuteModule_t m_Execute;
-
-	std::unique_ptr< llvm::MemoryBuffer >	   m_code;
-	std::unique_ptr< clang::CompilerInstance > m_CI;
+	std::unique_ptr< llvm::MemoryBuffer > buffer;
+	std::unique_ptr< clang::CompilerInstance > CI;
 };
 
-static clang::CompilerInvocation gs_CInv;
+struct Script_t
+{
+	uint64 flags;
+	UtlSymId_t name;
+	UtlSymId_t interfaceName;
+	const char* sig;
+	CompileModule_t compileModule;
+	ExecuteModule_t executeModule;
+};
 
-IFileSystem* filesystem = NULL;
+class CCompilationScript
+{
+public:
+	CCompilationScript( ) : CI{s_In}
+	{
+
+	}
+	~CCompilationScript( ) = default;
+
+	std::unique_ptr<clang::CompilerInstance> CI;
+};
 
 class CScriptMgr : public CTier3AppSystem< IScriptMgr >
 {
@@ -51,27 +71,29 @@ public:
 	void* QueryInterface( const char* pInterfaceName ) override;
 
 	InitReturnVal_t Init( ) override;
-	void		Shutdown( ) override;
+	void Shutdown( ) override;
 
 	bool Connect( CreateInterfaceFn factory ) override;
 	void Disconnect( ) override;
 
 	ScriptHandle_t LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface ) override { return nullptr; }
 
-	void* Lookup( ScriptHandle_t module, const char* symbolName ) override;
+	void* Lookup( ScriptHandle_t M, const char* symbolName ) override;
 
 	void* RequestInterfaceInstance( const char* name, ScriptHandle_t hScript ) override { return nullptr; }
 	void  RegistrateInterfaceScript( const char* name, const char* decl ) override;
 
 private:
-	CUtlSymbolTable			       m_symbols;
-	CUtlMap< UtlSymId_t, ModuleScript_t* > m_ScriptTable;
-	CThreadFastMutex		       m_Mutex;
+	CUtlSymbolTable	m_symbols;
+	CUtlMap< UtlSymId_t, Script_t* > m_ScriptTable;
+	CThreadFastMutex m_Mutex;
 };
 
 static CScriptMgr g_ScriptMgr;
-IScriptMgr*	  g_pScriptMgr = &g_ScriptMgr;
+IScriptMgr* g_pScriptMgr; // = &g_ScriptMgr;
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CScriptMgr, IScriptMgr, SCRIPTMGR_INTERFACE_VERSION, g_ScriptMgr );
+
+static IFileSystem* filesystem = NULL;
 
 CScriptMgr::CScriptMgr( ) {}
 CScriptMgr::~CScriptMgr( ) {}
@@ -88,7 +110,7 @@ static clang::CompilerInvocation g_CInvocation;
 class EngineFile : public llvm::vfs::File
 {
 public:
-	EngineFile( const char* path ) : path{ path } {}
+	explicit EngineFile( const char* path ) : path{ path } {}
 	llvm::ErrorOr< llvm::vfs::Status > status( ) override
 	{
 		const char* pszName = V_GetFileName( path );
@@ -157,7 +179,7 @@ llvm::IntrusiveRefCntPtr< llvm::vfs::OverlayFileSystem > g_overlayFileSystem;
 
 static std::unique_ptr< clang::CompilerInstance > GetCompilerInstance( )
 {
-	auto* CI	     = new clang::CompilerInstance( );
+	auto* CI = new clang::CompilerInstance( );
 	CI->getInvocation( ) = g_CInvocation;
 
 	CI->createFileManager( g_overlayFileSystem );
@@ -187,13 +209,13 @@ InitReturnVal_t CScriptMgr::Init( )
 
 	std::string err;
 	if ( llvm::sys::DynamicLibrary::LoadLibraryPermanently( nullptr, &err ) )
-		Warning( "bad call sys::DynamicLibrary::LoadLibraryPermanently: %s\n", err.c_str( ) );
+		Warning( "Bad call sys::DynamicLibrary::LoadLibraryPermanently: %s\n", err.c_str( ) );
 
-	auto& CI = g_CInvocation;
+	clang::CompilerInvocation& CI = g_CInvocation;
 	{
-		auto& TO     = CI.getTargetOpts( );
-		TO.Triple    = llvm::sys::getDefaultTargetTriple( );
-		TO.CPU	     = std::string( llvm::sys::getHostCPUName( ) );
+		clang::TargetOptions& TO = CI.getTargetOpts( );
+		TO.Triple = llvm::sys::getDefaultTargetTriple( );
+		TO.CPU = std::string( llvm::sys::getHostCPUName( ) );
 		TO.CodeModel = "default";
 		TO.Features.clear( );
 
@@ -202,35 +224,35 @@ InitReturnVal_t CScriptMgr::Init( )
 	}
 
 	{
-		auto& LangOpts			    = CI.getLangOpts( );
-		LangOpts.CPlusPlus		    = true;
-		LangOpts.CPlusPlus26		    = true;
-		LangOpts.CXXABI			    = clang::TargetCXXABI::Microsoft;
-		LangOpts.LangStd		    = clang::LangStandard::lang_gnucxx26;
-		LangOpts.CXXExceptions		    = false;
-		LangOpts.Bool			    = true;
-		LangOpts.WChar			    = true;
-		LangOpts.Char8			    = true;
+		clang::LangOptions& LangOpts = CI.getLangOpts( );
+		LangOpts.CPlusPlus = true;
+		LangOpts.CPlusPlus26 = true;
+		LangOpts.CXXABI = clang::TargetCXXABI::Microsoft;
+		LangOpts.LangStd = clang::LangStandard::lang_gnucxx26;
+		LangOpts.CXXExceptions = false;
+		LangOpts.Bool = true;
+		LangOpts.WChar = true;
+		LangOpts.Char8 = true;
 		LangOpts.EncodeCXXClassTemplateSpec = true;
 
 		clang::FrontendOptions& FE = CI.getFrontendOpts( );
-		FE.ProgramAction	   = clang::frontend::EmitLLVMOnly;
+		FE.ProgramAction = clang::frontend::EmitLLVMOnly;
 	}
 
 	{
-		auto& CG     = CI.getCodeGenOpts( );
+		clang::CodeGenOptions& CG = CI.getCodeGenOpts( );
 		CG.CodeModel = "default";
 		CG.setDebugInfo( llvm::codegenoptions::NoDebugInfo );
-		CG.DataSections	    = true;
+		CG.DataSections = true;
 		CG.FunctionSections = true;
 	}
 
 	{
 		CI.getAnalyzerOpts( ).AnalyzeAll = true;
 
-		CI.getDiagnosticOpts( ).Pedantic       = true;
+		CI.getDiagnosticOpts( ).Pedantic = true;
 		CI.getDiagnosticOpts( ).PedanticErrors = true;
-		CI.getDiagnosticOpts( ).ErrorLimit     = 999;
+		CI.getDiagnosticOpts( ).ErrorLimit = 999;
 
 		CI.getHeaderSearchOpts( ).AddPath( "include", clang::frontend::Angled, false, false );
 	}
@@ -272,41 +294,36 @@ void CScriptMgr::Disconnect( )
 	BaseClass::Disconnect( );
 }
 
-// compilation
+void* CScriptMgr::Lookup( ScriptHandle_t M, const char* symbolName )
+{
+	AssertValidStringPtr( symbolName );
+	Assert( M );
+	if (!M)
+		return nullptr;
 
-// ScriptHandle_t CScriptMgr::LoadScript( KeyValues* opts )
-// {
-// 	using tier3::scripts::ScriptHandle_t;
-// 	const char* name = opts->GetString( "$name" );
-// 	const char* filename = opts->GetString( "$filename" );
-//
-// 	if ( ( !name && !filename ) || ( name && filename ) )
-// 	{
-// 		if ( name && filename )
-// 			DevWarning( "Can't load name: %s or filename: %s - load all options", name, filename );
-// 		DebuggerBreakIfDebugging( );
-// 		return nullptr;
-// 	}
-//
-// 	ModuleScript_t* module = nullptr;
-//
-// 	module->m_CI = GetCompilerInstance();
-//
-// 	if ( !module->m_CI )
-// 		return nullptr;
-//
-// 	module->m_CI->getFrontendOpts(  ).Inputs.emplace_back( clang::FrontendInputFile(module->m_code->getMemBufferRef(  ), clang::Language::CXX)  );
-//
-// 	module->m_Execute = {  };
-//
-// 	return nullptr;
-// }
+	Script_t* module = (Script_t*)M;
+	if (module->flags ^ SCRIPT_STAGE_READY_TO_EXECUTE)
+		return nullptr;
 
-void* CScriptMgr::Lookup( ScriptHandle_t module, const char* symbolName ) { return nullptr; }
+	Assert( module->executeModule.dylib && module->executeModule.J );
+	auto addr = module->executeModule.J->lookup( *module->executeModule.dylib, symbolName );
 
-void CScriptMgr::RegistrateInterfaceScript( const char* name, const char* decl ) {}
+	if ( !addr )
+	{
+		auto E = addr.takeError(  );
+		DevWarning( 1, "SScriptMgr::Lookup(%s,%s): not resolved symbol: %s", toString(std::move(E)).c_str(  ) );
+		return nullptr;
+	}
 
-// TODO: добавь биндиг с C/C++ интерфейсом
+	return addr->toPtr<void*>(  );
+}
+
+void CScriptMgr::RegistrateInterfaceScript( const char* name, const char* decl )
+{
+	auto symbol = m_symbols.AddString( name );
+	
+}
+
 
 DECLARE_SCRIPT_INTERFACE( TestInterfaceScript, {
 

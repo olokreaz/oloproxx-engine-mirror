@@ -4,10 +4,6 @@ project( scripts )
 find_package( LLVM CONFIG REQUIRED )
 find_package( Clang CONFIG REQUIRED )
 
-message(STATUS "LLVM_DIR = ${LLVM_DIR}")
-message(STATUS "LLVM_INCLUDE_DIRS = ${LLVM_INCLUDE_DIRS}")
-message(STATUS "LLVM_LIBRARY_DIRS = ${LLVM_LIBRARY_DIRS}")
-
 list( APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}" )
 include( HandleLLVMOptions )
 
@@ -122,9 +118,11 @@ set( clang_lib
 set_src_and_include( SOURCE
                      ${CMAKE_CURRENT_SOURCE_DIR}/source/
                      ${PUBLIC_DIR}/script
+                     ###################################################
                      llvm_pch
-                     
+
                      scriptmgr
+                     script
                      )
 
 create_target( TARGET_NAME scripts

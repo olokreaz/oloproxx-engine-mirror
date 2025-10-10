@@ -7,22 +7,33 @@
 
 #include "appframework/IAppSystem.h"
 
-#include "scirpt/scriptinterface.h"
+#include "script/scriptinterface.h"
 
 #define SCRIPTMGR_INTERFACE_VERSION "ScriptMgr001"
 
 FORWARD_DECLARE_HANDLE( ScriptHandle_t );
 #define SCRIPT_HANDLE_INVALID ((ScriptHandle_t)0)
 
-enum EScriptKind
+
+enum EScriptLoadFalgs
 {
-	SCRIPT_KIND_SYMBOL = 0,
-	SCRIPT_KIND_INTERFACE,
+	// Load script from code and cache (convert to dll), and/or load dll directly
+	SCRIPT_LOAD_WITH_CACHE = 1 << 0,
+
+	// Load and verify the signature. If the signature is invalid, we unload it and show a dialog box. If already in the game, if on the loading stage, we throw an error.
+	SCRIPT_LOAD_VALIDATE_SIG = 1 << 1,
+
+	// Load
+	SCRIPT_LOAD_INTERFACE = 1 << 2
 };
-enum EScriptLoadType_t
+
+enum EScriptStageFlag
 {
-	LOAD_TYPE_MEMORY = 0,
-	LOAD_TYPE_FILE,
+	// Script is loaded (not ready to execute)
+	SCRIPT_STAGE_LOADED = 1 << 0,
+
+	// Script is ready to execute
+	SCRIPT_STAGE_READY_TO_EXECUTE = 1 << 1,
 };
 
 abstract_class IScriptMgr : IAppSystem
@@ -33,7 +44,7 @@ public:
 	virtual ~IScriptMgr( ) {}
 
 	virtual ScriptHandle_t LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface = nullptr ) = 0;
-	virtual void*	       Lookup( ScriptHandle_t module, const char* symbolName )					      = 0;
+	virtual void* Lookup( ScriptHandle_t module, const char* symbolName )					      = 0;
 
 	//=============================================================================//
 	// RegistrateInterfaceScript - подгрузка динамического интерфейса для скрипат

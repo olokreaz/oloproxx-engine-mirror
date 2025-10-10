@@ -314,17 +314,17 @@ function ( create_target )
 		message( FATAL_ERROR "create_target: Unsupported RUNTIME_TYPE='${ARG_RUNTIME_TYPE}'. Allowed: static/shared. Default: static." )
 	endif ()
 	
-	set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/oloproxx-libs/all/bin" )
-	add_custom_command(
-		TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
-		POST_BUILD
-		COMMAND pwsh -NoProfile -ExecutionPolicy Bypass
-		-File "${VCPKG_ROOT}/scripts/buildsystems/msbuild/applocal.ps1"
-		-targetBinary $<TARGET_FILE:${ARG_TARGET_NAME}>  # Генераторный путь к бинарнику
-		-installedDir "${INSTALL_DIR}"              # Директория с DLL
-		-OutVariable out
-		COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
-		)
+#	set( INSTALL_DIR "${CMAKE_SOURCE_DIR}/oloproxx-libs/all/bin" )
+#	add_custom_command(
+#		TARGET ${ARG_TARGET_NAME}  # Замените на имя вашего таргета
+#		POST_BUILD
+#		COMMAND pwsh -NoProfile -ExecutionPolicy Bypass
+#		-File "${VCPKG_ROOT}/scripts/buildsystems/msbuild/applocal.ps1"
+#		-targetBinary $<TARGET_FILE:${ARG_TARGET_NAME}>  # Генераторный путь к бинарнику
+#		-installedDir "${INSTALL_DIR}"              # Директория с DLL
+#		-OutVariable out
+#		COMMENT "Running applocal.ps1 for ${ARG_TARGET_NAME}"
+#		)
 	
 	# Установка таргета и зависимостей при указании ARG_INSTALL_DIR (для exe/dll/shared) оставлена как ранее,
 	# но без автоматического копирования: install() используется для инсталляции.
