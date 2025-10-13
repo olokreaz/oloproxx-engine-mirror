@@ -29,7 +29,6 @@ namespace orc = llvm::orc;
 struct ExecuteModule_t
 {
 	orc::ThreadSafeModule TSM;
-	orc::LLJIT* J;
 	orc::JITDylib* dylib;
 };
 
@@ -49,18 +48,6 @@ struct Script_t
 	ExecuteModule_t executeModule;
 };
 
-class CCompilationScript
-{
-public:
-	CCompilationScript( ) : CI{s_In}
-	{
-
-	}
-	~CCompilationScript( ) = default;
-
-	std::unique_ptr<clang::CompilerInstance> CI;
-};
-
 class CScriptMgr : public CTier3AppSystem< IScriptMgr >
 {
 	typedef CTier3AppSystem< IScriptMgr > BaseClass;
@@ -76,7 +63,7 @@ public:
 	bool Connect( CreateInterfaceFn factory ) override;
 	void Disconnect( ) override;
 
-	ScriptHandle_t LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface ) override { return nullptr; }
+	ScriptHandle_t LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface ) override;
 
 	void* Lookup( ScriptHandle_t M, const char* symbolName ) override;
 
@@ -87,6 +74,7 @@ private:
 	CUtlSymbolTable	m_symbols;
 	CUtlMap< UtlSymId_t, Script_t* > m_ScriptTable;
 	CThreadFastMutex m_Mutex;
+	std::unique_ptr<orc::LLJIT> JIT;
 };
 
 static CScriptMgr g_ScriptMgr;
@@ -149,7 +137,7 @@ public:
 	EngineFileSystem( ) = default;
 	llvm::ErrorOr< llvm::vfs::Status > status( const llvm::Twine& Path ) override
 	{
-		const auto  str	    = Path.str( );
+		const auto  str = Path.str( );
 		const char* pszName = V_GetFileName( str.c_str( ) );
 
 		if ( !g_pFullFileSystem->FileExists( str.c_str( ), "SCIRPTS" ) )
@@ -211,6 +199,12 @@ InitReturnVal_t CScriptMgr::Init( )
 	if ( llvm::sys::DynamicLibrary::LoadLibraryPermanently( nullptr, &err ) )
 		Warning( "Bad call sys::DynamicLibrary::LoadLibraryPermanently: %s\n", err.c_str( ) );
 
+	llvm::orc::LLJITBuilder builder;
+	auto J = builder.setNumCompileThreads( 1 ).create(  );
+	if (!J)
+		Error( "CScriptMgr::Init(): Failed create JIT: %s", toString(J.takeError(  )).c_str( ) );
+	JIT = std::move(*J);
+
 	clang::CompilerInvocation& CI = g_CInvocation;
 	{
 		clang::TargetOptions& TO = CI.getTargetOpts( );
@@ -245,6 +239,7 @@ InitReturnVal_t CScriptMgr::Init( )
 		CG.setDebugInfo( llvm::codegenoptions::NoDebugInfo );
 		CG.DataSections = true;
 		CG.FunctionSections = true;
+		CG.CodeModel = JIT->getDataLayout(  ).getStringRepresentation(  );
 	}
 
 	{
@@ -294,24 +289,44 @@ void CScriptMgr::Disconnect( )
 	BaseClass::Disconnect( );
 }
 
+ScriptHandle_t CScriptMgr::LoadFromFile( const char* pPath, const char* pPathID, const char* pScriptInterface )
+{
+	char szFullPath[ MAX_PATH ];
+	if (!filesystem->FullPathToRelativePathEx(pPath, pPathID , szFullPath, sizeof (szFullPath) ))
+	{
+		DevWarning( 1, "CScriptMgr::LoadFromFile(%s,%s,%s): Not found file\n" );
+		DebuggerBreakIfDebugging(  );
+		return SCRIPT_HANDLE_INVALID;
+	}
+
+
+
+	return SCRIPT_HANDLE_INVALID;
+}
+
 void* CScriptMgr::Lookup( ScriptHandle_t M, const char* symbolName )
 {
 	AssertValidStringPtr( symbolName );
-	Assert( M );
+	Assert( M && "Module must not to empty" );
 	if (!M)
 		return nullptr;
 
 	Script_t* module = (Script_t*)M;
-	if (module->flags ^ SCRIPT_STAGE_READY_TO_EXECUTE)
+	if ((module->flags & SCRIPT_STAGE_READY_TO_EXECUTE) == 0)
+	{
+		DevWarning( 1, "CScriptMgr::Lookup(%s,%s): not ready to execution\n", module->name, symbolName);
+		DebuggerBreakIfDebugging(  );
 		return nullptr;
+	}
 
-	Assert( module->executeModule.dylib && module->executeModule.J );
-	auto addr = module->executeModule.J->lookup( *module->executeModule.dylib, symbolName );
+	Assert( JIT && module->executeModule.dylib );
+	auto addr = JIT->lookup( *module->executeModule.dylib, symbolName );
 
 	if ( !addr )
 	{
 		auto E = addr.takeError(  );
-		DevWarning( 1, "SScriptMgr::Lookup(%s,%s): not resolved symbol: %s", toString(std::move(E)).c_str(  ) );
+		DevWarning( 1, "SScriptMgr::Lookup(%s,%s): not resolved symbol: %s\n", module->name, symbolName, toString(std::move(E)).c_str(  ) );
+		DebuggerBreakIfDebugging(  );
 		return nullptr;
 	}
 
@@ -321,7 +336,6 @@ void* CScriptMgr::Lookup( ScriptHandle_t M, const char* symbolName )
 void CScriptMgr::RegistrateInterfaceScript( const char* name, const char* decl )
 {
 	auto symbol = m_symbols.AddString( name );
-	
 }
 
 
@@ -338,7 +352,7 @@ static const char* g_szTestCodeForCompilationInerface_cppImpl =
 extern "C" void Msg(const char*, ...);
 int Impl::Test(const char*)
 {
-	Msg("msg - %s", msg ); // [Time since the start of the program]: [test_c_impl.c]: msg - Hello World\n
+	Msg("msg - %s", msg ); // [Time since the start of the program]: [test_c_impl.cc]: msg - Hello World\n
 	return 1;
 }
 )";

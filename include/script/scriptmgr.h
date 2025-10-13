@@ -12,7 +12,7 @@
 #define SCRIPTMGR_INTERFACE_VERSION "ScriptMgr001"
 
 FORWARD_DECLARE_HANDLE( ScriptHandle_t );
-#define SCRIPT_HANDLE_INVALID ((ScriptHandle_t)0)
+#define SCRIPT_HANDLE_INVALID ((ScriptHandle_t)-1)
 
 
 enum EScriptLoadFalgs

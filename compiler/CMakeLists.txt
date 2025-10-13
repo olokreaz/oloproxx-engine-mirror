@@ -122,7 +122,6 @@ set_src_and_include( SOURCE
                      llvm_pch
 
                      scriptmgr
-                     script
                      )
 
 create_target( TARGET_NAME scripts
