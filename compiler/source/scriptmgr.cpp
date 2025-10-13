@@ -72,7 +72,7 @@ public:
 
 private:
 	CUtlSymbolTable	m_symbols;
-	CUtlMap< UtlSymId_t, Script_t* > m_ScriptTable;
+	CUtlMap< CUtlSymbol, Script_t* > m_ScriptTable;
 	CThreadFastMutex m_Mutex;
 	std::unique_ptr<orc::LLJIT> JIT;
 };
@@ -299,7 +299,45 @@ ScriptHandle_t CScriptMgr::LoadFromFile( const char* pPath, const char* pPathID,
 		return SCRIPT_HANDLE_INVALID;
 	}
 
+	if ( const auto sym = m_symbols.Find( szFullPath ); sym.IsValid(  ))
+	{
+		DevMsg( 1, "CScriptMgr::LoadFromFile(%s,%s,%s): Already loaded\n" );
+		auto idx = m_ScriptTable.Find( sym );
+		if (!m_ScriptTable.IsValidIndex( idx ))
+			return SCRIPT_HANDLE_INVALID;
+		auto* M = m_ScriptTable.Element( idx );
+		if (!M)
+			return SCRIPT_HANDLE_INVALID;
+		return (ScriptHandle_t)M;
+	}
 
+	FileHandle_t fh = filesystem->Open( szFullPath, "r", "SCRIPT" );
+	if ( fh == FILESYSTEM_INVALID_HANDLE )
+	{
+		DevWarning( 1, "CScriptMgr::LoadFromFile(%s,%s,%s): Not found file\n" );
+		DebuggerBreakIfDebugging(  );
+		return SCRIPT_HANDLE_INVALID;
+	}
+
+	void* pdata = filesystem->AllocOptimalReadBuffer( fh );
+	auto  mem   = llvm::MemoryBuffer::getMemBufferCopy( llvm::StringRef(( char* )pdata, filesystem->Size( fh ) ), szFullPath );
+	filesystem->FreeOptimalReadBuffer( pdata );
+
+	filesystem->Close( fh );
+
+	auto sym = m_symbols.AddString( szFullPath );
+	auto* M = new Script_t;
+	M->flags = 0;
+	M->name = sym;
+	if (pScriptInterface && *pScriptInterface)
+		M->interfaceName = m_symbols.AddString( pScriptInterface );
+	else
+		M->interfaceName = UTL_INVAL_SYMBOL;
+
+	M->compileModule.buffer = std::move( mem );
+	M->compileModule.CI = GetCompilerInstance( );
+
+	m_ScriptTable.Insert( sym, M );
 
 	return SCRIPT_HANDLE_INVALID;
 }

@@ -7,7 +7,7 @@
 #include "tier3/tier3.h"
 #include "tier0/dbg.h"
 
-#include "scirpt/scriptmgr.h"
+#include "script/scriptmgr.h"
 
 //-----------------------------------------------------------------------------
 // These tier3 libraries must be set by any users of this library.
