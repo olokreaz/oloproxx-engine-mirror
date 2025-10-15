@@ -20,10 +20,10 @@
 #include "materialsystem/materialsystem_config.h"
 // #include "vertexshaderdx8.h"
 // #include "recording.h"
-#include "../../engine/source/igame.h"
 #include "KeyValues.h"
 #include "tier0/vprof_telemetry.h"
 #include "winutils.h"
+#include <steaminfo.h>
 
 #include <vulkan/vk_enum_string_helper.h>
 
@@ -35,12 +35,13 @@
 static CShaderDeviceMgrVk g_ShaderDeviceMgrVk;
 CShaderDeviceMgrVk* g_pShaderDeviceMgrVk = &g_ShaderDeviceMgrVk;
 
-// CShaderDeviceVK *g_pShaderDeviceVk = nullptr;
-// IShaderAPIVK *g_pShaderAPIVK = nullptr;
+CShaderDeviceVK *g_pShaderDeviceVk = nullptr;
+IShaderAPIVK *g_pShaderAPIVK = nullptr;
 
 VkDevice g_VkDevice = VK_NULL_HANDLE;
 VkInstance g_vkInstance = VK_NULL_HANDLE;
 HWND g_hWnd = NULL;
+SteamInfVersionInfo_t* pSteamInfVersionInfo;
 
 // In the shaderapidx10.dll, we use its version of IShaderDeviceMgr.
 EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CShaderDeviceMgrVk, IShaderDeviceMgr,
@@ -82,13 +83,26 @@ constexpr char* RQ_INSTANCE_EXTENTIONS[] = {
 	VK_KHR_SURFACE_EXTENSION_NAME,
 	VK_KHR_WIN32_SURFACE_EXTENSION_NAME,
 	VK_KHR_DISPLAY_EXTENSION_NAME,
+	VK_EXT_DIRECT_MODE_DISPLAY_EXTENSION_NAME
 };
 
 constexpr char* RQ_INSTANCE_LAYERS[] = {
-	"VK_LAYER_KHRONOS_validation"
+	"VK_LAYER_VALVE_steam_fossilize",
+	"VK_LAYER_VALVE_steam_overlay",
+#ifdef _DEBUG
+	"VK_LAYER_KHRONOS_validation",
+	"VK_LAYER_NV_present",
+	"VK_LAYER_NV_optimus",
+#endif
+
 };
 
 constexpr char* RQ_DEVICE_EXTENTIONS[] = {
+	VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+	VK_KHR_DISPLAY_EXTENSION_NAME,
+	VK_KHR_DISPLAY_SWAPCHAIN_EXTENSION_NAME,
+	VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME,
+	VK_KHR_SPIRV_1_4_EXTENSION_NAME,
 	VK_KHR_SWAPCHAIN_EXTENSION_NAME,
 };
 
@@ -142,17 +156,17 @@ static bool CheckInstanceLayer()
 
 
 
-static VkInstance vkCreateInstanceHook(uint32 vkApiVersion, const char* pAppName, uint32 appVersion, const char* pEngName,  uint32 engVersion)
+static VkInstance VkCreateInstance(uint32 vkApiVersion, const char* pAppName, uint32 appVersion, const char* pEngName,  uint32 engVersion)
 {
 	VkInstance instance = VK_NULL_HANDLE;
 
 	VkApplicationInfo appInfo{ };
 
-	appInfo.sType		   = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-	appInfo.apiVersion	   = vkApiVersion;
-	appInfo.pEngineName	   = pEngName;
-	appInfo.engineVersion	   = engVersion;
-	appInfo.pApplicationName   = pAppName;
+	appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+	appInfo.apiVersion = vkApiVersion;
+	appInfo.pEngineName = pEngName;
+	appInfo.engineVersion = engVersion;
+	appInfo.pApplicationName = pAppName;
 	appInfo.applicationVersion = appVersion;
 
 	VkInstanceCreateInfo createInfo{ };
@@ -177,7 +191,7 @@ static VkInstance vkCreateInstanceHook(uint32 vkApiVersion, const char* pAppName
 	return instance;
 }
 
-#include <steaminfo.h>
+
 
 //-----------------------------------------------------------------------------
 // Connect, disconnect
@@ -189,17 +203,9 @@ bool CShaderDeviceMgrVk::Connect( CreateInterfaceFn factory )
 
 	CSysModule* hEngine = Sys_LoadModule( "engine.dll" );
 	CreateInterfaceFn engineFactory = Sys_GetFactory( hEngine );
-        SteamInfVersionInfo_t* pSteamInfo = (SteamInfVersionInfo_t*)engineFactory(GET_STEAM_INF_IDVERSION_INFO_VERSION, NULL);
-	Assert(pSteamInfo != NULL);
-
-	if (!g_vkInstance)
-	{
-		uint32 vkApiVer = 0;
-		vkEnumerateInstanceVersion( &vkApiVer );
-		g_vkInstance = vkCreateInstanceHook( vkApiVer, pSteamInfo->szProductString, pSteamInfo->ClientVersion, CFG_ENGINE_NAME, CONF_VERSION_ENGINE );
-	}
-
-
+        pSteamInfVersionInfo = (SteamInfVersionInfo_t*)engineFactory(GET_STEAM_INF_IDVERSION_INFO_VERSION, NULL);
+        // pSteamInfVersionInfo = (SteamInfVersionInfo_t*)factory(GET_STEAM_INF_IDVERSION_INFO_VERSION, NULL);
+	Assert(pSteamInfVersionInfo != NULL);
 
 	 return true;
 }
@@ -232,11 +238,15 @@ InitReturnVal_t CShaderDeviceMgrVk::Init( )
 
 	uint32 vkApiVersion = GetActualVkVersion(  );
 	Msg("Version vulkan API: %u.%u.%uv\n", VK_VERSION_MAJOR( vkApiVersion ), VK_VERSION_MINOR( vkApiVersion ), VK_VERSION_PATCH( vkApiVersion ));
+	Assert(pSteamInfVersionInfo);
 
-	g_vkInstance = vkCreateInstanceHook(vkApiVersion,
-		kv->GetString( "System/AppName", "Unknown" ), kv->GetInt( "System/AppVersion", MAKE_VERSION( 1,0,0 ) ),
-		CFG_ENGINE_NAME, CONF_VERSION_ENGINE
-		);
+	g_vkInstance = VkCreateInstance( vkApiVersion, pSteamInfVersionInfo->szProductString, pSteamInfVersionInfo->ClientVersion, CFG_ENGINE_NAME, CONF_VERSION_ENGINE );
+
+	// g_vkInstance = VkCreateInstance(vkApiVersion,
+		// kv->GetString( "System/AppName", "Unknown" ), kv->GetInt( "System/AppVersion", MAKE_VERSION( 1,0,0 ) ),
+		// CFG_ENGINE_NAME, CONF_VERSION_ENGINE
+		// );
+
 
 	if ( !g_vkInstance )
 		return INIT_FAILED;

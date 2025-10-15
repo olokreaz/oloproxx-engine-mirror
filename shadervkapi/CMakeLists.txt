@@ -28,7 +28,6 @@ create_target( TARGET_NAME vulkanshader
                INCLUDE_PUBLIC
                #[[          ]] ${PUBLIC_DIR}/
                INCLUDE_PRIVATE
-               #[[          ]] ${PUBLIC_DIR}/vulkansystem
                #[[          ]] ${PUBLIC_DIR}/tier0
                #[[          ]] ${PUBLIC_DIR}/tier1
                #[[          ]] ${PUBLIC_DIR}/tier2

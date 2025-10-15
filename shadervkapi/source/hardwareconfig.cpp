@@ -145,12 +145,12 @@ CON_COMMAND_F( ccs_create_convars_from_hwconfig, "Create convars from the curren
 	HWCFG( m_bScissorSupported );
 	HWCFG( m_bSupportsFloat32RenderTargets );
 	HWCFG( m_bSupportsBorderColor );
-	HWCFG( m_bDX10Card );							
-	HWCFG( m_bDX10Blending );						
-	HWCFG( m_bSupportsStaticControlFlow );			
-	HWCFG( m_FakeSRGBWrite );						
-	HWCFG( m_CanDoSRGBReadFromRTs );				
-	HWCFG( m_bSupportsGLMixedSizeTargets );			
+	HWCFG( m_bDX10Card );
+	HWCFG( m_bDX10Blending );
+	HWCFG( m_bSupportsStaticControlFlow );
+	HWCFG( m_FakeSRGBWrite );
+	HWCFG( m_CanDoSRGBReadFromRTs );
+	HWCFG( m_bSupportsGLMixedSizeTargets );
 	HWCFG( m_bCanStretchRectFromTextures );
 
 	HWCFG( m_MaxHDRType );
@@ -191,7 +191,7 @@ void CHardwareConfig::SetHDREnabled( bool bEnable )
 //-----------------------------------------------------------------------------
 void CHardwareConfig::ForceCapsToVkVersion( HardwareCaps_t *pCaps, int nVkVersion, const HardwareCaps_t &actualCaps )
 {
-	if ( !IsPC( ) || nVkVersion >= 100 )
+	if ( !IsPC( ) || nVkVersion >= VK_API_VERSION_1_0 )
 		return;
 
 	pCaps->m_nVKSupportVersion = nVkVersion;

@@ -329,10 +329,6 @@ enum CommitFunc_t
 	COMMIT_FUNC_CommitSetScissorRect,
 	COMMIT_FUNC_CommitSetViewports,
 
-#if defined( _X360 )
-	COMMIT_FUNC_CommitShaderGPRs,
-#endif
-
 	COMMIT_FUNC_COUNT,
 	COMMIT_FUNC_BYTE_COUNT = ( COMMIT_FUNC_COUNT + 0x7 ) >> 3,
 };
@@ -522,7 +518,7 @@ struct Texture_t
 
 	int GetLodClamp( ) const { return m_FinestMipmapLevel; }
 
-	void	    SetImageFormat( ImageFormat format ) { m_ImageFormat = format; }
+	void SetImageFormat( ImageFormat format ) { m_ImageFormat = format; }
 	ImageFormat GetImageFormat( ) const { return m_ImageFormat; }
 
 private:
